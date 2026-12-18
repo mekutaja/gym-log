@@ -5,8 +5,11 @@ import { VitePWA } from 'vite-plugin-pwa';
 // Served from https://mekutaja.github.io/gym-log/
 const base = '/gym-log/';
 
+const version = `${new Date().toISOString().slice(0, 10)}${process.env.GITHUB_SHA ? ` · ${process.env.GITHUB_SHA.slice(0, 7)}` : ''}`;
+
 export default defineConfig({
   base,
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     VitePWA({
       // 'prompt': a new version never reloads the page by itself mid-session.

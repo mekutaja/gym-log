@@ -59,6 +59,8 @@ export interface Session {
   updatedAt: number;
   /** Started during a deload week. */
   deload: boolean;
+  /** Set when the workout is finished; unset while in progress. */
+  finishedAt?: number;
   exercises: ExerciseLog[];
 }
 

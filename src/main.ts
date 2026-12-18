@@ -1,29 +1,70 @@
 import './style.css';
-import { formatDayMonth } from './lib/dates';
 import { setupPwa } from './pwa';
 import { requestPersistentStorage } from './storage';
+import { Store } from './store';
+import { h } from './ui/h';
+import { renderProgram } from './ui/program';
+import { RestTimerBar } from './ui/restTimer';
+import { renderSettings } from './ui/settings';
+import { renderToday, type Ctx } from './ui/today';
 
-const app = document.querySelector<HTMLDivElement>('#app')!;
+type Route = 'today' | 'program' | 'settings';
+const ROUTES: { id: Route; label: string }[] = [
+  { id: 'today', label: 'Today' },
+  { id: 'program', label: 'Program' },
+  { id: 'settings', label: 'Settings' },
+];
 
-app.innerHTML = `
-  <main class="shell">
-    <h1>Gym Log</h1>
-    <p class="muted">Today · ${formatDayMonth(new Date())}</p>
-    <p class="muted">Phase 1 shell. Logging arrives in phase 3.</p>
-    <ul class="status">
-      <li>Offline: <span id="offline">checking…</span></li>
-      <li>Storage: <span id="storage">checking…</span></li>
-    </ul>
-  </main>
-`;
+const root = document.querySelector<HTMLDivElement>('#app')!;
+const toastEl = h('div.toast', { role: 'status', 'aria-live': 'polite', hidden: true });
+let toastTimer = 0;
+function toast(msg: string) {
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => (toastEl.hidden = true), 3000);
+}
 
-const offlineEl = app.querySelector('#offline')!;
-const storageEl = app.querySelector('#storage')!;
+const route = (): Route => {
+  const r = location.hash.replace(/^#\/?/, '');
+  return (ROUTES.some((x) => x.id === r) ? r : 'today') as Route;
+};
 
-if (navigator.serviceWorker?.controller) offlineEl.textContent = 'ready';
-setupPwa(() => (offlineEl.textContent = 'ready'));
+async function boot() {
+  let store: Store;
+  try {
+    store = await Store.open((e) => {
+      console.error(e);
+      toast('Could not save! Back up from Settings now.');
+    });
+  } catch (e) {
+    console.error(e);
+    root.replaceChildren(h('main.screen', null, h('h1', null, 'Gym Log'), h('p', null, 'Storage could not be opened. Close and reopen the app.')));
+    return;
+  }
 
-requestPersistentStorage().then((s) => {
-  storageEl.textContent =
-    s === 'persisted' ? 'persistent' : s === 'not-persisted' ? 'best effort (back up regularly)' : 'unknown';
-});
+  const timer = new RestTimerBar();
+  const view = h('div.view');
+  const tabs = h('nav.tabbar', null, ROUTES.map((r) => h('a.tab', { href: `#/${r.id === 'today' ? '' : r.id}`, 'data-route': r.id }, r.label)));
+  // iOS allows audio only from a tap: unlock on the first touch anywhere.
+  document.addEventListener('pointerdown', () => timer.unlockAudio(), { once: true });
+
+  const ctx: Ctx = { store, timer, toast, rerender: () => render() };
+  function render() {
+    const r = route();
+    const screen = r === 'program' ? renderProgram(ctx) : r === 'settings' ? renderSettings(ctx) : renderToday(ctx);
+    view.replaceChildren(screen);
+    for (const t of tabs.querySelectorAll<HTMLElement>('.tab')) t.classList.toggle('on', t.dataset.route === r);
+  }
+  window.addEventListener('hashchange', () => {
+    render();
+    window.scrollTo(0, 0);
+  });
+
+  root.replaceChildren(view, h('div.bottom', null, timer.el, tabs), toastEl);
+  render();
+  setupPwa(() => {});
+  void requestPersistentStorage();
+}
+
+void boot();

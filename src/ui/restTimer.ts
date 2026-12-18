@@ -1,0 +1,127 @@
+import { adjustTimer, formatClock, remainingSec, startTimer, type RestTimer } from '../domain/timer';
+import { h } from './h';
+
+const KEY = 'gym-log.restTimer';
+
+/**
+ * Sticky rest timer. The countdown is wall-clock based and saved, so it is right
+ * after the screen locks or the app is reopened. The end beep is scheduled on the
+ * Web Audio clock up front, so it still fires if JS timers are throttled. iOS
+ * plays it only while the app is open; there is no vibration API on iOS.
+ */
+export class RestTimerBar {
+  readonly el: HTMLElement;
+  private label: HTMLElement;
+  private timer: RestTimer | null = null;
+  private alerted = false;
+  private ctx: AudioContext | null = null;
+  private beeps: OscillatorNode[] = [];
+  private hideAt = 0;
+
+  constructor() {
+    this.label = h('span.timer-time');
+    this.el = h(
+      'div.timer-bar',
+      { hidden: true, role: 'timer', 'aria-live': 'off' },
+      h('span.timer-label', null, 'Rest'),
+      this.label,
+      h('button.timer-btn', { type: 'button', onclick: () => this.adjust(-15), 'aria-label': 'Minus 15 seconds' }, '−15'),
+      h('button.timer-btn', { type: 'button', onclick: () => this.adjust(15), 'aria-label': 'Plus 15 seconds' }, '+15'),
+      h('button.timer-btn', { type: 'button', onclick: () => this.stop(), 'aria-label': 'Stop timer' }, '✕'),
+    );
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as RestTimer | null;
+      if (saved && saved.endsAt > Date.now() - 10_000) {
+        this.timer = saved;
+        this.alerted = saved.endsAt <= Date.now();
+      }
+    } catch { /* ignore */ }
+    setInterval(() => this.tick(), 250);
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.tick());
+    this.tick();
+  }
+
+  /** Must run inside a tap: iOS only allows audio that a user gesture started. */
+  unlockAudio(): void {
+    try {
+      const nav = navigator as Navigator & { audioSession?: { type: string } };
+      // Mix the beep over the user's music instead of stopping it (Safari 16.4+).
+      if (nav.audioSession) nav.audioSession.type = 'transient';
+      this.ctx ??= new AudioContext();
+      if (this.ctx.state !== 'running') void this.ctx.resume();
+    } catch { /* no audio: flash only */ }
+  }
+
+  start(sec: number): void {
+    this.unlockAudio();
+    this.set(startTimer(sec, Date.now()));
+  }
+
+  private adjust(delta: number): void {
+    if (!this.timer) return;
+    this.unlockAudio();
+    this.set(adjustTimer(this.timer, delta));
+  }
+
+  stop(): void {
+    this.set(null);
+  }
+
+  private set(t: RestTimer | null): void {
+    this.timer = t;
+    this.alerted = false;
+    this.el.classList.remove('done');
+    if (t) localStorage.setItem(KEY, JSON.stringify(t));
+    else localStorage.removeItem(KEY);
+    this.scheduleBeep();
+    this.tick();
+  }
+
+  private scheduleBeep(): void {
+    for (const o of this.beeps) try { o.stop(); } catch { /* already stopped */ }
+    this.beeps = [];
+    const ctx = this.ctx;
+    if (!ctx || !this.timer) return;
+    const startAt = ctx.currentTime + Math.max(0, (this.timer.endsAt - Date.now()) / 1000);
+    for (let i = 0; i < 3; i++) {
+      const t = startAt + i * 0.25;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.5, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.2);
+      this.beeps.push(osc);
+    }
+  }
+
+  private tick(): void {
+    const t = this.timer;
+    if (!t) {
+      this.el.hidden = true;
+      return;
+    }
+    const now = Date.now();
+    const left = remainingSec(t, now);
+    this.el.hidden = false;
+    if (left > 0) {
+      this.label.textContent = formatClock(left);
+      return;
+    }
+    if (!this.alerted) {
+      this.alerted = true;
+      this.hideAt = now + 15_000;
+      this.el.classList.add('done');
+      this.label.textContent = 'Go';
+      navigator.vibrate?.([200, 100, 200]); // Android only; iOS has no vibration API
+      document.body.classList.remove('flash');
+      void document.body.offsetWidth; // restart the animation
+      document.body.classList.add('flash');
+    } else if (now > this.hideAt) {
+      this.set(null);
+    }
+  }
+}
