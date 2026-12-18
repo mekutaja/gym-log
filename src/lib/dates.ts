@@ -41,3 +41,39 @@ export function weekStartKey(d: Date): string {
   const monday = new Date(Date.UTC(year, month - 1, day - weekday));
   return monday.toISOString().slice(0, 10);
 }
+
+const keyToUtc = (key: string) => Date.parse(`${key}T00:00:00Z`);
+
+/** Monday of the week that contains a date key. */
+export function mondayOfKey(key: string): string {
+  const t = keyToUtc(key);
+  const weekday = (new Date(t).getUTCDay() + 6) % 7; // 0 = Monday
+  return new Date(t - weekday * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Whole days from date key a to date key b. */
+export function daysBetweenKeys(a: string, b: string): number {
+  return Math.round((keyToUtc(b) - keyToUtc(a)) / 86_400_000);
+}
+
+const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** "07:05", Tallinn time. */
+export function formatTime(d: Date): string {
+  return timeFmt.format(d);
+}
+
+/** Epoch ms of a Tallinn wall-clock time ("2026-12-18", "19:00"). */
+export function tallinnToEpoch(key: string, hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  const wall = keyToUtc(key) + (h * 60 + m) * 60_000;
+  // Guess with offset 0, then correct by the real offset at that instant (twice covers DST edges).
+  let t = wall;
+  for (let i = 0; i < 2; i++) {
+    const { year, month, day } = localDate(new Date(t));
+    const [lh, lm] = formatTime(new Date(t)).split(':').map(Number);
+    const shown = Date.UTC(year, month - 1, day) + (lh * 60 + lm) * 60_000;
+    t += wall - shown;
+  }
+  return t;
+}

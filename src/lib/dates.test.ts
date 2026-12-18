@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateKey, formatDayMonth, weekStartKey } from './dates';
+import { dateKey, daysBetweenKeys, formatDayMonth, formatTime, mondayOfKey, tallinnToEpoch, weekStartKey } from './dates';
 
 describe('dates (Europe/Tallinn)', () => {
   it('formats as d.m without leading zeros', () => {
@@ -24,5 +24,23 @@ describe('dates (Europe/Tallinn)', () => {
 
   it('handles month and year boundaries', () => {
     expect(weekStartKey(new Date('2027-01-01T12:00:00Z'))).toBe('2026-12-28');
+  });
+});
+
+describe('date key helpers', () => {
+  it('finds the Monday of a date key', () => {
+    expect(mondayOfKey('2026-12-18')).toBe('2026-12-14');
+    expect(mondayOfKey('2026-12-14')).toBe('2026-12-14');
+    expect(mondayOfKey('2027-01-03')).toBe('2026-12-28');
+  });
+
+  it('counts days between keys across DST', () => {
+    expect(daysBetweenKeys('2026-03-23', '2026-03-30')).toBe(7);
+  });
+
+  it('converts Tallinn wall-clock time to an instant and back', () => {
+    expect(new Date(tallinnToEpoch('2026-12-18', '19:00')).toISOString()).toBe('2026-12-18T17:00:00.000Z');
+    expect(new Date(tallinnToEpoch('2026-07-01', '07:30')).toISOString()).toBe('2026-07-01T04:30:00.000Z');
+    expect(formatTime(new Date('2026-12-18T17:05:00Z'))).toBe('19:05');
   });
 });
