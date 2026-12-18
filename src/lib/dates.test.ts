@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { dateKey, formatDayMonth, weekStartKey } from './dates';
+
+describe('dates (Europe/Tallinn)', () => {
+  it('formats as d.m without leading zeros', () => {
+    expect(formatDayMonth(new Date('2026-03-05T10:00:00Z'))).toBe('5.3');
+    expect(formatDayMonth(new Date('2026-12-18T10:00:00Z'))).toBe('18.12');
+  });
+
+  it('uses Tallinn local date, not UTC, near midnight', () => {
+    // 22:30 UTC on 18.12 is 00:30 on 19.12 in Tallinn (UTC+2 in winter).
+    expect(dateKey(new Date('2026-12-18T22:30:00Z'))).toBe('2026-12-19');
+    // 21:30 UTC on 20.6 is 00:30 on 21.6 in Tallinn (UTC+3 in summer).
+    expect(dateKey(new Date('2026-06-20T21:30:00Z'))).toBe('2026-06-21');
+  });
+
+  it('weeks start on Monday', () => {
+    expect(weekStartKey(new Date('2026-12-18T12:00:00Z'))).toBe('2026-12-14'); // Friday
+    expect(weekStartKey(new Date('2026-12-14T12:00:00Z'))).toBe('2026-12-14'); // Monday
+    expect(weekStartKey(new Date('2026-12-20T12:00:00Z'))).toBe('2026-12-14'); // Sunday
+    // Sunday 23:30 UTC is already Monday in Tallinn.
+    expect(weekStartKey(new Date('2026-12-20T23:30:00Z'))).toBe('2026-12-21');
+  });
+
+  it('handles month and year boundaries', () => {
+    expect(weekStartKey(new Date('2027-01-01T12:00:00Z'))).toBe('2026-12-28');
+  });
+});

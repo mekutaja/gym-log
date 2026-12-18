@@ -1,0 +1,42 @@
+/// <reference types="vitest/config" />
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// Served from https://mekutaja.github.io/gym-log/
+const base = '/gym-log/';
+
+export default defineConfig({
+  base,
+  plugins: [
+    VitePWA({
+      // 'prompt': a new version never reloads the page by itself mid-session.
+      registerType: 'prompt',
+      includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon.svg'],
+      manifest: {
+        name: 'Gym Log',
+        short_name: 'Gym Log',
+        description: 'Fast, offline gym logging.',
+        lang: 'en',
+        start_url: base,
+        scope: base,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#0e0f11',
+        theme_color: '#0e0f11',
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        navigateFallback: `${base}index.html`,
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
+  test: {
+    environment: 'node',
+  },
+});
