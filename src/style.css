@@ -176,6 +176,14 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .shake { animation: shake 0.35s; border-color: var(--danger) !important; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
+/* ---------- History ---------- */
+.section-label .badge { margin-left: 8px; vertical-align: 1px; }
+.empty { margin: 32px 8px; text-align: center; color: var(--text-2); }
+.log-past { margin-bottom: 4px; }
+.log-past .seg { margin: 12px 0; }
+.row.end { justify-content: flex-end; margin-top: 12px; }
+.detail-sum { padding: 0 4px; font-size: 14px; }
+
 /* ---------- Program ---------- */
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin: 0 0 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
 .seg-btn { min-height: 40px; background: transparent; color: var(--text-2); border-radius: var(--r-sm); }
@@ -197,7 +205,7 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; }
 .bottom > * { pointer-events: auto; }
 .tabbar {
-  display: grid; grid-template-columns: repeat(3, 1fr); height: var(--tab-h); padding: 6px 8px env(safe-area-inset-bottom);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: var(--tab-h); padding: 6px 8px env(safe-area-inset-bottom);
   background: rgba(10, 10, 12, 0.88); backdrop-filter: saturate(160%) blur(18px); -webkit-backdrop-filter: saturate(160%) blur(18px);
   border-top: 1px solid var(--line);
 }

@@ -4,14 +4,16 @@ import { requestPersistentStorage } from './storage';
 import { Store } from './store';
 import { h } from './ui/h';
 import { icon } from './ui/icons';
+import { renderHistory } from './ui/history';
 import { renderProgram } from './ui/program';
 import { RestTimerBar } from './ui/restTimer';
 import { renderSettings } from './ui/settings';
 import { renderToday, type Ctx } from './ui/today';
 
-type Route = 'today' | 'program' | 'settings';
+type Route = 'today' | 'history' | 'program' | 'settings';
 const ROUTES: { id: Route; label: string }[] = [
   { id: 'today', label: 'Today' },
+  { id: 'history', label: 'History' },
   { id: 'program', label: 'Program' },
   { id: 'settings', label: 'Settings' },
 ];
@@ -26,9 +28,10 @@ function toast(msg: string) {
   toastTimer = window.setTimeout(() => (toastEl.hidden = true), 3000);
 }
 
-const route = (): Route => {
-  const r = location.hash.replace(/^#\/?/, '');
-  return (ROUTES.some((x) => x.id === r) ? r : 'today') as Route;
+/** '#/history/abc' → ['history', 'abc'] */
+const route = (): [Route, string | undefined] => {
+  const [r, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  return [(ROUTES.some((x) => x.id === r) ? r : 'today') as Route, arg];
 };
 
 async function boot() {
@@ -52,8 +55,12 @@ async function boot() {
 
   const ctx: Ctx = { store, timer, toast, rerender: () => render() };
   function render() {
-    const r = route();
-    const screen = r === 'program' ? renderProgram(ctx) : r === 'settings' ? renderSettings(ctx) : renderToday(ctx);
+    const [r, arg] = route();
+    const screen =
+      r === 'history' ? renderHistory(ctx, arg)
+      : r === 'program' ? renderProgram(ctx)
+      : r === 'settings' ? renderSettings(ctx)
+      : renderToday(ctx);
     view.replaceChildren(screen);
     for (const t of tabs.querySelectorAll<HTMLElement>('.tab')) {
       t.classList.toggle('on', t.dataset.route === r);
