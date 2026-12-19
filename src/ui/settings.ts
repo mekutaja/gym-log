@@ -95,15 +95,15 @@ export function renderSettings(ctx: Ctx): HTMLElement {
   });
 
   return h('main.screen', null,
-    h('h1', null, 'Settings'),
+    h('header.page-head', null, h('p.overline', null, 'Gym Log'), h('h1', null, 'Settings')),
     h('section.panel', null,
       h('h2', null, 'Backup'),
       h('p.muted', null, `Last backup: ${backupAge(s.lastBackupAt)} · ${store.data.sessions.length} workout${store.data.sessions.length === 1 ? '' : 's'}`),
       h('p.muted.small', null, 'Storage: ', storageLine),
       h('div.stack', null,
         h('button.primary.wide', { type: 'button', onclick: exportJson }, 'Back up (JSON)'),
-        h('button.ghost.wide', { type: 'button', onclick: exportCsv }, 'Export CSV (spreadsheet)'),
-        h('button.ghost.wide', { type: 'button', onclick: () => fileInput.click() }, 'Import JSON or CSV'),
+        h('button.secondary.wide', { type: 'button', onclick: exportCsv }, 'Export CSV (spreadsheet)'),
+        h('button.secondary.wide', { type: 'button', onclick: () => fileInput.click() }, 'Import JSON or CSV'),
         fileInput)),
     h('section.panel', null,
       h('h2', null, 'Rest timer'),

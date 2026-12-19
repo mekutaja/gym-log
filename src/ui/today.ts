@@ -5,10 +5,11 @@ import { nextDay } from '../domain/rotation';
 import { addSet, fillForward, formatLastTime, lastLog, logSet, newExerciseLog, removeSet, startSession } from '../domain/sessionBuilder';
 import { activeSession, weekCount } from '../domain/today';
 import type { DayType, ExerciseLog, Region, Session } from '../domain/types';
-import { formatDayMonth } from '../lib/dates';
+import { formatDayMonth, localDate } from '../lib/dates';
 import { newId, type Store } from '../store';
 import { DAY_LABEL, formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
+import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
 
 export interface Ctx {
@@ -39,26 +40,44 @@ function renderPicker(ctx: Ctx): HTMLElement {
     window.scrollTo(0, 0);
   };
 
-  const days = [suggested, ...data.program.order.filter((d) => d !== suggested)];
+  const others = data.program.order.filter((d) => d !== suggested);
+  const names = (d: DayType) => data.program.days[d].map((x) => ctx.store.exercise(x.exerciseId)?.name ?? x.exerciseId);
+  const preview = (d: DayType) => {
+    const n = names(d);
+    return n.slice(0, 2).join(' · ') + (n.length > 2 ? ` · +${n.length - 2} more` : '');
+  };
+  const deload = week === 4;
+
   return h(
     'main.screen',
     null,
-    h('h1', null, `Today · ${formatDayMonth(now)}`),
-    h('p.muted', null, `This week: ${count} / 3`, week ? ` · Week ${week} of 4` : ''),
-    week === 4 ? h('p.deload-note', null, 'Deload week: one set fewer per exercise. Same weights or a little lighter.') : null,
-    h(
-      'div.day-pick',
-      null,
-      days.map((d, i) =>
-        h(
-          i === 0 ? 'button.day-btn.next' : 'button.day-btn',
-          { type: 'button', onclick: () => start(d) },
-          h('span.day-name', null, DAY_LABEL[d]),
-          h('span.day-sub', null, i === 0 ? `Next · ${data.program.days[d].length} exercises` : `${data.program.days[d].length} exercises`),
-        ),
-      ),
-    ),
+    h('header.page-head', null,
+      h('p.overline', null, dateLine(now)),
+      h('h1', null, 'Today')),
+    h('div.stats', null,
+      h('div.stat', null, h('span.stat-label', null, 'This week'), h('span.stat-value', null, String(count), h('small', null, ' / 3'))),
+      h(deload ? 'div.stat.stat-accent' : 'div.stat', null,
+        h('span.stat-label', null, 'Cycle'),
+        // No workouts yet: the cycle starts with the first one, so it is week 1.
+        h('span.stat-value', null, deload ? 'Deload' : `Week ${week ?? 1}`, deload ? null : h('small', null, ' / 4')))),
+    deload ? h('p.callout', null, 'Deload week: one set fewer per exercise. Same weights or a little lighter.') : null,
+    h('button.hero', { type: 'button', onclick: () => start(suggested) },
+      h('span.hero-top', null, h('span.overline', null, 'Up next'), h('span.hero-count', null, `${data.program.days[suggested].length} exercises`)),
+      h('span.hero-title', null, DAY_LABEL[suggested]),
+      h('span.hero-sub', null, preview(suggested)),
+      h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
+    h('p.section-label', null, 'Or pick another day'),
+    h('div.list', null,
+      others.map((d) =>
+        h('button.list-row', { type: 'button', onclick: () => start(d) },
+          h('span.list-main', null, h('span.list-title', null, DAY_LABEL[d]), h('span.list-sub', null, preview(d))),
+          icon('chevron', 20)))),
   );
+}
+
+const WEEKDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function dateLine(d: Date): string {
+  return `${WEEKDAY[localDate(d).weekday]} ${formatDayMonth(d)}`;
 }
 
 /* ---------- Workout ---------- */
@@ -67,6 +86,14 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
   const { store } = ctx;
   const save = () => store.putSession(session);
   const cards = h('div.cards');
+  const progressFill = h('div.progress-fill');
+  const progressText = h('span.progress-text');
+  const updateProgress = () => {
+    const total = session.exercises.reduce((n, e) => n + e.sets.length, 0);
+    const done = session.exercises.reduce((n, e) => n + doneSets(e).length, 0);
+    progressText.textContent = `${done} of ${total} sets`;
+    progressFill.style.width = total ? `${(done / total) * 100}%` : '0';
+  };
 
   const finish = () => {
     ctx.timer.stop();
@@ -85,6 +112,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
 
   const renderCards = () => {
     cards.replaceChildren(...session.exercises.map((_, i) => card(i)));
+    updateProgress();
   };
 
   const card = (index: number): HTMLElement => {
@@ -103,7 +131,10 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
       log = next;
       session.exercises[index] = next;
       void save();
-      if (redraw) el.replaceWith(card(index));
+      if (redraw) {
+        el.replaceWith(card(index));
+        updateProgress();
+      }
     };
 
     const kgInputs: HTMLInputElement[] = [];
@@ -170,7 +201,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
           ctx.timer.start(store.data.settings.restSec[session.day]);
           update(next, true);
         },
-      }, '✓');
+      }, icon('check', 24));
       return h(s.done ? 'div.set-row.done' : 'div.set-row', null, h('span.idx', null, i + 1), kg, reps, check);
     });
 
@@ -189,9 +220,9 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
         'div.card-head',
         null,
         h('h2', null, name),
-        h('span.target', null, log.target ? formatTarget(log.target, ex?.perSide) : 'Extra'),
+        h(log.target ? 'span.pill' : 'span.pill.pill-muted', null, log.target ? formatTarget(log.target, ex?.perSide) : 'Extra'),
       ),
-      lastText ? h('p.last', null, `Last time: ${lastText}`) : h('p.last', null, 'First time'),
+      h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
       up
         ? h('button.up', {
             type: 'button',
@@ -199,7 +230,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
               const first = log.sets.findIndex((s) => !s.done && s.reps === null);
               if (first >= 0) update({ ...log, sets: fillForward(log.sets, first, up) }, true);
             },
-          }, `Add weight ↑ ${up} kg`)
+          }, icon('up', 18), `Add weight · ${up} kg`)
         : null,
       h('div.set-head', null, h('span', null, 'Set'), h('span', null, 'kg'), h('span', null, 'Reps'), h('span')),
       rows,
@@ -207,21 +238,23 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
       h(
         'div.card-foot',
         null,
-        h('button.ghost', { type: 'button', onclick: () => update(addSet(log), true) }, '+ Set'),
-        h('button.ghost', {
+        h('button.foot-btn', { type: 'button', 'aria-label': 'Add set', onclick: () => update(addSet(log), true) }, icon('plus', 18), 'Set'),
+        h('button.foot-btn', {
           type: 'button',
+          'aria-label': 'Remove last set',
           disabled: log.sets.length === 0,
           onclick: () => update(removeSet(log, log.sets.length - 1), true),
-        }, '− Set'),
-        h('button.ghost', {
+        }, icon('minus', 18), 'Set'),
+        h(noteOpen ? 'button.foot-btn.on' : 'button.foot-btn', {
           type: 'button',
-          onclick: () => {
+          onclick: (e: Event) => {
+            (e.currentTarget as HTMLElement).classList.toggle('on');
             noteOpen = !noteOpen;
             note.hidden = !noteOpen;
             if (noteOpen) note.focus();
           },
-        }, 'Note'),
-        h('button.ghost.danger', {
+        }, icon('note', 18), 'Note'),
+        h('button.foot-btn.danger', {
           type: 'button',
           onclick: () => {
             if (doneSets(log).length && !confirm(`Remove ${name} and its logged sets from this workout?`)) return;
@@ -229,7 +262,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
             void save();
             renderCards();
           },
-        }, 'Remove'),
+        }, icon('trash', 18), 'Remove'),
       ),
     );
     return el;
@@ -240,17 +273,15 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
   return h(
     'main.screen.session',
     null,
-    h(
-      'header.session-head',
-      null,
+    h('header.session-head', null,
       h('div', null,
-        h('h1', null, `${DAY_LABEL[session.day]} · ${formatDayMonth(new Date(session.startedAt))}`),
-        session.deload ? h('span.badge', null, 'Deload') : null),
-      h('button.ghost', { type: 'button', onclick: finish }, 'Finish'),
-    ),
+        h('p.overline', null, dateLine(new Date(session.startedAt)), session.deload ? h('span.badge', null, 'Deload') : null),
+        h('h1', null, DAY_LABEL[session.day])),
+      h('button.btn-outline', { type: 'button', onclick: finish }, 'Finish')),
+    h('div.progress', null, h('div.progress-track', null, progressFill), progressText),
     cards,
     addExercise(ctx, session, renderCards),
-    h('button.primary.wide', { type: 'button', onclick: finish }, 'Finish workout'),
+    h('button.primary.wide.finish', { type: 'button', onclick: finish }, 'Finish workout'),
   );
 }
 
@@ -282,13 +313,13 @@ function addExercise(ctx: Ctx, session: Session, onAdded: () => void): HTMLEleme
   h('div.row', null,
     h('button.ghost', { type: 'button', onclick: () => { form.hidden = true; toggle.hidden = false; } }, 'Cancel'),
     h('button.primary', { type: 'submit' }, 'Add')));
-  const toggle = h('button.ghost.wide', {
+  const toggle = h('button.dashed.wide', {
     type: 'button',
     onclick: () => {
       form.hidden = false;
       toggle.hidden = true;
       input.focus();
     },
-  }, '+ Add exercise');
+  }, icon('plus', 20), 'Add exercise');
   return h('div', null, toggle, form);
 }

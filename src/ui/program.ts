@@ -1,6 +1,7 @@
 import { DAY_TYPES, type DayType, type Region, type Slot } from '../domain/types';
 import { DAY_LABEL, formatTarget } from './format';
 import { h } from './h';
+import { icon } from './icons';
 import type { Ctx } from './today';
 
 let currentDay: DayType = 'push';
@@ -35,9 +36,9 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         type: 'button',
         'aria-expanded': String(editing === slot.exerciseId),
         onclick: () => { editing = editing === slot.exerciseId ? null : slot.exerciseId; ctx.rerender(); },
-      }, h('span.slot-name', null, name), h('span.muted', null, formatTarget(slot, ex?.perSide))),
-      h('button.icon', { type: 'button', disabled: i === 0, 'aria-label': `Move ${name} up`, onclick: () => move(i, -1) }, '↑'),
-      h('button.icon', { type: 'button', disabled: i === slots.length - 1, 'aria-label': `Move ${name} down`, onclick: () => move(i, 1) }, '↓'));
+      }, h('span.slot-name', null, name), h('span.slot-sub', null, formatTarget(slot, ex?.perSide))),
+      h('button.icon', { type: 'button', disabled: i === 0, 'aria-label': `Move ${name} up`, onclick: () => move(i, -1) }, icon('up', 20)),
+      h('button.icon', { type: 'button', disabled: i === slots.length - 1, 'aria-label': `Move ${name} down`, onclick: () => move(i, 1) }, icon('down', 20)));
     if (editing !== slot.exerciseId) return h('li', null, head);
 
     const num = (label: string, value: number, min: number, step = '1', mode = 'numeric') =>
@@ -91,11 +92,13 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     },
   },
   h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),
+  h('p.field-label', null, `Add to ${DAY_LABEL[currentDay]}`),
   h('div.row', null, nameInput, h('button.primary', { type: 'submit' }, 'Add')));
 
   return h('main.screen', null,
-    h('h1', null, 'Program'),
-    h('p.muted', null, `Rotation: ${program.order.map((d) => DAY_LABEL[d]).join(' → ')}`),
+    h('header.page-head', null,
+      h('p.overline', null, `Rotation · ${program.order.map((d) => DAY_LABEL[d]).join(' → ')}`),
+      h('h1', null, 'Program')),
     tabs,
     h('ul.slots', null, rows),
     add,

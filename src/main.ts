@@ -3,6 +3,7 @@ import { setupPwa } from './pwa';
 import { requestPersistentStorage } from './storage';
 import { Store } from './store';
 import { h } from './ui/h';
+import { icon } from './ui/icons';
 import { renderProgram } from './ui/program';
 import { RestTimerBar } from './ui/restTimer';
 import { renderSettings } from './ui/settings';
@@ -45,7 +46,7 @@ async function boot() {
 
   const timer = new RestTimerBar();
   const view = h('div.view');
-  const tabs = h('nav.tabbar', null, ROUTES.map((r) => h('a.tab', { href: `#/${r.id === 'today' ? '' : r.id}`, 'data-route': r.id }, r.label)));
+  const tabs = h('nav.tabbar', null, ROUTES.map((r) => h('a.tab', { href: `#/${r.id === 'today' ? '' : r.id}`, 'data-route': r.id }, icon(r.id, 22), h('span', null, r.label))));
   // iOS allows audio only from a tap: unlock on the first touch anywhere.
   document.addEventListener('pointerdown', () => timer.unlockAudio(), { once: true });
 
@@ -54,7 +55,11 @@ async function boot() {
     const r = route();
     const screen = r === 'program' ? renderProgram(ctx) : r === 'settings' ? renderSettings(ctx) : renderToday(ctx);
     view.replaceChildren(screen);
-    for (const t of tabs.querySelectorAll<HTMLElement>('.tab')) t.classList.toggle('on', t.dataset.route === r);
+    for (const t of tabs.querySelectorAll<HTMLElement>('.tab')) {
+      t.classList.toggle('on', t.dataset.route === r);
+      if (t.dataset.route === r) t.setAttribute('aria-current', 'page');
+      else t.removeAttribute('aria-current');
+    }
   }
   window.addEventListener('hashchange', () => {
     render();

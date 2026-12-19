@@ -1,5 +1,6 @@
 import { adjustTimer, formatClock, remainingSec, startTimer, type RestTimer } from '../domain/timer';
 import { h } from './h';
+import { icon } from './icons';
 
 const KEY = 'gym-log.restTimer';
 
@@ -12,6 +13,7 @@ const KEY = 'gym-log.restTimer';
 export class RestTimerBar {
   readonly el: HTMLElement;
   private label: HTMLElement;
+  private fill: HTMLElement;
   private timer: RestTimer | null = null;
   private alerted = false;
   private ctx: AudioContext | null = null;
@@ -20,14 +22,17 @@ export class RestTimerBar {
 
   constructor() {
     this.label = h('span.timer-time');
+    this.fill = h('div.timer-fill');
     this.el = h(
       'div.timer-bar',
       { hidden: true, role: 'timer', 'aria-live': 'off' },
-      h('span.timer-label', null, 'Rest'),
-      this.label,
-      h('button.timer-btn', { type: 'button', onclick: () => this.adjust(-15), 'aria-label': 'Minus 15 seconds' }, '−15'),
-      h('button.timer-btn', { type: 'button', onclick: () => this.adjust(15), 'aria-label': 'Plus 15 seconds' }, '+15'),
-      h('button.timer-btn', { type: 'button', onclick: () => this.stop(), 'aria-label': 'Stop timer' }, '✕'),
+      h('div.timer-track', null, this.fill),
+      h('div.timer-row', null,
+        h('span.timer-label', null, icon('timer', 18), 'Rest'),
+        this.label,
+        h('button.timer-btn', { type: 'button', onclick: () => this.adjust(-15), 'aria-label': 'Minus 15 seconds' }, '−15'),
+        h('button.timer-btn', { type: 'button', onclick: () => this.adjust(15), 'aria-label': 'Plus 15 seconds' }, '+15'),
+        h('button.timer-btn.timer-x', { type: 'button', onclick: () => this.stop(), 'aria-label': 'Stop timer' }, icon('x', 18))),
     );
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as RestTimer | null;
@@ -109,8 +114,10 @@ export class RestTimerBar {
     this.el.hidden = false;
     if (left > 0) {
       this.label.textContent = formatClock(left);
+      this.fill.style.width = `${Math.min(1, left / t.durationSec) * 100}%`;
       return;
     }
+    this.fill.style.width = '0';
     if (!this.alerted) {
       this.alerted = true;
       this.hideAt = now + 15_000;
