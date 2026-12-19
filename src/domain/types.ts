@@ -12,6 +12,8 @@ export interface Exercise {
   incrementKg: number;
   /** Reps are counted per leg/arm (e.g. walking lunges). */
   perSide?: boolean;
+  /** Multi-joint lift: gets the longer rest. */
+  compound?: boolean;
 }
 
 /** One exercise in a program day, with its target. */
@@ -35,6 +37,8 @@ export interface SetEntry {
   /** Logged (✓ tapped). */
   done: boolean;
   doneAt?: number;
+  /** Reps left in the tank (0–3, 3 means 3 or more). Optional. */
+  rir?: number;
 }
 
 export interface Target {
@@ -65,11 +69,21 @@ export interface Session {
 }
 
 export interface Settings {
-  /** Rest timer length per day type, seconds. */
-  restSec: Record<DayType, number>;
-  /** Date key (YYYY-MM-DD) in week 1 of the deload cycle; null = week of the first logged session. */
-  deloadAnchor: string | null;
+  /** Rest timer length, seconds: compound lifts vs isolation exercises. */
+  restSec: { compound: number; isolation: number };
+  /** Mondays (YYYY-MM-DD) of weeks chosen as deload weeks. */
+  deloadWeeks: string[];
+  /** Monday of the week the deload suggestion was dismissed, so it stays quiet that week. */
+  deloadDismissedWeek: string | null;
+  /** Show the optional "reps left" chip on logged sets. */
+  trackRir: boolean;
   lastBackupAt: number | null;
+}
+
+export interface BodyweightEntry {
+  /** YYYY-MM-DD, Tallinn. One entry per day. */
+  date: string;
+  kg: number;
 }
 
 export interface AppData {
@@ -77,4 +91,5 @@ export interface AppData {
   program: Program;
   sessions: Session[];
   settings: Settings;
+  bodyweight: BodyweightEntry[];
 }

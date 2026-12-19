@@ -2,7 +2,9 @@ import { dateKey, formatTime, tallinnToEpoch } from '../lib/dates';
 import { e1rm } from '../domain/metrics';
 import { DAY_TYPES, type AppData, type DayType, type Exercise, type ExerciseLog, type Session } from '../domain/types';
 
-export const CSV_HEADER = ['session_id', 'date', 'time', 'day', 'exercise', 'set', 'kg', 'reps', 'e1rm', 'note'] as const;
+export const CSV_HEADER = ['session_id', 'date', 'time', 'day', 'exercise', 'set', 'kg', 'reps', 'e1rm', 'note', 'rir'] as const;
+/** Columns an import needs; later ones (rir) are optional so older exports still import. */
+const REQUIRED_COLUMNS = 10;
 
 const round1 = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -26,6 +28,7 @@ export function toCsv(data: AppData): string {
         rows.push([
           s.id, dateKey(d), formatTime(d), s.day, names.get(ex.exerciseId) ?? ex.exerciseId,
           String(n), String(kg), String(set.reps), round1(e1rm(kg, set.reps)), n === 1 ? ex.note : '',
+          set.rir === undefined ? '' : String(set.rir),
         ]);
       }
     }
@@ -65,8 +68,8 @@ const slug = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a
  */
 export function fromCsv(text: string, data: AppData): { sessions: Session[]; newExercises: Exercise[] } {
   const [header, ...rows] = parseCsv(text);
-  if (!header || CSV_HEADER.some((h, i) => header[i]?.trim().toLowerCase() !== h))
-    throw new Error(`The CSV header must be: ${CSV_HEADER.join(',')}`);
+  if (!header || CSV_HEADER.slice(0, REQUIRED_COLUMNS).some((h, i) => header[i]?.trim().toLowerCase() !== h))
+    throw new Error(`The CSV header must start with: ${CSV_HEADER.slice(0, REQUIRED_COLUMNS).join(',')}`);
 
   const byName = new Map(data.exercises.map((e) => [e.name.toLowerCase(), e]));
   const ids = new Set(data.exercises.map((e) => e.id));
@@ -75,7 +78,8 @@ export function fromCsv(text: string, data: AppData): { sessions: Session[]; new
 
   rows.forEach((r, i) => {
     const line = i + 2;
-    const [id, date, time, day, name, , kgS, repsS, , note = ''] = r;
+    const [id, date, time, day, name, , kgS, repsS, , note = '', rirS = ''] = r;
+    const rir = /^[0-3]$/.test(rirS.trim()) ? Number(rirS) : undefined;
     const kg = Number(kgS);
     const reps = Number(repsS);
     if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,2}:\d{2}$/.test(time) || !DAY_TYPES.includes(day as DayType) || !name?.trim()
@@ -105,7 +109,7 @@ export function fromCsv(text: string, data: AppData): { sessions: Session[]; new
       s.exercises.push(log);
     }
     if (note) log.note = note;
-    log.sets.push({ kg, reps, done: true, doneAt: s.startedAt });
+    log.sets.push({ kg, reps, done: true, doneAt: s.startedAt, ...(rir === undefined ? {} : { rir }) });
   });
 
   return { sessions: [...sessions.values()], newExercises };

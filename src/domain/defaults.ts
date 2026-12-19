@@ -31,6 +31,13 @@ const legs: Row[] = [
   ['calf-raise', 'Calf raises', 3, 12, 15, { incrementKg: UPPER_INC }],
 ];
 
+/** Multi-joint lifts get the longer rest. */
+export const COMPOUND_IDS = new Set([
+  'bench-press', 'incline-db-press', 'machine-shoulder-press',
+  'lat-pulldown', 'seated-cable-row', 'chest-supported-db-row',
+  'squat', 'romanian-deadlift', 'leg-press', 'walking-lunge',
+]);
+
 function build(rows: Row[], region: Region): { exercises: Exercise[]; slots: Slot[] } {
   return {
     exercises: rows.map(([id, name, , , , extra]) => ({
@@ -38,6 +45,7 @@ function build(rows: Row[], region: Region): { exercises: Exercise[]; slots: Slo
       name,
       region,
       incrementKg: region === 'upper' ? UPPER_INC : LOWER_INC,
+      ...(COMPOUND_IDS.has(id) ? { compound: true } : {}),
       ...extra,
     })),
     slots: rows.map(([exerciseId, , sets, repMin, repMax]) => ({ exerciseId, sets, repMin, repMax })),
@@ -57,9 +65,16 @@ export function defaultData(): AppData {
     program,
     sessions: [],
     settings: defaultSettings(),
+    bodyweight: [],
   };
 }
 
 export function defaultSettings(): Settings {
-  return { restSec: { push: 90, pull: 90, legs: 120 }, deloadAnchor: null, lastBackupAt: null };
+  return {
+    restSec: { compound: 150, isolation: 90 },
+    deloadWeeks: [],
+    deloadDismissedWeek: null,
+    trackRir: false,
+    lastBackupAt: null,
+  };
 }

@@ -1,6 +1,6 @@
 import { deleteSession, loadAll, openDb, replaceAll, saveMeta, saveSession } from './data/db';
 import { staleSessions } from './domain/today';
-import type { AppData, Exercise, Program, Region, Session, Settings } from './domain/types';
+import type { AppData, BodyweightEntry, Exercise, Program, Region, Session, Settings } from './domain/types';
 
 /** In-memory copy of everything, written through to IndexedDB on every change. */
 export class Store {
@@ -50,6 +50,11 @@ export class Store {
   setSettings(s: Settings): Promise<void> {
     this.data.settings = s;
     return this.write(saveMeta(this.db, 'settings', s));
+  }
+
+  setBodyweight(list: BodyweightEntry[]): Promise<void> {
+    this.data.bodyweight = list;
+    return this.write(saveMeta(this.db, 'bodyweight', list));
   }
 
   updateExercise(e: Exercise): Promise<void> {

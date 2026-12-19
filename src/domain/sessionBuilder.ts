@@ -1,4 +1,4 @@
-import { deloadAnchor, deloadSets, isDeloadWeek } from './deload';
+import { deloadSets, isDeloadWeek } from './deload';
 import { doneSets } from './metrics';
 import type { AppData, DayType, ExerciseLog, Session, SetEntry, Slot } from './types';
 
@@ -49,7 +49,7 @@ export function newExerciseLog(exerciseId: string, slot: Slot | null, last: Exer
 }
 
 export function startSession(data: AppData, day: DayType, now: number, id: string): Session {
-  const deload = isDeloadWeek(new Date(now), deloadAnchor(data.settings, data.sessions));
+  const deload = isDeloadWeek(new Date(now), data.settings);
   return {
     id,
     day,

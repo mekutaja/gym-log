@@ -94,7 +94,7 @@ describe('startSession', () => {
 
   it('marks and thins out a deload-week session', () => {
     const data = defaultData();
-    data.settings.deloadAnchor = '2026-11-23'; // weeks: 23.11, 30.11, 7.12, 14.12 (deload)
+    data.settings.deloadWeeks = ['2026-12-14'];
     const s = startSession(data, 'legs', Date.parse('2026-12-16T10:00Z'), 'd');
     expect(s.deload).toBe(true);
     expect(s.exercises[0].sets).toHaveLength(2); // squat 3 → 2

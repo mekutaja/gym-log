@@ -1,4 +1,5 @@
-import { DAY_TYPES, type AppData, type DayType, type Exercise, type Session, type SetEntry } from '../domain/types';
+import { normalizeExercises, normalizeSettings } from '../domain/migrate';
+import { DAY_TYPES, type AppData, type BodyweightEntry, type DayType, type Exercise, type Session, type SetEntry } from '../domain/types';
 
 export const BACKUP_FORMAT = 'gym-log-backup';
 export const BACKUP_VERSION = 1;
@@ -72,10 +73,17 @@ export function parseBackupJson(text: string): AppData {
         fail(`The ${day} day has a malformed exercise.`);
   }
 
-  const settings = d.settings;
-  if (!isObj(settings.restSec) || !DAY_TYPES.every((k) => isNum((settings.restSec as Record<string, unknown>)[k])))
-    fail('The settings are malformed.');
+  const settings = normalizeSettings(d.settings);
+
+  const bodyweight: BodyweightEntry[] = [];
+  if (d.bodyweight !== undefined) {
+    if (!Array.isArray(d.bodyweight)) fail('The bodyweight log is malformed.');
+    for (const e of d.bodyweight) {
+      if (!isObj(e) || typeof e.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || !isNum(e.kg)) fail('The bodyweight log is malformed.');
+      bodyweight.push({ date: e.date, kg: e.kg });
+    }
+  }
 
   const sessions = d.sessions.map((s, i) => checkSession(s, i, known));
-  return { exercises, program: program as unknown as AppData['program'], sessions, settings: settings as unknown as AppData['settings'] };
+  return { exercises: normalizeExercises(exercises), program: program as unknown as AppData['program'], sessions, settings, bodyweight };
 }

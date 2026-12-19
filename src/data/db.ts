@@ -1,12 +1,13 @@
 import { defaultData } from '../domain/defaults';
-import type { AppData, Exercise, Program, Session, Settings } from '../domain/types';
+import { normalizeExercises, normalizeSettings } from '../domain/migrate';
+import type { AppData, BodyweightEntry, Exercise, Program, Session, Settings } from '../domain/types';
 
 const VERSION = 1;
 const SESSIONS = 'sessions';
 const META = 'meta';
 
-type MetaKey = 'exercises' | 'program' | 'settings';
-type MetaValue = { exercises: Exercise[]; program: Program; settings: Settings };
+type MetaKey = 'exercises' | 'program' | 'settings' | 'bodyweight';
+type MetaValue = { exercises: Exercise[]; program: Program; settings: Settings; bodyweight: BodyweightEntry[] };
 
 const req = <T>(r: IDBRequest<T>) =>
   new Promise<T>((resolve, reject) => {
@@ -35,18 +36,20 @@ export function openDb(name = 'gym-log'): Promise<IDBDatabase> {
 export async function loadAll(db: IDBDatabase): Promise<AppData> {
   const tx = db.transaction([SESSIONS, META], 'readonly');
   const meta = tx.objectStore(META);
-  const [sessions, exercises, program, settings] = await Promise.all([
+  const [sessions, exercises, program, settings, bodyweight] = await Promise.all([
     req(tx.objectStore(SESSIONS).getAll() as IDBRequest<Session[]>),
     req(meta.get('exercises') as IDBRequest<Exercise[] | undefined>),
     req(meta.get('program') as IDBRequest<Program | undefined>),
-    req(meta.get('settings') as IDBRequest<Settings | undefined>),
+    req(meta.get('settings') as IDBRequest<unknown>),
+    req(meta.get('bodyweight') as IDBRequest<BodyweightEntry[] | undefined>),
   ]);
   const d = defaultData();
   return {
-    exercises: exercises ?? d.exercises,
+    exercises: exercises ? normalizeExercises(exercises) : d.exercises,
     program: program ?? d.program,
-    settings: settings ? { ...d.settings, ...settings } : d.settings,
+    settings: normalizeSettings(settings),
     sessions: sessions.sort((a, b) => a.startedAt - b.startedAt),
+    bodyweight: bodyweight ?? [],
   };
 }
 
@@ -79,5 +82,6 @@ export async function replaceAll(db: IDBDatabase, data: AppData): Promise<void> 
   meta.put(data.exercises, 'exercises');
   meta.put(data.program, 'program');
   meta.put(data.settings, 'settings');
+  meta.put(data.bodyweight, 'bodyweight');
   await done(tx);
 }

@@ -47,6 +47,9 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const repMin = num('Reps from', slot.repMin, 1);
     const repMax = num('Reps to', slot.repMax, 1);
     const inc = num('Add weight step (kg)', ex?.incrementKg ?? 2.5, 0, '0.5', 'decimal');
+    const kind = h<HTMLSelectElement>('select', null,
+      h('option', { value: 'compound', selected: !!ex?.compound }, 'Compound (long rest)'),
+      h('option', { value: 'isolation', selected: !ex?.compound }, 'Isolation (short rest)'));
     const region = h<HTMLSelectElement>('select', null,
       h('option', { value: 'upper', selected: ex?.region !== 'lower' }, 'Upper body'),
       h('option', { value: 'lower', selected: ex?.region === 'lower' }, 'Lower body'));
@@ -60,13 +63,14 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           ctx.toast('Check the numbers: reps "to" must be at least reps "from"');
           return;
         }
-        if (ex) void store.updateExercise({ ...ex, incrementKg: k, region: region.value as Region });
+        if (ex) void store.updateExercise({ ...ex, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound' });
         editing = null;
         saveSlots(slots.map((x, j) => (j === i ? { ...x, sets: s, repMin: a, repMax: b } : x)));
       },
     },
     h('div.grid3', null, sets, repMin, repMax),
     h('div.grid2', null, inc, h('label.field', null, 'Body part', region)),
+    h('label.field', null, 'Rest', kind),
     h('div.row', null,
       h('button.ghost.danger', {
         type: 'button',

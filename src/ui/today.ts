@@ -1,8 +1,7 @@
-import { cycleWeek, deloadAnchor } from '../domain/deload';
 import { doneSets } from '../domain/metrics';
 import { nextDay } from '../domain/rotation';
 import { startSession } from '../domain/sessionBuilder';
-import { activeSession, weekCount } from '../domain/today';
+import { activeSession } from '../domain/today';
 import type { DayType, Session } from '../domain/types';
 import { formatTime } from '../lib/dates';
 import { newId, type Store } from '../store';
@@ -10,6 +9,7 @@ import { DAY_LABEL, dateLine } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
+import { todayStats } from './todayStats';
 import { workoutCards } from './workoutCards';
 
 export interface Ctx {
@@ -48,8 +48,6 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   const { data } = ctx.store;
   const now = new Date();
   const suggested = nextDay(data.sessions, data.program.order);
-  const week = cycleWeek(now, deloadAnchor(data.settings, data.sessions));
-  const count = weekCount(data.sessions, now);
 
   const start = (day: DayType) => {
     if (active) {
@@ -76,7 +74,6 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     const n = names(d);
     return n.slice(0, 2).join(' · ') + (n.length > 2 ? ` · +${n.length - 2} more` : '');
   };
-  const deload = week === 4;
 
   return h(
     'main.screen',
@@ -84,13 +81,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     h('header.page-head', null,
       h('p.overline', null, dateLine(now)),
       h('h1', null, 'Today')),
-    h('div.stats', null,
-      h('div.stat', null, h('span.stat-label', null, 'This week'), h('span.stat-value', null, String(count), h('small', null, ' / 3'))),
-      h(deload ? 'div.stat.stat-accent' : 'div.stat', null,
-        h('span.stat-label', null, 'Cycle'),
-        // No workouts yet: the cycle starts with the first one, so it is week 1.
-        h('span.stat-value', null, deload ? 'Deload' : `Week ${week ?? 1}`, deload ? null : h('small', null, ' / 4')))),
-    deload ? h('p.callout', null, 'Deload week: one set fewer per exercise. Same weights or a little lighter.') : null,
+    todayStats(ctx),
     active
       ? [
           h('button.hero', { type: 'button', onclick: resume },

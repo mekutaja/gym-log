@@ -13,8 +13,8 @@ describe('CSV', () => {
     ];
     const lines = toCsv(data).trim().split('\n');
     expect(lines[0]).toBe(CSV_HEADER.join(','));
-    expect(lines[1]).toBe('abc,2026-12-08,19:05,push,Bench press,1,60,10,80,"wrist, ""felt"" off"');
-    expect(lines[2]).toBe('abc,2026-12-08,19:05,push,Bench press,2,62.5,8,79.2,');
+    expect(lines[1]).toBe('abc,2026-12-08,19:05,push,Bench press,1,60,10,80,"wrist, ""felt"" off",');
+    expect(lines[2]).toBe('abc,2026-12-08,19:05,push,Bench press,2,62.5,8,79.2,,');
     expect(lines).toHaveLength(3); // unlogged set skipped
   });
 
@@ -46,6 +46,16 @@ describe('CSV', () => {
     const { sessions, newExercises } = fromCsv(text, data);
     expect(newExercises).toEqual([{ id: 'dips', name: 'Dips', region: 'upper', incrementKg: 2.5 }]);
     expect(sessions[0].exercises[0]).toMatchObject({ exerciseId: 'dips', target: null });
+  });
+
+  it('round-trips reps-left and still imports older files without that column', () => {
+    const data = defaultData();
+    const s = session('push', '2026-12-08T17:05Z', [log('bench-press', sets('60x10'))], { id: 'r1' });
+    s.exercises[0].sets[0].rir = 2;
+    data.sessions = [s];
+    expect(fromCsv(toCsv(data), data).sessions[0].exercises[0].sets[0].rir).toBe(2);
+    const old = ['session_id,date,time,day,exercise,set,kg,reps,e1rm,note', 'o,2026-12-01,18:00,push,Bench press,1,60,10,80,'].join('\n');
+    expect(fromCsv(old, data).sessions[0].exercises[0].sets[0]).toEqual({ kg: 60, reps: 10, done: true, doneAt: Date.parse('2026-12-01T16:00Z') });
   });
 
   it('reports the line number of a bad row', () => {

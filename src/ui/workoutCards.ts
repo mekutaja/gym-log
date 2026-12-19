@@ -107,11 +107,28 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
             return;
           }
           (document.activeElement as HTMLElement | null)?.blur();
-          if (opts.live) ctx.timer.start(store.data.settings.restSec[session.day]);
+          const rest = store.data.settings.restSec;
+          if (opts.live) ctx.timer.start(ex?.compound ? rest.compound : rest.isolation);
           update(next, true);
         },
       }, icon('check', 24));
-      return h(s.done ? 'div.set-row.done' : 'div.set-row', null, h('span.idx', null, i + 1), kg, reps, check);
+      const row = h(s.done ? 'div.set-row.done' : 'div.set-row', null, h('span.idx', null, i + 1), kg, reps, check);
+      if (!s.done || !store.data.settings.trackRir) return row;
+      // Optional: reps left in the tank. Tap again to clear.
+      const chips = [0, 1, 2, 3].map((v) =>
+        h(s.rir === v ? 'button.rir-chip.on' : 'button.rir-chip', {
+          type: 'button',
+          'aria-pressed': String(s.rir === v),
+          onclick: () => {
+            const sets = log.sets.map((x, j) => {
+              if (j !== i) return x;
+              const { rir: _old, ...rest } = x;
+              return x.rir === v ? rest : { ...rest, rir: v };
+            });
+            update({ ...log, sets }, true);
+          },
+        }, v === 3 ? '3+' : String(v)));
+      return h('div.set-wrap', null, row, h('div.rir-row', null, h('span.rir-label', null, 'Reps left'), chips));
     });
 
     const note = h<HTMLTextAreaElement>('textarea.note', {

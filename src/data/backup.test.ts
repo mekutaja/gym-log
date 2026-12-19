@@ -17,6 +17,18 @@ describe('JSON backup', () => {
     expect(parseBackupJson(text)).toEqual(data);
   });
 
+  it('restores bodyweight, and upgrades backups from before it and the new settings existed', () => {
+    const data = sample();
+    data.bodyweight = [{ date: '2026-12-10', kg: 82.5 }];
+    expect(parseBackupJson(toBackupJson(data, 0)).bodyweight).toEqual(data.bodyweight);
+    const raw = JSON.parse(toBackupJson(sample(), 0));
+    delete raw.data.bodyweight;
+    raw.data.settings = { restSec: { push: 90, pull: 90, legs: 120 }, deloadAnchor: null, lastBackupAt: null };
+    const out = parseBackupJson(JSON.stringify(raw));
+    expect(out.bodyweight).toEqual([]);
+    expect(out.settings.restSec).toEqual({ compound: 150, isolation: 90 });
+  });
+
   it('rejects files that are not a gym-log backup, with a readable reason', () => {
     expect(() => parseBackupJson('not json')).toThrow(BackupError);
     expect(() => parseBackupJson('{"hello":1}')).toThrow(/not a gym-log backup/i);

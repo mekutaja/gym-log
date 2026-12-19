@@ -33,12 +33,12 @@ describe('IndexedDB store', () => {
     const db = await fresh();
     const d = defaultData();
     d.program.order = ['legs', 'push', 'pull'];
-    d.settings.restSec.push = 75;
+    d.settings.restSec.compound = 180;
     await saveMeta(db, 'program', d.program);
     await saveMeta(db, 'settings', d.settings);
     const out = await loadAll(db);
     expect(out.program.order).toEqual(['legs', 'push', 'pull']);
-    expect(out.settings.restSec.push).toBe(75);
+    expect(out.settings.restSec.compound).toBe(180);
   });
 
   it('replaces everything atomically (import)', async () => {

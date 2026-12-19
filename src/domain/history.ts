@@ -1,5 +1,5 @@
 import { weekStartKey } from '../lib/dates';
-import { deloadAnchor, isDeloadWeek } from './deload';
+import { isDeloadWeek } from './deload';
 import { doneSets, topSet } from './metrics';
 import { isLogged } from './rotation';
 import { startSession } from './sessionBuilder';
@@ -41,7 +41,7 @@ export function shiftSession(s: Session, newStart: number): Session {
 export function pastSession(data: AppData, day: DayType, startedAt: number, id: string): Session {
   const prior = data.sessions.filter((s) => s.startedAt < startedAt);
   const s = startSession({ ...data, sessions: prior }, day, startedAt, id);
-  const deload = isDeloadWeek(new Date(startedAt), deloadAnchor(data.settings, data.sessions));
+  const deload = isDeloadWeek(new Date(startedAt), data.settings);
   return { ...s, deload, finishedAt: startedAt };
 }
 

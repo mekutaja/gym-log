@@ -1,9 +1,8 @@
 import { BackupError, parseBackupJson, toBackupJson } from '../data/backup';
 import { fromCsv, toCsv } from '../data/csv';
-import { DAY_TYPES } from '../domain/types';
-import { dateKey } from '../lib/dates';
+import { weeksSinceDeload } from '../domain/deload';
+import { dateKey, weekStartKey } from '../lib/dates';
 import { requestPersistentStorage } from '../storage';
-import { DAY_LABEL } from './format';
 import { h } from './h';
 import type { Ctx } from './today';
 
@@ -35,19 +34,28 @@ export function renderSettings(ctx: Ctx): HTMLElement {
   const s = store.data.settings;
   const today = dateKey(new Date());
 
-  const rest = DAY_TYPES.map((d) => h('label.field', null, `${DAY_LABEL[d]} rest (s)`,
+  const restInput = (kind: 'compound' | 'isolation', label: string) => h('label.field', null, label,
     h<HTMLInputElement>('input.num', {
-      type: 'text', inputMode: 'numeric', value: s.restSec[d],
+      type: 'text', inputMode: 'numeric', value: s.restSec[kind],
       onchange: (e: Event) => {
         const v = Number((e.target as HTMLInputElement).value);
-        if (Number.isInteger(v) && v >= 10 && v <= 600) void store.setSettings({ ...store.data.settings, restSec: { ...store.data.settings.restSec, [d]: v } });
+        if (Number.isInteger(v) && v >= 10 && v <= 600) void store.setSettings({ ...store.data.settings, restSec: { ...store.data.settings.restSec, [kind]: v } });
         else ctx.toast('Rest must be 10–600 seconds');
       },
-    })));
+    }));
 
-  const anchor = h<HTMLInputElement>('input.text', {
-    type: 'date', value: s.deloadAnchor ?? '', max: today,
-    onchange: () => void store.setSettings({ ...store.data.settings, deloadAnchor: anchor.value || null }),
+  const thisWeek = weekStartKey(new Date());
+  const inDeload = s.deloadWeeks.includes(thisWeek);
+  const since = weeksSinceDeload(new Date(), s, store.data.sessions);
+  const toggleDeload = () => {
+    const weeks = inDeload ? s.deloadWeeks.filter((w) => w !== thisWeek) : [...s.deloadWeeks, thisWeek];
+    void store.setSettings({ ...store.data.settings, deloadWeeks: weeks });
+    ctx.rerender();
+  };
+
+  const rir = h<HTMLInputElement>('input.switch', {
+    type: 'checkbox', checked: s.trackRir, role: 'switch',
+    onchange: () => void store.setSettings({ ...store.data.settings, trackRir: rir.checked }),
   });
 
   const exportJson = async () => {
@@ -107,10 +115,16 @@ export function renderSettings(ctx: Ctx): HTMLElement {
         fileInput)),
     h('section.panel', null,
       h('h2', null, 'Rest timer'),
-      h('div.grid3', null, rest)),
+      h('p.muted.small', null, 'Longer rest for multi-joint lifts (bench, squat, rows…), shorter for isolation exercises. Set per exercise in Program.'),
+      h('div.grid2', null, restInput('compound', 'Compound (s)'), restInput('isolation', 'Isolation (s)'))),
     h('section.panel', null,
       h('h2', null, 'Deload'),
-      h('p.muted.small', null, 'Every 4th week is a deload week. Counted from this date; leave empty to count from your first workout.'),
-      h('label.field', null, 'Cycle start', anchor)),
+      h('p.muted.small', null, 'A lighter week (one set fewer per exercise). Suggested on Today when your key lifts stop going up, at most every 6 weeks and at the latest every 8.'),
+      h('p.muted', null, inDeload ? 'This week is a deload week.' : since === null ? 'No workouts yet.' : `${since} week${since === 1 ? '' : 's'} since the last deload.`),
+      h('button.secondary.wide', { type: 'button', onclick: toggleDeload }, inDeload ? 'Cancel this deload week' : 'Deload this week')),
+    h('section.panel', null,
+      h('label.switch-row', null,
+        h('span', null, h('h2', null, 'Track reps left'), h('span.muted.small', null, 'After logging a set, tap how many more reps you could have done (0–3+). Optional.')),
+        rir)),
     h('p.muted.small.center', null, `Gym Log · ${__APP_VERSION__}`));
 }
