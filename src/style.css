@@ -132,7 +132,8 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .list-sub { font-size: 14px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Workout ---------- */
-.session-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 8px 4px 14px; }
+.back { min-height: 44px; margin: -8px 0 0 -10px; padding: 0 12px 0 4px; gap: 2px; background: transparent; color: var(--accent); font-weight: 600; }
+.session-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 4px 4px 14px; }
 .badge { background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 999px; }
 .progress { display: flex; align-items: center; gap: 12px; padding: 0 4px 6px; }
 .progress-track { flex: 1; height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }

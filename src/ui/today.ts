@@ -110,6 +110,18 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
     window.scrollTo(0, 0);
   };
 
+  // Back: leave without saving. Picked the wrong day? Nothing logged → just go back.
+  // Logged sets are only thrown away after a confirm.
+  const back = () => {
+    const sets = session.exercises.reduce((n, e) => n + doneSets(e).length, 0);
+    if (sets > 0 && !confirm(`Discard this ${DAY_LABEL[session.day]} workout and its ${sets} logged set${sets === 1 ? '' : 's'}?`)) return;
+    ctx.timer.stop();
+    void store.removeSession(session.id);
+    if (sets > 0) ctx.toast('Workout discarded');
+    ctx.rerender();
+    window.scrollTo(0, 0);
+  };
+
   const renderCards = () => {
     cards.replaceChildren(...session.exercises.map((_, i) => card(i)));
     updateProgress();
@@ -273,6 +285,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
   return h(
     'main.screen.session',
     null,
+    h('button.back', { type: 'button', onclick: back, 'aria-label': 'Back to day picker' }, icon('back', 22), 'Back'),
     h('header.session-head', null,
       h('div', null,
         h('p.overline', null, dateLine(new Date(session.startedAt)), session.deload ? h('span.badge', null, 'Deload') : null),
