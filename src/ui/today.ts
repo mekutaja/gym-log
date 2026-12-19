@@ -5,7 +5,7 @@ import { nextDay } from '../domain/rotation';
 import { addSet, fillForward, formatLastTime, lastLog, logSet, newExerciseLog, removeSet, startSession } from '../domain/sessionBuilder';
 import { activeSession, weekCount } from '../domain/today';
 import type { DayType, ExerciseLog, Region, Session } from '../domain/types';
-import { formatDayMonth, localDate } from '../lib/dates';
+import { formatDayMonth, formatTime, localDate } from '../lib/dates';
 import { newId, type Store } from '../store';
 import { DAY_LABEL, formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
@@ -19,14 +19,32 @@ export interface Ctx {
   toast: (msg: string) => void;
 }
 
+/** Back was tapped: show the day picker while the workout stays in progress. */
+let showPicker = false;
+
 export function renderToday(ctx: Ctx): HTMLElement {
   const active = activeSession(ctx.store.data.sessions, Date.now());
-  return active ? renderSession(ctx, active) : renderPicker(ctx);
+  if (!active) showPicker = false;
+  return active && !showPicker ? renderSession(ctx, active) : renderPicker(ctx, active);
+}
+
+const loggedSets = (s: Session) => s.exercises.reduce((n, e) => n + doneSets(e).length, 0);
+const totalSets = (s: Session) => s.exercises.reduce((n, e) => n + e.sets.length, 0);
+
+/** Delete a workout. Asks first only if something was logged. Returns false if cancelled. */
+function discard(ctx: Ctx, session: Session, question?: string): boolean {
+  const n = loggedSets(session);
+  const q = question ?? `Discard this ${DAY_LABEL[session.day]} workout and its ${n} logged set${n === 1 ? '' : 's'}?`;
+  if (n > 0 && !confirm(q)) return false;
+  ctx.timer.stop();
+  void ctx.store.removeSession(session.id);
+  if (n > 0) ctx.toast('Workout discarded');
+  return true;
 }
 
 /* ---------- Day picker ---------- */
 
-function renderPicker(ctx: Ctx): HTMLElement {
+function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   const { data } = ctx.store;
   const now = new Date();
   const suggested = nextDay(data.sessions, data.program.order);
@@ -34,13 +52,25 @@ function renderPicker(ctx: Ctx): HTMLElement {
   const count = weekCount(data.sessions, now);
 
   const start = (day: DayType) => {
+    if (active) {
+      const n = loggedSets(active);
+      const q = `Discard the ${DAY_LABEL[active.day]} workout in progress (${n} logged set${n === 1 ? '' : 's'}) and start ${DAY_LABEL[day]}?`;
+      if (!discard(ctx, active, q)) return;
+    }
+    showPicker = false;
     const s = startSession(data, day, Date.now(), newId());
     void ctx.store.putSession(s, false);
     ctx.rerender();
     window.scrollTo(0, 0);
   };
 
-  const others = data.program.order.filter((d) => d !== suggested);
+  const heroDay = active ? active.day : suggested;
+  const others = data.program.order.filter((d) => d !== heroDay);
+  const resume = () => {
+    showPicker = false;
+    ctx.rerender();
+    window.scrollTo(0, 0);
+  };
   const names = (d: DayType) => data.program.days[d].map((x) => ctx.store.exercise(x.exerciseId)?.name ?? x.exerciseId);
   const preview = (d: DayType) => {
     const n = names(d);
@@ -61,12 +91,26 @@ function renderPicker(ctx: Ctx): HTMLElement {
         // No workouts yet: the cycle starts with the first one, so it is week 1.
         h('span.stat-value', null, deload ? 'Deload' : `Week ${week ?? 1}`, deload ? null : h('small', null, ' / 4')))),
     deload ? h('p.callout', null, 'Deload week: one set fewer per exercise. Same weights or a little lighter.') : null,
-    h('button.hero', { type: 'button', onclick: () => start(suggested) },
-      h('span.hero-top', null, h('span.overline', null, 'Up next'), h('span.hero-count', null, `${data.program.days[suggested].length} exercises`)),
-      h('span.hero-title', null, DAY_LABEL[suggested]),
-      h('span.hero-sub', null, preview(suggested)),
-      h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
-    h('p.section-label', null, 'Or pick another day'),
+    active
+      ? [
+          h('button.hero', { type: 'button', onclick: resume },
+            h('span.hero-top', null, h('span.overline', null, 'In progress'), h('span.hero-count', null, `Started ${formatTime(new Date(active.startedAt))}`)),
+            h('span.hero-title', null, DAY_LABEL[active.day]),
+            h('span.hero-sub', null, `${loggedSets(active)} of ${totalSets(active)} sets logged`),
+            h('span.hero-cta', null, 'Resume workout', icon('arrow', 22))),
+          h('button.text-danger', {
+            type: 'button',
+            onclick: () => {
+              if (discard(ctx, active)) ctx.rerender();
+            },
+          }, 'Discard workout'),
+        ]
+      : h('button.hero', { type: 'button', onclick: () => start(suggested) },
+          h('span.hero-top', null, h('span.overline', null, 'Up next'), h('span.hero-count', null, `${data.program.days[suggested].length} exercises`)),
+          h('span.hero-title', null, DAY_LABEL[suggested]),
+          h('span.hero-sub', null, preview(suggested)),
+          h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
+    h('p.section-label', null, active ? 'Or switch to another day' : 'Or pick another day'),
     h('div.list', null,
       others.map((d) =>
         h('button.list-row', { type: 'button', onclick: () => start(d) },
@@ -110,14 +154,9 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
     window.scrollTo(0, 0);
   };
 
-  // Back: leave without saving. Picked the wrong day? Nothing logged → just go back.
-  // Logged sets are only thrown away after a confirm.
+  // Back only leaves the screen: the workout stays in progress (and saved).
   const back = () => {
-    const sets = session.exercises.reduce((n, e) => n + doneSets(e).length, 0);
-    if (sets > 0 && !confirm(`Discard this ${DAY_LABEL[session.day]} workout and its ${sets} logged set${sets === 1 ? '' : 's'}?`)) return;
-    ctx.timer.stop();
-    void store.removeSession(session.id);
-    if (sets > 0) ctx.toast('Workout discarded');
+    showPicker = true;
     ctx.rerender();
     window.scrollTo(0, 0);
   };
@@ -285,7 +324,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
   return h(
     'main.screen.session',
     null,
-    h('button.back', { type: 'button', onclick: back, 'aria-label': 'Back to day picker' }, icon('back', 22), 'Back'),
+    h('button.back', { type: 'button', onclick: back, 'aria-label': 'Back to Today' }, icon('back', 22), 'Back'),
     h('header.session-head', null,
       h('div', null,
         h('p.overline', null, dateLine(new Date(session.startedAt)), session.deload ? h('span.badge', null, 'Deload') : null),
@@ -295,6 +334,14 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
     cards,
     addExercise(ctx, session, renderCards),
     h('button.primary.wide.finish', { type: 'button', onclick: finish }, 'Finish workout'),
+    h('button.text-danger.wide', {
+      type: 'button',
+      onclick: () => {
+        if (!discard(ctx, session)) return;
+        ctx.rerender();
+        window.scrollTo(0, 0);
+      },
+    }, 'Discard workout'),
   );
 }
 
