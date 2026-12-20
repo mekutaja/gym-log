@@ -71,7 +71,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         enterKeyHint: 'next',
         autocomplete: 'off',
         value: s.kg ?? '',
-        'aria-label': `Set ${i + 1} kg`,
+        'aria-label': `Set ${i + 1} kg${ex?.equipment === 'dumbbell' ? ' per dumbbell' : ''}`,
         oninput: () => {
           const v = parseKg(kg.value);
           const sets = fillForward(log.sets, i, v);
@@ -175,7 +175,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
             },
           }, icon('up', 18), `Add weight · ${up} kg`)
         : null,
-      h('div.set-head', null, h('span', null, 'Set'), h('span', null, 'kg'), h('span', null, 'Reps'), h('span')),
+      h('div.set-head', null, h('span', null, 'Set'), h('span', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'), h('span', null, 'Reps'), h('span')),
       rows,
       note,
       h(

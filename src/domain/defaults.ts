@@ -5,40 +5,42 @@ const LOWER_INC = 5;
 
 type Def = [id: string, name: string, region: 'upper' | 'lower', extra?: Partial<Exercise>];
 const C = { compound: true };
+const BB = { equipment: 'barbell' as const, incrementKg: UPPER_INC };
+const DB = { equipment: 'dumbbell' as const };
 const SMALL = { incrementKg: UPPER_INC }; // lower-body exercise where +5 kg is too big a jump
 
 /** The full catalog. Older exercises stay so their history keeps a name. */
 const CATALOG: Def[] = [
-  ['bench-press', 'Bench press', 'upper', C],
-  ['incline-db-press', 'Incline DB press', 'upper', C],
+  ['bench-press', 'Bench press', 'upper', { ...C, ...BB }],
+  ['incline-db-press', 'Incline DB press', 'upper', { ...C, ...DB }],
   ['machine-shoulder-press', 'Machine shoulder press', 'upper', C],
-  ['seated-db-shoulder-press', 'Seated DB shoulder press', 'upper', C],
-  ['lateral-raise', 'Lateral raises', 'upper'],
+  ['seated-db-shoulder-press', 'Seated DB shoulder press', 'upper', { ...C, ...DB }],
+  ['lateral-raise', 'Lateral raises', 'upper', DB],
   ['cable-fly', 'Cable fly', 'upper'],
   ['pec-deck', 'Pec deck', 'upper'],
-  ['db-fly', 'DB fly', 'upper'],
+  ['db-fly', 'DB fly', 'upper', DB],
   ['triceps-pushdown', 'Triceps pushdown', 'upper'],
   ['overhead-cable-extension', 'Overhead cable extension', 'upper'],
   ['lat-pulldown', 'Lat pulldown (neutral grip)', 'upper', C],
   ['seated-cable-row', 'Seated cable row', 'upper', C],
-  ['chest-supported-db-row', 'Chest-supported DB row', 'upper', C],
-  ['one-arm-db-row', 'One-arm DB row', 'upper', C],
+  ['chest-supported-db-row', 'Chest-supported DB row', 'upper', { ...C, ...DB }],
+  ['one-arm-db-row', 'One-arm DB row', 'upper', { ...C, ...DB }],
   ['t-bar-row', 'T-bar row', 'upper', C],
   ['face-pull', 'Face pulls', 'upper'],
   ['reverse-pec-deck', 'Reverse pec deck', 'upper'],
-  ['biceps-curl', 'Biceps curl', 'upper'],
-  ['incline-db-curl', 'Incline DB curl', 'upper'],
+  ['biceps-curl', 'Biceps curl', 'upper', DB],
+  ['incline-db-curl', 'Incline DB curl', 'upper', DB],
   ['preacher-curl', 'Preacher curl', 'upper'],
   ['cable-curl', 'Cable curl', 'upper'],
-  ['hammer-curl', 'Hammer curl', 'upper'],
-  ['squat', 'Squat', 'lower', C],
-  ['romanian-deadlift', 'Romanian deadlift', 'lower', C],
+  ['hammer-curl', 'Hammer curl', 'upper', DB],
+  ['squat', 'Squat', 'lower', { ...C, ...BB }],
+  ['romanian-deadlift', 'Romanian deadlift', 'lower', { ...C, ...BB }],
   ['leg-press', 'Leg press', 'lower', C],
   ['hack-squat', 'Hack squat', 'lower', C],
   ['leg-extension', 'Leg extension', 'lower', SMALL],
-  ['walking-lunge', 'Walking lunges', 'lower', { ...C, perSide: true }],
-  ['split-squat', 'Bulgarian split squat', 'lower', { ...C, ...SMALL, perSide: true }],
-  ['step-up', 'Step-ups', 'lower', { ...C, ...SMALL, perSide: true }],
+  ['walking-lunge', 'Walking lunges', 'lower', { ...C, ...DB, perSide: true }],
+  ['split-squat', 'Bulgarian split squat', 'lower', { ...C, ...DB, perSide: true }],
+  ['step-up', 'Step-ups', 'lower', { ...C, ...DB, perSide: true }],
   ['leg-curl', 'Seated leg curl', 'lower', SMALL],
   ['calf-raise', 'Standing calf raise', 'lower', SMALL],
 ];
@@ -59,6 +61,7 @@ export function defaultExercises(): Exercise[] {
     name,
     region,
     incrementKg: region === 'upper' ? UPPER_INC : LOWER_INC,
+    equipment: 'other' as const,
     ...extra,
   }));
 }

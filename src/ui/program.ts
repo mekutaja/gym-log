@@ -1,5 +1,5 @@
 import { setRole } from '../domain/program';
-import { DAY_TYPES, type DayType, type Region, type Role, type Slot, type SlotOption } from '../domain/types';
+import { DAY_TYPES, type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption } from '../domain/types';
 import { DAY_LABEL, DAY_SHORT, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
@@ -40,7 +40,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       onclick: () => { currentDay = d; editing = null; ctx.rerender(); },
     }, `Day ${DAY_SHORT[d]}`)));
 
-  const optionForm = (i: number, j: number) => {
+  const optionForm = (i: number, j: number): HTMLElement => {
     const slot = slots[i];
     const o = slot.options[j];
     const ex = store.exercise(o.exerciseId);
@@ -56,9 +56,21 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const region = h<HTMLSelectElement>('select', null,
       h('option', { value: 'upper', selected: ex?.region !== 'lower' }, 'Upper'),
       h('option', { value: 'lower', selected: ex?.region === 'lower' }, 'Lower'));
+    const equip = h<HTMLSelectElement>('select', null,
+      h('option', { value: 'barbell', selected: ex?.equipment === 'barbell' }, 'Barbell'),
+      h('option', { value: 'dumbbell', selected: ex?.equipment === 'dumbbell' }, 'Dumbbells (kg each)'),
+      h('option', { value: 'other', selected: ex?.equipment !== 'barbell' && ex?.equipment !== 'dumbbell' }, 'Machine / cable / other'));
+    const dbNote = h('p.muted.small', null, 'Dumbbells: log one dumbbell. Steps +1 kg up to 10 kg, then +2 kg.');
+    const showStep = () => {
+      const isDb = equip.value === 'dumbbell';
+      inc.hidden = isDb;
+      dbNote.hidden = !isDb;
+    };
+    equip.onchange = showStep;
     const val = (l: HTMLElement) => Number((l.querySelector('input') as HTMLInputElement).value.replace(',', '.'));
     const lastOne = slot.options.length === 1;
 
+    showStep();
     return h('form.slot-edit', {
       onsubmit: (e: Event) => {
         e.preventDefault();
@@ -67,13 +79,15 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           ctx.toast('Check the numbers: reps "to" must be at least reps "from"');
           return;
         }
-        if (ex) void store.updateExercise({ ...ex, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound' });
+        if (ex) void store.updateExercise({ ...ex, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound', equipment: equip.value as Equipment });
         const options = slot.options.map((x, n): SlotOption => (n === j ? { ...x, sets: s, repMin: a, repMax: b } : x));
         editing = slot.role === 'rotate' ? { slot: i, opt: -1 } : null;
         saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));
       },
     },
     h('div.grid3', null, sets, repMin, repMax),
+    h('label.field', null, 'Equipment', equip),
+    dbNote,
     h('div.grid2', null, inc, h('label.field', null, 'Body part', region)),
     h('label.field', null, 'Rest', kind),
     h('div.row', null,

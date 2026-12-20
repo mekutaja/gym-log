@@ -25,14 +25,20 @@ export function normalizeSettings(raw: unknown): Settings {
  * flag is filled in, and first-version names are updated unless the owner renamed them.
  */
 export function normalizeExercises(list: Exercise[]): Exercise[] {
+  const catalog = new Map(defaultExercises().map((d) => [d.id, d]));
   const out = list.map((e) => {
     let x = e;
     if (x.compound === undefined && COMPOUND_IDS.has(x.id)) x = { ...x, compound: true };
-    const renamed = OLD_NAMES[x.id] === x.name ? defaultExercises().find((d) => d.id === x.id)?.name : undefined;
+    if (x.equipment === undefined) {
+      // Once only: equipment from the catalog; barbell lifts move from the old +5 kg to +2.5 kg.
+      const equipment = catalog.get(x.id)?.equipment ?? 'other';
+      x = { ...x, equipment, ...(equipment === 'barbell' && x.incrementKg === 5 ? { incrementKg: 2.5 } : {}) };
+    }
+    const renamed = OLD_NAMES[x.id] === x.name ? catalog.get(x.id)?.name : undefined;
     return renamed ? { ...x, name: renamed } : x;
   });
   const have = new Set(out.map((e) => e.id));
-  return [...out, ...defaultExercises().filter((d) => !have.has(d.id))];
+  return [...out, ...[...catalog.values()].filter((d) => !have.has(d.id))];
 }
 
 const ROLES = ['main', 'keep', 'rotate'];

@@ -35,9 +35,23 @@ describe('normalizeExercises', () => {
       { id: 'calf-raise', name: 'My calves', region: 'lower', incrementKg: 5 },
     ]);
     expect(out[0].name).toBe('Seated leg curl');
-    expect(out[1]).toEqual({ id: 'calf-raise', name: 'My calves', region: 'lower', incrementKg: 5 });
+    expect(out[1]).toEqual({ id: 'calf-raise', name: 'My calves', region: 'lower', incrementKg: 5, equipment: 'other' });
     expect(out.find((e) => e.id === 'hack-squat')).toMatchObject({ region: 'lower', compound: true });
     expect(new Set(out.map((e) => e.id)).size).toBe(out.length);
+  });
+});
+
+describe('equipment', () => {
+  it('fills equipment once and moves barbell lifts from +5 to +2.5 kg', () => {
+    const out = normalizeExercises([
+      { id: 'squat', name: 'Squat', region: 'lower', incrementKg: 5 },
+      { id: 'leg-press', name: 'Leg press', region: 'lower', incrementKg: 5 },
+      { id: 'hammer-curl', name: 'Hammer curl', region: 'upper', incrementKg: 2.5 },
+      { id: 'romanian-deadlift', name: 'RDL', region: 'lower', incrementKg: 5, equipment: 'barbell' },
+    ]);
+    expect(out.slice(0, 4).map((e) => [e.equipment, e.incrementKg])).toEqual([
+      ['barbell', 2.5], ['other', 5], ['dumbbell', 2.5], ['barbell', 5],
+    ]);
   });
 });
 

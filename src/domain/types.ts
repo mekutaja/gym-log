@@ -19,7 +19,11 @@ export interface Exercise {
   perSide?: boolean;
   /** Multi-joint lift: gets the longer rest. */
   compound?: boolean;
+  /** Decides the weight steps. Dumbbells: +1 kg up to 10 kg, then +2 kg. Weight is per dumbbell. */
+  equipment?: Equipment;
 }
+
+export type Equipment = 'barbell' | 'dumbbell' | 'other';
 
 /** An exercise with its own target. */
 export interface SlotOption {
