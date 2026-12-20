@@ -66,9 +66,19 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 - Health flags (Progress and Program only): stalled = no e1RM gain over its last 4 sessions;
   skipped = removed or swapped away 2 times in a row.
 
+## 6. Small wins (chosen 20.12.2026, from ideas round 1)
+- Keep screen awake during a workout (Screen Wake Lock, released on Finish / Back / Discard). Logic only.
+  Test on the iPhone (Home Screen apps need iOS 18.4+). Owner: "pretty good".
+  Owner asked about showing the workout on the lock screen: a web app can't (that needs a Live Activity,
+  i.e. the native wrapper in the backlog). Keep-awake means the phone doesn't lock mid-workout anyway.
+- Finish-time estimate: "~25 min left · done ≈ 20:50" from own pace per set. Design variants first. Owner: liked it.
+- Quiet lifetime milestones on the finish screen (10 t, 50 t, 100 t…), rare, only counts up.
+  Design variants first. Owner: "a fun addition".
+
 ## Backlog (after 1–5)
 - Exercise library: suggest new alternatives per movement/muscle (content needs review).
 - Protein check-in (165–180 g/day per review).
 - Habit check-in: sweets kept out of the house today, yes/no.
 - Strava: runs and rides in the weekly view (needs a small server for the Strava login).
 - Native iPhone wrapper (Capacitor) if the missing lock-screen timer alert and vibration become a problem.
+  Would also allow a lock-screen Live Activity (current set, rest timer, finish time).

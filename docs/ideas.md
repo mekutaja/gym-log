@@ -11,7 +11,7 @@ Strava context used: gym sessions mostly start ~19:30–20:00 and last 50–85 m
 Ranked, best first.
 
 ### 1. Keep the screen awake during a workout
-Status: `PROPOSED — awaiting owner`
+Status: `CHOSEN → plan` (20.12.2026)
 - **Idea:** While a workout is in progress, hold a Screen Wake Lock so the phone doesn't lock between sets. Released on Finish / Back / Discard.
 - **Why:** Removes the unlock (Face ID + swipe) before nearly every set. No new UI, no new decision.
 - **Effort:** S. Logic only, no design variants.
@@ -46,14 +46,14 @@ Status: `PROPOSED — awaiting owner`
 - **Catch:** Still a manual paste. Writing to Strava directly needs OAuth with write scope and a server (same blocker as the Strava backlog item).
 
 ### 6. Finish-time estimate
-Status: `PROPOSED — awaiting owner`
+Status: `CHOSEN → plan` (20.12.2026)
 - **Idea:** Small text in the workout header: "~25 min left · done ≈ 20:50", from your own average time per set (from `doneAt`).
 - **Why:** Evening sessions end late; knowing the finish time helps decide whether to use #3 or push on.
 - **Effort:** S. Logic + small visual → design variants.
 - **Catch:** One more number on screen. Could be noise; maybe show only when tapped. Skip if #3 is chosen and that's enough.
 
 ### 7. Quiet lifetime milestones (fun)
-Status: `PROPOSED — awaiting owner`
+Status: `CHOSEN → plan` (20.12.2026)
 - **Idea:** When total lifted weight crosses a milestone (10 t, 50 t, 100 t…), one line on the finish screen: "100 t lifted since you started — about a blue whale."
 - **Why:** A rare, light bit of delight with zero guilt: it only ever counts up.
 - **Effort:** S. Logic + one line → design variants.
