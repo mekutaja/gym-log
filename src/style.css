@@ -179,6 +179,14 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .set-row.done .check { background: var(--accent); color: var(--accent-ink); }
 .set-row.done input.num { background: transparent; color: var(--text-2); }
 .set-row.done .idx { color: var(--accent); }
+.spin { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 72px;
+  border-radius: var(--r-sm); background: var(--surface-2); border: 1.5px solid var(--accent-line); touch-action: none; user-select: none; -webkit-user-select: none; }
+.spin input.num { min-height: 0; height: 30px; background: transparent; border: 0; font-size: 22px; font-weight: 700; color: var(--text); }
+.spin input.num:focus { background: transparent; }
+.spin:focus-within { border-color: var(--accent); background: var(--surface-3); }
+.spin-n { height: 16px; line-height: 16px; font-size: 13px; font-weight: 600; color: var(--text-3); font-variant-numeric: tabular-nums; pointer-events: none; }
+.spin.spinning { border-color: var(--accent); }
+.spin-hint { margin: 2px 0 0; padding-left: 36px; padding-right: 64px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-3); }
 .note { margin-top: 10px; font-size: 16px; }
 
 .card-foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 4px; }

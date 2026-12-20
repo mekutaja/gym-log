@@ -6,6 +6,7 @@ import type { ExerciseLog, Region, Session } from '../domain/types';
 import { formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
 import { icon } from './icons';
+import { spinBox, spinHint } from './spin';
 import type { Ctx } from './today';
 
 /**
@@ -64,6 +65,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     };
 
     const kgInputs: HTMLInputElement[] = [];
+    // The next set to do gets swipe boxes (live workouts only).
+    const spinAt = opts.live ? log.sets.findIndex((s) => !s.done && s.secs == null) : -1;
     const rows = log.sets.map((s, i) => {
       if (s.secs != null) return h('div.set-row.done.timed', null, h('span.idx', null, i + 1), h('span.timed-val', null, `${s.secs} s worked`));
       const placeholder = String(lastDone[i]?.reps ?? lastDone.at(-1)?.reps ?? log.target?.repMin ?? '');
@@ -131,7 +134,20 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
           if (opts.live) jumpFrom(index);
         },
       }, icon('check', 24));
-      const row = h(s.done ? 'div.set-row.done' : 'div.set-row', null, h('span.idx', null, i + 1), kg, reps, check);
+      const spin = i === spinAt;
+      const kgFrom = () => {
+        for (let j = i - 1; j >= 0; j--) if (log.sets[j].kg !== null) return log.sets[j].kg;
+        return lastDone[i]?.kg ?? lastDone.at(-1)?.kg ?? null;
+      };
+      const row = h(s.done ? 'div.set-row.done' : spin ? 'div.set-row.spin-row' : 'div.set-row', null,
+        h('span.idx', null, i + 1),
+        spin ? spinBox(kg, { step: ex?.incrementKg ?? 2.5, min: 0, parse: parseKg, from: kgFrom }) : kg,
+        spin ? spinBox(reps, { step: 1, min: 1, parse: parseReps, from: () => (placeholder === '' ? null : Number(placeholder)) }) : reps,
+        check);
+      if (spin) {
+        const hint = spinHint();
+        if (hint) return h('div.set-wrap', null, row, hint);
+      }
       if (!s.done || !store.data.settings.trackRir) return row;
       // Optional: reps left in the tank. Tap again to clear.
       const chips = [0, 1, 2, 3].map((v) =>

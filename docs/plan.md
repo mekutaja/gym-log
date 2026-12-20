@@ -80,6 +80,14 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 - Jump to next exercise: after the last set of an exercise is logged, scroll to the next unfinished one.
   Logic only. Owner: "sounds cool" (round 2; the other round 2 ideas declined).
 
+## 7. Swipe to set kg and reps (owner's idea, 20.12.2026)
+- Owner: "then I don't need to type the numbers". Design chosen 20.12.2026: variant B, swipe on the box.
+  Not chosen: A (wheel sheet), C (sideways chips).
+- The next set to do in each exercise gets taller boxes with the value above/below shown faintly.
+  Drag down = higher, like a wheel. Steps: the exercise's own increment (2.5 / 5 kg), reps by 1.
+  Tap still types. A one-time hint "Swipe up or down · tap to type" until the first swipe.
+- Built 20.12.2026. Catch: a drag that starts on those two boxes changes the value instead of scrolling the page.
+
 ## Backlog (after 1–5)
 - Exercise library: suggest new alternatives per movement/muscle (content needs review).
 - Protein check-in (165–180 g/day per review).
