@@ -74,6 +74,8 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 - Finish-time estimate: "~25 min left · done ≈ 20:50" from own pace per set. Design variants first. Owner: liked it.
 - Quiet lifetime milestones on the finish screen (10 t, 50 t, 100 t…), rare, only counts up.
   Design variants first. Owner: "a fun addition".
+- Jump to next exercise: after the last set of an exercise is logged, scroll to the next unfinished one.
+  Logic only. Owner: "sounds cool" (round 2; the other round 2 ideas declined).
 
 ## Backlog (after 1–5)
 - Exercise library: suggest new alternatives per movement/muscle (content needs review).
