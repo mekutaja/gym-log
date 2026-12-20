@@ -1,4 +1,4 @@
-import { cleanCfg, cueTimes, pause, position, resume, skip, startRun, totalSec, type IntervalCfg, type IntervalRun, type Segment } from '../domain/interval';
+import { cleanCfg, cueTimes, elapsedMs, pause, position, resume, skip, schedule, startRun, totalSec, type IntervalCfg, type IntervalRun, type Segment } from '../domain/interval';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -52,29 +52,29 @@ function renderSetup(ctx: Ctx, top: HTMLElement): HTMLElement {
   let cfg = getCfg();
   const total = h('p.muted.small.it-total');
   const showTotal = () => (total.textContent = `About ${minutes(cfg)} min`);
-  const stepper = (label: string, key: keyof IntervalCfg, step: number, unit: string) => {
-    const val = h('span.it-val');
-    const show = () => (val.textContent = `${cfg[key]}${unit}`);
+  const tile = (label: string, key: keyof IntervalCfg, step: number, unit: string) => {
+    const val = h('span.it-num');
+    const show = () => val.replaceChildren(String(cfg[key]), unit ? h('span.it-unit', null, unit) : '');
     const change = (d: number) => {
       cfg = cleanCfg({ ...cfg, [key]: cfg[key] + d });
       show();
       showTotal();
     };
     show();
-    return h('div.it-row', null,
+    return h('div.it-tile', null,
       h('span.it-label', null, label),
+      val,
       h('div.it-step', null,
-        h('button.icon-btn', { type: 'button', 'aria-label': `Less ${label}`, onclick: () => change(-step) }, '−'),
-        val,
-        h('button.icon-btn', { type: 'button', 'aria-label': `More ${label}`, onclick: () => change(step) }, '+')));
+        h('button.it-btn', { type: 'button', 'aria-label': `Less ${label}`, onclick: () => change(-step) }, icon('minus', 18)),
+        h('button.it-btn', { type: 'button', 'aria-label': `More ${label}`, onclick: () => change(step) }, icon('plus', 18))));
   };
   showTotal();
   return h('main.screen', null, top,
     h('header.session-head', null, h('div', null, h('p.overline', null, 'Not logged'), h('h1', null, 'Interval timer'))),
-    h('div.it-card', null,
-      stepper('Work', 'workSec', 5, ' s'),
-      stepper('Rest', 'restSec', 5, ' s'),
-      stepper('Rounds', 'rounds', 1, '')),
+    h('div.it-tiles', null,
+      tile('Work', 'workSec', 5, 's'),
+      tile('Rest', 'restSec', 5, 's'),
+      tile('Rounds', 'rounds', 1, '')),
     total,
     h('button.primary.wide', {
       type: 'button',
@@ -110,6 +110,8 @@ function renderRunning(ctx: Ctx, initial: IntervalRun, top: HTMLElement, onBack:
   const p = position(run, Date.now());
   const seg = p.seg;
   const paused = run.pausedAt !== null;
+  const segs = schedule(c);
+  const total = totalSec(c) * 1000;
 
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 236 236');
@@ -118,19 +120,39 @@ function renderRunning(ctx: Ctx, initial: IntervalRun, top: HTMLElement, onBack:
     for (const [k, v] of Object.entries({ cx: 118, cy: 118, r: R, fill: 'none', stroke, 'stroke-width': 14 })) el.setAttribute(k, String(v));
     return el;
   };
-  const arc = circle(seg?.kind === 'work' ? 'var(--accent)' : '#a1a1aa');
+  const arc = circle(seg?.kind === 'work' || !seg ? 'var(--accent)' : '#a1a1aa');
   arc.setAttribute('stroke-linecap', 'round');
   arc.setAttribute('transform', 'rotate(-90 118 118)');
   svg.append(circle('var(--surface-2)'), arc);
   const time = h('div.fs-time');
+  const nextLine = !seg
+    ? `${c.rounds} rounds done`
+    : seg.kind === 'work'
+      ? seg.round < c.rounds && c.restSec ? `then ${c.restSec} s rest` : seg.round < c.rounds ? `then ${c.workSec} s work` : 'last round'
+      : `then ${c.workSec} s work`;
   const ring = h('div.fs-ring', null, svg, h('div.fs-ring-in', null,
-    h('div.fs-phase', null, seg ? (paused ? 'PAUSED' : PHASE[seg.kind]) : 'DONE'), time));
+    h(seg?.kind === 'work' || !seg ? 'div.fs-phase' : 'div.fs-phase.rest', null, seg ? (paused ? 'PAUSED' : PHASE[seg.kind]) : 'DONE'),
+    time,
+    h('div.fs-sub', null, nextLine)));
+
+  // Timeline: every work (tall) and rest (short) block; the current one fills as it runs.
+  const blocks = segs.map((s, i) => (s.kind === 'ready' ? null : { s, i, el: h(`span.it-seg.${s.kind}`, { style: `flex:${s.dur}` }) }));
+  const bar = h('div.it-bar', null, blocks.map((b) => b?.el ?? null));
+  const doneRounds = !seg ? c.rounds : seg.round - 1;
+  const left = h('span.num');
 
   const draw = () => {
-    const q = position(run, Date.now());
+    const now = Date.now();
+    const q = position(run, now);
     if (q.index !== p.index) return ctx.rerender();
+    left.textContent = `${clock(total - Math.min(total, elapsedMs(run, now)))} left`;
+    for (const b of blocks) {
+      if (!b) continue;
+      const pct = !q.seg || b.i < q.index ? 100 : b.i > q.index ? 0 : 100 * (1 - q.remainingMs / (b.s.dur * 1000));
+      b.el.style.setProperty('--fill', `${pct}%`);
+    }
     if (!q.seg) {
-      time.textContent = clock(totalSec(c) * 1000);
+      time.textContent = clock(total);
       arc.setAttribute('stroke-dasharray', `${CIRC} ${CIRC}`);
       return;
     }
@@ -138,19 +160,18 @@ function renderRunning(ctx: Ctx, initial: IntervalRun, top: HTMLElement, onBack:
     arc.setAttribute('stroke-dasharray', `${CIRC * (q.remainingMs / (q.seg.dur * 1000))} ${CIRC}`);
   };
 
-  const screen = h('main.screen', null, top,
-    h('header.session-head', null,
-      h('div', null, h('p.overline', null, 'Not logged'), h('h1', null, 'Interval timer')),
-      h('span.fs-chip', null, `Round ${seg ? seg.round : c.rounds} / ${c.rounds}`)),
+  const screen = h('main.screen', null,
+    h('div.it-top', null, top, h('span.fs-chip', null, `${seg ? seg.round : c.rounds} / ${c.rounds}`)),
     ring,
-    h('div.fs-next', null, !seg ? `${c.rounds} rounds done` : seg.kind === 'work' ? (seg.round < c.rounds ? `${c.restSec} s rest next` : 'Last round') : `${c.workSec} s work next`),
+    bar,
+    h('div.it-bar-cap', null, h('span', null, `${doneRounds} of ${c.rounds} rounds done`), left),
     seg
-      ? h('div.fs-row', null,
-          h('button.secondary', { type: 'button', onclick: () => update(skip(run, Date.now())) }, 'Skip'),
-          h('button.primary', { type: 'button', onclick: () => update(paused ? resume(run, Date.now()) : pause(run, Date.now())) }, paused ? 'Resume' : 'Pause'))
-      : h('button.primary.wide', { type: 'button', onclick: end }, 'Close'),
-    h('p.muted.small', null, `${cfgLine(c)} · about ${minutes(c)} min`),
-    seg ? h('button.text-danger', { type: 'button', onclick: () => { if (confirm('Stop the timer?')) end(); } }, 'Stop timer') : null);
+      ? h('div.it-controls', null,
+          h('button.it-side', { type: 'button', onclick: () => { if (confirm('Stop the timer?')) end(); } }, 'Stop'),
+          h('button.it-main', { type: 'button', 'aria-label': paused ? 'Resume' : 'Pause', onclick: () => update(paused ? resume(run, Date.now()) : pause(run, Date.now())) },
+            icon(paused ? 'play' : 'pause', 34)),
+          h('button.it-side', { type: 'button', onclick: () => update(skip(run, Date.now())) }, 'Skip'))
+      : h('button.primary.wide.it-close', { type: 'button', onclick: end }, 'Close'));
   draw();
   const iv = setInterval(() => (screen.isConnected ? draw() : clearInterval(iv)), 200);
   return screen;

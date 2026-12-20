@@ -11,7 +11,7 @@ import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
 import { bodyMap } from './bodyMap';
-import { cfgLine, getCfg, getRun, renderInterval } from './intervalTimer';
+import { cfgLine, getRun, renderInterval } from './intervalTimer';
 import { todayStats } from './todayStats';
 import { workoutCards } from './workoutCards';
 
@@ -89,9 +89,18 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   return h(
     'main.screen',
     null,
-    h('header.page-head', null,
-      h('p.overline', null, dateLine(now)),
-      h('h1', null, 'Today')),
+    h('header.page-head.with-action', null,
+      h('div', null,
+        h('p.overline', null, dateLine(now)),
+        h('h1', null, 'Today')),
+      h('button.it-pill', {
+        type: 'button',
+        onclick: () => {
+          showInterval = true;
+          ctx.rerender();
+          window.scrollTo(0, 0);
+        },
+      }, icon('timer', 16), 'Timer')),
     todayStats(ctx),
     run
       ? [
@@ -126,14 +135,6 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
         h('button.list-row', { type: 'button', onclick: () => start(d) },
           h('span.list-main', null, h('span.list-title', null, DAY_LABEL[d]), h('span.list-sub', null, preview(d))),
           icon('chevron', 20)))),
-    run ? null : h('button.it-link', {
-      type: 'button',
-      onclick: () => {
-        showInterval = true;
-        ctx.rerender();
-        window.scrollTo(0, 0);
-      },
-    }, icon('timer', 16), 'Interval timer', h('span.muted', null, cfgLine(getCfg()))),
     bodyMap(ctx),
   );
 }

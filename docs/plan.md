@@ -46,7 +46,8 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 - One rotating core position per day: A cable crunch / ab wheel / decline sit-up, B Pallof press / woodchop / dead bug,
   C hanging knee raise / lying leg raise / reverse crunch. Added once to existing programs (program version 2).
 - Fun KB/BOSU circuits were built (variant A), then removed 20.12.2026: too noisy. Kept only a plain interval timer
-  (work / rest / rounds, remembered), small link under the day list. Ring countdown, skip/pause, beeps. Logs nothing.
+  (work / rest / rounds, remembered). Design chosen 20.12.2026: "Timer" button by the Today title, B tiles + ring,
+  C round-timeline bar ("x of n rounds done", time left). Stop / big pause / Skip, beeps. Logs nothing.
   Old fun sessions still show in history. Prototype variants on local branch `prototype/fun-session`.
 
 ## 4. Progress dashboard (next)
