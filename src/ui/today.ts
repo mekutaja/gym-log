@@ -10,9 +10,8 @@ import { DAY_LABEL, dateLine } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
-import { CIRCUITS } from '../domain/circuit';
 import { bodyMap } from './bodyMap';
-import { circuitOf, getRun, minutes, renderFun, startCircuit } from './funSession';
+import { cfgLine, getCfg, getRun, renderInterval } from './intervalTimer';
 import { todayStats } from './todayStats';
 import { workoutCards } from './workoutCards';
 
@@ -25,12 +24,15 @@ export interface Ctx {
 
 /** Back was tapped: show the day picker while the workout stays in progress. */
 let showPicker = false;
+/** The interval timer screen is open (setup or running). */
+let showInterval = false;
 
 export function renderToday(ctx: Ctx): HTMLElement {
   const active = activeSession(ctx.store.data.sessions, Date.now());
   const run = getRun();
   if (!active && !run) showPicker = false;
-  if (run && !showPicker) return renderFun(ctx, () => { showPicker = true; ctx.rerender(); window.scrollTo(0, 0); });
+  if (showInterval || (run && !showPicker))
+    return renderInterval(ctx, () => { showInterval = false; showPicker = true; ctx.rerender(); window.scrollTo(0, 0); });
   return active && !showPicker ? renderSession(ctx, active) : renderPicker(ctx, active);
 }
 
@@ -57,7 +59,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   const suggested = nextDay(data.sessions, data.program.order);
 
   const start = (day: DayType) => {
-    if (getRun()) return ctx.toast('End the fun session first');
+    if (getRun()) return ctx.toast('Stop the interval timer first');
     if (active) {
       const n = loggedSets(active);
       const q = `Discard the ${DAY_LABEL[active.day]} workout in progress (${n} logged set${n === 1 ? '' : 's'}) and start ${DAY_LABEL[day]}?`;
@@ -74,6 +76,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   const others = data.program.order.filter((d) => d !== heroDay);
   const resume = () => {
     showPicker = false;
+    if (run) showInterval = true;
     ctx.rerender();
     window.scrollTo(0, 0);
   };
@@ -94,8 +97,8 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
       ? [
           h('button.hero', { type: 'button', onclick: resume },
             h('span.hero-top', null, h('span.overline', null, 'In progress'), h('span.hero-count', null, `Started ${formatTime(new Date(run.startedAt))}`)),
-            h('span.hero-title', null, circuitOf(run).name),
-            h('span.hero-sub', null, 'Fun session · the timer keeps running'),
+            h('span.hero-title', null, 'Interval timer'),
+            h('span.hero-sub', null, cfgLine(run.cfg)),
             h('span.hero-cta', null, 'Back to the timer', icon('arrow', 22))),
         ]
     : active
@@ -123,23 +126,14 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
         h('button.list-row', { type: 'button', onclick: () => start(d) },
           h('span.list-main', null, h('span.list-title', null, DAY_LABEL[d]), h('span.list-sub', null, preview(d))),
           icon('chevron', 20)))),
-    run ? null : [
-      h('p.section-label', null, 'Fun session · doesn\'t move A/B/C'),
-      h('div.list', null, CIRCUITS.map((c) =>
-        h('button.list-row', {
-          type: 'button',
-          onclick: () => {
-            startCircuit(ctx, c);
-            showPicker = false;
-            ctx.rerender();
-            window.scrollTo(0, 0);
-          },
-        },
-        h('span.list-main', null,
-          h('span.list-title', null, c.name),
-          h('span.list-sub', null, `${c.rounds} rounds · ${minutes(c)} min · ${c.stations.map((id) => ctx.store.exercise(id)?.name ?? id).join(', ')}`)),
-        icon('chevron', 20)))),
-    ],
+    run ? null : h('button.it-link', {
+      type: 'button',
+      onclick: () => {
+        showInterval = true;
+        ctx.rerender();
+        window.scrollTo(0, 0);
+      },
+    }, icon('timer', 16), 'Interval timer', h('span.muted', null, cfgLine(getCfg()))),
     bodyMap(ctx),
   );
 }

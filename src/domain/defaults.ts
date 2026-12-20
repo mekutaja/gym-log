@@ -8,7 +8,6 @@ const C = { compound: true };
 const BB = { equipment: 'barbell' as const, incrementKg: UPPER_INC };
 const DB = { equipment: 'dumbbell' as const };
 const BW = { bodyweight: true };
-const KB = { equipment: 'other' as const };
 const SMALL = { incrementKg: UPPER_INC }; // lower-body exercise where +5 kg is too big a jump
 
 /** The full catalog. Older exercises stay so their history keeps a name. */
@@ -55,17 +54,6 @@ const CATALOG: Def[] = [
   ['hanging-knee-raise', 'Hanging knee raise', 'upper', BW],
   ['lying-leg-raise', 'Lying leg raise', 'upper', BW],
   ['reverse-crunch', 'Reverse crunch', 'upper', BW],
-  // Fun circuits
-  ['kb-swing', 'Kettlebell swings', 'lower', KB],
-  ['bosu-squat-jump', 'BOSU squat jumps', 'lower', BW],
-  ['goblet-squat', 'Goblet squat', 'lower', KB],
-  ['plank-shoulder-tap', 'Plank shoulder taps', 'upper', BW],
-  ['kb-clean-press', 'KB clean & press', 'upper', KB],
-  ['kb-reverse-lunge', 'KB reverse lunge', 'lower', KB],
-  ['kb-gorilla-row', 'KB gorilla row', 'upper', KB],
-  ['bosu-mountain-climber', 'BOSU mountain climbers', 'upper', BW],
-  ['russian-twist', 'Russian twist', 'upper', BW],
-  ['hollow-hold', 'Hollow hold', 'upper', BW],
 ];
 
 /** Multi-joint lifts get the longer rest. */

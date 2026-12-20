@@ -61,15 +61,6 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'cable-crunch': ABS, 'ab-wheel': { primary: ['abs'], secondary: ['lats'] }, 'decline-situp': ABS,
   'pallof-press': ABS, 'cable-woodchop': ABS, 'dead-bug': ABS,
   'hanging-knee-raise': { primary: ['abs'], secondary: ['forearms'] }, 'lying-leg-raise': ABS, 'reverse-crunch': ABS,
-  'kb-swing': { primary: ['glutes', 'hamstrings'], secondary: ['lowerBack'] },
-  'bosu-squat-jump': { primary: ['quads', 'glutes'], secondary: ['calves'] },
-  'goblet-squat': { primary: ['quads', 'glutes'] },
-  'plank-shoulder-tap': { primary: ['abs'], secondary: ['frontDelt'] },
-  'kb-clean-press': { primary: ['frontDelt'], secondary: ['glutes', 'triceps'] },
-  'kb-reverse-lunge': SINGLE_LEG,
-  'kb-gorilla-row': ROW,
-  'bosu-mountain-climber': { primary: ['abs'], secondary: ['quads'] },
-  'russian-twist': ABS, 'hollow-hold': ABS,
 };
 
 export interface MuscleWeek {

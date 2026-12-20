@@ -319,15 +319,19 @@ body.flash::after {
 .fs-ring-in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .fs-time { font-size: 64px; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1; }
 .fs-phase { font-size: 13px; font-weight: 700; letter-spacing: .14em; color: var(--accent); margin-bottom: 6px; }
-.fs-now { text-align: center; font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 10px; }
 .fs-next { text-align: center; color: var(--text-3); font-size: 15px; margin: 4px 0 18px; }
-.fs-stations { list-style: none; margin: 0 0 16px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
-.fs-stations li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 12px 16px; min-height: 52px; }
-.fs-stations li + li { border-top: 1px solid var(--line); }
-.fs-stations li.on { background: var(--surface-2); }
-.fs-stations li.done { color: var(--text-3); }
-.fs-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-content: center; font-size: 12px; font-weight: 700; background: var(--surface-3); color: var(--text-2); }
-.fs-stations li.on .fs-n { background: var(--accent); color: var(--accent-ink); }
 .fs-row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 .set-row.timed { grid-template-columns: 32px 1fr; min-height: 44px; align-items: center; }
 .timed-val { font-size: 16px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* Interval timer */
+.it-link { display: flex; align-items: center; gap: 8px; margin: 14px auto 4px; padding: 10px 12px; background: none; border: 0; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 600; }
+.it-link .muted { font-weight: 400; font-size: 13px; }
+.it-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin: 8px 0 10px; }
+.it-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; min-height: 64px; }
+.it-row + .it-row { border-top: 1px solid var(--line); }
+.it-label { font-weight: 600; font-size: 17px; }
+.it-step { display: flex; align-items: center; gap: 12px; }
+.it-step .icon-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--surface-2); border: 0; color: var(--text); font-size: 22px; }
+.it-val { min-width: 64px; text-align: center; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.it-total { text-align: center; margin: 0 0 14px; }

@@ -42,12 +42,12 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 
 - ~21 sets per workout to start; add sets later if recovery is fine.
 
-## 3b. Core + fun sessions (done)
+## 3b. Core + interval timer (done)
 - One rotating core position per day: A cable crunch / ab wheel / decline sit-up, B Pallof press / woodchop / dead bug,
   C hanging knee raise / lying leg raise / reverse crunch. Added once to existing programs (program version 2).
-- Fun session (prototype variant A chosen 20.12.2026): timed circuits (KB & BOSU, Kettlebell flow, Core & BOSU),
-  big countdown ring, skip/pause, beeps on the audio clock. Doesn't move A/B/C or count toward 3/week; counts in the muscle map.
-  Prototype variants kept on local branch `prototype/fun-session`.
+- Fun KB/BOSU circuits were built (variant A), then removed 20.12.2026: too noisy. Kept only a plain interval timer
+  (work / rest / rounds, remembered), small link under the day list. Ring countdown, skip/pause, beeps. Logs nothing.
+  Old fun sessions still show in history. Prototype variants on local branch `prototype/fun-session`.
 
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
