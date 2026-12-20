@@ -3,8 +3,9 @@ export type DayType = 'a' | 'b' | 'c';
 export const DAY_TYPES: readonly DayType[] = ['a', 'b', 'c'];
 /** Days from the old Push/Pull/Legs program, kept on past workouts. */
 export type LegacyDay = 'push' | 'pull' | 'legs';
-export type SessionDay = DayType | LegacyDay;
-export const SESSION_DAYS: readonly SessionDay[] = [...DAY_TYPES, 'push', 'pull', 'legs'];
+/** 'fun': a timed circuit outside the A/B/C rotation. */
+export type SessionDay = DayType | LegacyDay | 'fun';
+export const SESSION_DAYS: readonly SessionDay[] = [...DAY_TYPES, 'push', 'pull', 'legs', 'fun'];
 
 export type Region = 'upper' | 'lower';
 
@@ -19,6 +20,8 @@ export interface Exercise {
   perSide?: boolean;
   /** Multi-joint lift: gets the longer rest. */
   compound?: boolean;
+  /** Done with bodyweight: kg starts at 0 (BW). */
+  bodyweight?: boolean;
   /** Decides the weight steps. Dumbbells: +1 kg up to 10 kg, then +2 kg. Weight is per dumbbell. */
   equipment?: Equipment;
 }
@@ -47,6 +50,8 @@ export interface Slot {
 }
 
 export interface Program {
+  /** 2: core positions added. Missing means 1. */
+  version?: number;
   /** Rotation order. */
   order: DayType[];
   days: Record<DayType, Slot[]>;
@@ -61,6 +66,8 @@ export interface SetEntry {
   doneAt?: number;
   /** Reps left in the tank (0–3, 3 means 3 or more). Optional. */
   rir?: number;
+  /** A timed station in a circuit: seconds worked (kg and reps stay null). */
+  secs?: number;
 }
 
 export interface Target {

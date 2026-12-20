@@ -38,12 +38,14 @@ export function newExerciseLog(
   last: ExerciseLog | null,
   deload: boolean,
   alts?: SlotOption[],
+  bodyweight = false,
 ): ExerciseLog {
   const prev = last ? doneSets(last) : [];
+  const firstKg = bodyweight ? 0 : null;
   const base = target ? target.sets : prev.length || DEFAULT_ONE_OFF_SETS;
   const count = deload ? deloadSets(base) : base;
   const sets: SetEntry[] = Array.from({ length: count }, (_, i) => ({
-    kg: prev[i]?.kg ?? prev.at(-1)?.kg ?? null,
+    kg: prev[i]?.kg ?? prev.at(-1)?.kg ?? firstKg,
     reps: null,
     done: false,
   }));
@@ -65,7 +67,8 @@ export function startSession(data: AppData, day: DayType, now: number, id: strin
     updatedAt: now,
     deload,
     exercises: planDay(data.program, day, data.sessions).map(({ slot, option }) =>
-      newExerciseLog(option.exerciseId, option, lastLog(data.sessions, option.exerciseId), deload, slot.role === 'rotate' ? slot.options : undefined),
+      newExerciseLog(option.exerciseId, option, lastLog(data.sessions, option.exerciseId), deload, slot.role === 'rotate' ? slot.options : undefined,
+        !!data.exercises.find((e) => e.id === option.exerciseId)?.bodyweight),
     ),
   };
 }

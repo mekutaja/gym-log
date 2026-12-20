@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultData, defaultProgram } from './defaults';
+import { EXERCISE_MUSCLES } from './muscles';
 import { findOption, mainLifts, pickOption, planDay, setRole } from './program';
 import { startSession, swapExercise } from './sessionBuilder';
 import { log, session, sets } from './testkit';
@@ -34,14 +35,15 @@ describe('pickOption', () => {
 });
 
 describe('program', () => {
-  it('has one Main per day, first, and every day about 21 sets', () => {
+  it('has one Main per day, first, a core position last, and about 21–24 sets', () => {
     const p = defaultProgram();
     for (const d of p.order) {
       expect(p.days[d][0].role).toBe('main');
       expect(p.days[d].filter((s) => s.role === 'main')).toHaveLength(1);
       const total = planDay(p, d, []).reduce((n, x) => n + x.option.sets, 0);
-      expect(total).toBeGreaterThanOrEqual(18);
-      expect(total).toBeLessThanOrEqual(21);
+      expect(total).toBeGreaterThanOrEqual(21);
+      expect(total).toBeLessThanOrEqual(24);
+      expect(EXERCISE_MUSCLES[p.days[d].at(-1)!.options[0].exerciseId].primary).toEqual(['abs']);
     }
     expect(mainLifts(p)).toEqual(['bench-press', 'squat', 'lat-pulldown']);
   });

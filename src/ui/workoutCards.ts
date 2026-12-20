@@ -64,6 +64,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
 
     const kgInputs: HTMLInputElement[] = [];
     const rows = log.sets.map((s, i) => {
+      if (s.secs != null) return h('div.set-row.done.timed', null, h('span.idx', null, i + 1), h('span.timed-val', null, `${s.secs} s worked`));
       const placeholder = String(lastDone[i]?.reps ?? lastDone.at(-1)?.reps ?? log.target?.repMin ?? '');
       const kg = h<HTMLInputElement>('input.num.kg', {
         type: 'text',
@@ -175,7 +176,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
             },
           }, icon('up', 18), `Add weight · ${up} kg`)
         : null,
-      h('div.set-head', null, h('span', null, 'Set'), h('span', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'), h('span', null, 'Reps'), h('span')),
+      log.sets.length && log.sets.every((x) => x.secs != null) ? null : h('div.set-head', null, h('span', null, 'Set'), h('span', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'), h('span', null, 'Reps'), h('span')),
       rows,
       note,
       h(

@@ -1,5 +1,5 @@
 import { weekStartKey } from '../lib/dates';
-import { doneSets } from './metrics';
+import { loggedSets } from './metrics';
 import type { Session } from './types';
 
 export const MUSCLES = [
@@ -18,6 +18,7 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
 /** Muscles worked: a set counts 1 for each primary muscle and ½ for each secondary one. */
 interface Work { primary: Muscle[]; secondary?: Muscle[] }
 
+const ABS: Work = { primary: ['abs'] };
 const ROW: Work = { primary: ['upperBack', 'lats'], secondary: ['biceps', 'rearDelt'] };
 const CURL: Work = { primary: ['biceps'], secondary: ['forearms'] };
 const FLY: Work = { primary: ['chest'], secondary: ['frontDelt'] };
@@ -57,6 +58,18 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'step-up': SINGLE_LEG,
   'leg-curl': { primary: ['hamstrings'] },
   'calf-raise': { primary: ['calves'] },
+  'cable-crunch': ABS, 'ab-wheel': { primary: ['abs'], secondary: ['lats'] }, 'decline-situp': ABS,
+  'pallof-press': ABS, 'cable-woodchop': ABS, 'dead-bug': ABS,
+  'hanging-knee-raise': { primary: ['abs'], secondary: ['forearms'] }, 'lying-leg-raise': ABS, 'reverse-crunch': ABS,
+  'kb-swing': { primary: ['glutes', 'hamstrings'], secondary: ['lowerBack'] },
+  'bosu-squat-jump': { primary: ['quads', 'glutes'], secondary: ['calves'] },
+  'goblet-squat': { primary: ['quads', 'glutes'] },
+  'plank-shoulder-tap': { primary: ['abs'], secondary: ['frontDelt'] },
+  'kb-clean-press': { primary: ['frontDelt'], secondary: ['glutes', 'triceps'] },
+  'kb-reverse-lunge': SINGLE_LEG,
+  'kb-gorilla-row': ROW,
+  'bosu-mountain-climber': { primary: ['abs'], secondary: ['quads'] },
+  'russian-twist': ABS, 'hollow-hold': ABS,
 };
 
 export interface MuscleWeek {
@@ -73,7 +86,7 @@ export function muscleWeek(sessions: Session[], weekOf: Date): MuscleWeek {
   for (const s of sessions) {
     if (weekStartKey(new Date(s.startedAt)) !== key) continue;
     for (const e of s.exercises) {
-      const n = doneSets(e).length;
+      const n = loggedSets(e).length;
       if (!n) continue;
       const w = EXERCISE_MUSCLES[e.exerciseId];
       if (!w) {

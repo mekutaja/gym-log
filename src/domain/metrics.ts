@@ -5,6 +5,11 @@ export function doneSets(log: ExerciseLog): SetEntry[] {
   return log.sets.filter((s) => s.done && s.reps != null);
 }
 
+/** Every logged set, timed circuit stations included. For counting, not for strength numbers. */
+export function loggedSets(log: ExerciseLog): SetEntry[] {
+  return log.sets.filter((s) => s.done && (s.reps != null || s.secs != null));
+}
+
 /** Estimated one-rep max (Epley). */
 export function e1rm(kg: number, reps: number): number {
   if (reps <= 0) return 0;

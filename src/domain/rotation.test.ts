@@ -30,4 +30,9 @@ describe('nextDay', () => {
     expect(nextDay([session('a', '2026-12-10T10:00Z', done)], ['c', 'a', 'b'])).toBe('b');
     expect(nextDay([session('c', '2026-12-10T10:00Z', done)], ['a', 'b'])).toBe('a');
   });
+
+  it('fun sessions and old days do not move the rotation', () => {
+    const s = [session('a', '2026-12-10T10:00Z', done), session('fun', '2026-12-11T10:00Z', done), session('push', '2026-12-12T10:00Z', done)];
+    expect(nextDay(s, order)).toBe('b');
+  });
 });

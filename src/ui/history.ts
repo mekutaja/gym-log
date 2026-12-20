@@ -1,5 +1,5 @@
 import { historyWeeks, pastSession, sessionHeadline, shiftSession } from '../domain/history';
-import { doneSets } from '../domain/metrics';
+import { loggedSets } from '../domain/metrics';
 import { isLogged } from '../domain/rotation';
 import type { DayType, Session } from '../domain/types';
 import { dateKey, formatDayMonth, formatTime, tallinnToEpoch } from '../lib/dates';
@@ -54,13 +54,15 @@ function renderList(ctx: Ctx): HTMLElement {
 }
 
 function row(ctx: Ctx, s: Session): HTMLElement {
-  const sets = s.exercises.reduce((n, e) => n + doneSets(e).length, 0);
+  const sets = s.exercises.reduce((n, e) => n + loggedSets(e).length, 0);
   const top = sessionHeadline(s);
   const topText = top ? ` · ${ctx.store.exercise(top.exerciseId)?.name ?? top.exerciseId} ${top.kg === 0 ? 'BW' : top.kg} × ${top.reps}` : '';
   return h('button.list-row', { type: 'button', onclick: () => go(`#/history/${s.id}`) },
     h('span.list-main', null,
       h('span.list-title', null, `${DAY_LABEL[s.day]} · ${dateLine(new Date(s.startedAt))}`),
-      h('span.list-sub', null, `${sets} set${sets === 1 ? '' : 's'}${topText}`)),
+      h('span.list-sub', null, s.day === 'fun'
+        ? `${sets} station${sets === 1 ? '' : 's'} · ${Math.max(1, Math.round(((s.finishedAt ?? s.updatedAt) - s.startedAt) / 60_000))} min`
+        : `${sets} set${sets === 1 ? '' : 's'}${topText}`)),
     icon('chevron', 20));
 }
 
@@ -111,7 +113,7 @@ function renderDetail(ctx: Ctx, session: Session): HTMLElement {
   const { store } = ctx;
   const summary = h('p.muted.detail-sum');
   const updateSummary = () => {
-    const sets = session.exercises.reduce((n, e) => n + doneSets(e).length, 0);
+    const sets = session.exercises.reduce((n, e) => n + loggedSets(e).length, 0);
     summary.textContent = `${sets} set${sets === 1 ? '' : 's'} logged · changes save automatically`;
   };
   updateSummary();
@@ -138,7 +140,7 @@ function renderDetail(ctx: Ctx, session: Session): HTMLElement {
     h('button.primary', { type: 'submit' }, 'Save')));
 
   const del = () => {
-    const n = session.exercises.reduce((k, e) => k + doneSets(e).length, 0);
+    const n = session.exercises.reduce((k, e) => k + loggedSets(e).length, 0);
     if (n > 0 && !confirm(`Delete this ${DAY_LABEL[session.day]} workout from ${dateLine(start)}? This can't be undone.`)) return;
     void store.removeSession(session.id);
     ctx.toast('Workout deleted');

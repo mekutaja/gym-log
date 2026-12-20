@@ -18,6 +18,7 @@ export class RestTimerBar {
   private alerted = false;
   private ctx: AudioContext | null = null;
   private beeps: OscillatorNode[] = [];
+  private cues: OscillatorNode[] = [];
   private hideAt = 0;
 
   constructor() {
@@ -70,6 +71,36 @@ export class RestTimerBar {
 
   stop(): void {
     this.set(null);
+  }
+
+  /**
+   * Beeps at given wall-clock times (circuit segment changes), scheduled on the audio
+   * clock so they still sound with the screen locked. Replaces earlier cues; [] cancels.
+   */
+  cueAt(times: { at: number; high: boolean }[]): void {
+    for (const o of this.cues) try { o.stop(); } catch { /* already stopped */ }
+    this.cues = [];
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = Date.now();
+    for (const { at, high } of times) {
+      if (at < now) continue;
+      const t = ctx.currentTime + (at - now) / 1000;
+      const count = high ? 1 : 2;
+      for (let i = 0; i < count; i++) {
+        const st = t + i * 0.22;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = high ? 1046 : 660;
+        gain.gain.setValueAtTime(0.0001, st);
+        gain.gain.exponentialRampToValueAtTime(0.5, st + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, st + (high ? 0.45 : 0.16));
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(st);
+        osc.stop(st + (high ? 0.5 : 0.2));
+        this.cues.push(osc);
+      }
+    }
   }
 
   private set(t: RestTimer | null): void {

@@ -16,8 +16,8 @@ export function staleSessions(sessions: Session[], now: number): Session[] {
   return sessions.filter((s) => s.finishedAt === undefined && now - s.startedAt >= ACTIVE_WINDOW_MS);
 }
 
-/** Logged sessions this week. Just a count against the target of 3, nothing more. */
+/** Logged gym workouts this week (fun sessions not counted). Just a count against the target of 3. */
 export function weekCount(sessions: Session[], now: Date): number {
   const wk = weekStartKey(now);
-  return sessions.filter((s) => isLogged(s) && weekStartKey(new Date(s.startedAt)) === wk).length;
+  return sessions.filter((s) => s.day !== 'fun' && isLogged(s) && weekStartKey(new Date(s.startedAt)) === wk).length;
 }

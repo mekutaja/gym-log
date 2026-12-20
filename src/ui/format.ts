@@ -13,7 +13,7 @@ export function parseReps(s: string): number | null {
 }
 
 export const DAY_LABEL: Record<SessionDay, string> = {
-  a: 'Full body A', b: 'Full body B', c: 'Full body C', push: 'Push', pull: 'Pull', legs: 'Legs',
+  a: 'Full body A', b: 'Full body B', c: 'Full body C', push: 'Push', pull: 'Pull', legs: 'Legs', fun: 'Fun session',
 };
 export const DAY_SHORT: Record<DayType, string> = { a: 'A', b: 'B', c: 'C' };
 

@@ -310,3 +310,24 @@ body.flash::after {
 .bm-sum { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.06); }
 .bm-sum span { display: block; font-size: 12px; color: var(--text-3); }
 .bm-sum strong { display: block; font-size: 14px; line-height: 1.25; margin-top: 2px; }
+
+/* Fun session (circuit timer) */
+.fs-chip { flex: none; white-space: nowrap; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); font-size: 14px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.fs-ring { position: relative; width: 236px; height: 236px; margin: 8px auto 4px; }
+.fs-ring svg { position: absolute; inset: 0; }
+.fs-ring circle:last-child { transition: stroke-dasharray .2s linear; }
+.fs-ring-in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.fs-time { font-size: 64px; font-weight: 800; letter-spacing: -.04em; font-variant-numeric: tabular-nums; line-height: 1; }
+.fs-phase { font-size: 13px; font-weight: 700; letter-spacing: .14em; color: var(--accent); margin-bottom: 6px; }
+.fs-now { text-align: center; font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin-top: 10px; }
+.fs-next { text-align: center; color: var(--text-3); font-size: 15px; margin: 4px 0 18px; }
+.fs-stations { list-style: none; margin: 0 0 16px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.fs-stations li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 12px 16px; min-height: 52px; }
+.fs-stations li + li { border-top: 1px solid var(--line); }
+.fs-stations li.on { background: var(--surface-2); }
+.fs-stations li.done { color: var(--text-3); }
+.fs-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-content: center; font-size: 12px; font-weight: 700; background: var(--surface-3); color: var(--text-2); }
+.fs-stations li.on .fs-n { background: var(--accent); color: var(--accent-ink); }
+.fs-row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+.set-row.timed { grid-template-columns: 32px 1fr; min-height: 44px; align-items: center; }
+.timed-val { font-size: 16px; color: var(--text-2); font-variant-numeric: tabular-nums; }

@@ -1,4 +1,4 @@
-import { COMPOUND_IDS, OLD_NAMES, defaultExercises, defaultProgram, defaultSettings } from './defaults';
+import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings } from './defaults';
 import { DAY_TYPES, type Exercise, type Program, type Settings } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -61,5 +61,14 @@ function validProgram(raw: unknown, known: Set<string>): Program | null {
 
 /** The saved program, or the default full body A/B/C for the old Push/Pull/Legs (or anything broken). */
 export function normalizeProgram(raw: unknown, exercises: Exercise[]): Program {
-  return validProgram(raw, new Set(exercises.map((e) => e.id))) ?? defaultProgram();
+  const p = validProgram(raw, new Set(exercises.map((e) => e.id)));
+  if (!p) return defaultProgram();
+  if ((p.version ?? 1) >= PROGRAM_VERSION) return p;
+  // Version 2, once: a rotating core position at the end of each day (unless one is already there).
+  const core = coreSlots();
+  const coreIds = new Set(DAY_TYPES.flatMap((d) => core[d].options.map((o) => o.exerciseId)));
+  const days = { ...p.days };
+  for (const d of DAY_TYPES)
+    if (!days[d].some((s) => s.options.some((o) => coreIds.has(o.exerciseId)))) days[d] = [...days[d], core[d]];
+  return { ...p, version: PROGRAM_VERSION, days };
 }

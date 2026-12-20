@@ -7,6 +7,8 @@ type Def = [id: string, name: string, region: 'upper' | 'lower', extra?: Partial
 const C = { compound: true };
 const BB = { equipment: 'barbell' as const, incrementKg: UPPER_INC };
 const DB = { equipment: 'dumbbell' as const };
+const BW = { bodyweight: true };
+const KB = { equipment: 'other' as const };
 const SMALL = { incrementKg: UPPER_INC }; // lower-body exercise where +5 kg is too big a jump
 
 /** The full catalog. Older exercises stay so their history keeps a name. */
@@ -43,6 +45,27 @@ const CATALOG: Def[] = [
   ['step-up', 'Step-ups', 'lower', { ...C, ...DB, perSide: true }],
   ['leg-curl', 'Seated leg curl', 'lower', SMALL],
   ['calf-raise', 'Standing calf raise', 'lower', SMALL],
+  // Core
+  ['cable-crunch', 'Cable crunch', 'upper'],
+  ['ab-wheel', 'Ab wheel rollout', 'upper', BW],
+  ['decline-situp', 'Decline sit-up', 'upper', BW],
+  ['pallof-press', 'Pallof press', 'upper', { perSide: true }],
+  ['cable-woodchop', 'Cable woodchop', 'upper', { perSide: true }],
+  ['dead-bug', 'Dead bug', 'upper', { ...BW, perSide: true }],
+  ['hanging-knee-raise', 'Hanging knee raise', 'upper', BW],
+  ['lying-leg-raise', 'Lying leg raise', 'upper', BW],
+  ['reverse-crunch', 'Reverse crunch', 'upper', BW],
+  // Fun circuits
+  ['kb-swing', 'Kettlebell swings', 'lower', KB],
+  ['bosu-squat-jump', 'BOSU squat jumps', 'lower', BW],
+  ['goblet-squat', 'Goblet squat', 'lower', KB],
+  ['plank-shoulder-tap', 'Plank shoulder taps', 'upper', BW],
+  ['kb-clean-press', 'KB clean & press', 'upper', KB],
+  ['kb-reverse-lunge', 'KB reverse lunge', 'lower', KB],
+  ['kb-gorilla-row', 'KB gorilla row', 'upper', KB],
+  ['bosu-mountain-climber', 'BOSU mountain climbers', 'upper', BW],
+  ['russian-twist', 'Russian twist', 'upper', BW],
+  ['hollow-hold', 'Hollow hold', 'upper', BW],
 ];
 
 /** Multi-joint lifts get the longer rest. */
@@ -75,9 +98,20 @@ const main = (id: string, s: number, a: number, b: number) => slot('main', [id],
 const keep = (id: string, s: number, a: number, b: number) => slot('keep', [id], s, a, b);
 const rotate = (ids: string[], s: number, a: number, b: number) => slot('rotate', ids, s, a, b);
 
+export const PROGRAM_VERSION = 2;
+
+/** One rotating core position per day: flexion (A), anti-rotation (B), hanging/leg raises (C). */
+export const coreSlots = () => ({
+  a: rotate(['cable-crunch', 'ab-wheel', 'decline-situp'], 3, 10, 15),
+  b: rotate(['pallof-press', 'cable-woodchop', 'dead-bug'], 3, 10, 12),
+  c: rotate(['hanging-knee-raise', 'lying-leg-raise', 'reverse-crunch'], 3, 10, 15),
+});
+
 /** Full body A/B/C: every big muscle about twice a week at three workouts a week. */
 export function defaultProgram(): Program {
+  const CORE = coreSlots();
   return {
+    version: PROGRAM_VERSION,
     order: ['a', 'b', 'c'],
     days: {
       a: [
@@ -88,6 +122,7 @@ export function defaultProgram(): Program {
         keep('lateral-raise', 3, 12, 15),
         keep('overhead-cable-extension', 3, 10, 12),
         keep('incline-db-curl', 3, 10, 12),
+        CORE.a,
       ],
       b: [
         main('squat', 3, 6, 8),
@@ -97,6 +132,7 @@ export function defaultProgram(): Program {
         rotate(['face-pull', 'reverse-pec-deck'], 3, 15, 15),
         keep('lateral-raise', 3, 12, 15),
         keep('calf-raise', 3, 10, 15),
+        CORE.b,
       ],
       c: [
         main('lat-pulldown', 3, 8, 12),
@@ -105,6 +141,7 @@ export function defaultProgram(): Program {
         rotate(['cable-fly', 'pec-deck', 'db-fly'], 3, 12, 12),
         rotate(['preacher-curl', 'cable-curl', 'hammer-curl'], 3, 12, 12),
         keep('calf-raise', 3, 10, 15),
+        CORE.c,
       ],
     },
   };

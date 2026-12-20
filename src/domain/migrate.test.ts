@@ -69,6 +69,18 @@ describe('normalizeProgram', () => {
     expect(normalizeProgram(structuredClone(p), exercises)).toEqual(p);
   });
 
+  it('adds a rotating core position to each day of a version-1 program, once', () => {
+    const p = defaultProgram();
+    for (const d of p.order) p.days[d] = p.days[d].slice(0, -1);
+    delete p.version;
+    p.days.a[1].options[0].sets = 4; // owner edits survive
+    const out = normalizeProgram(p, exercises);
+    expect(out.version).toBe(2);
+    expect(out.days.a[1].options[0].sets).toBe(4);
+    expect(out.days.c.at(-1)).toEqual(defaultProgram().days.c.at(-1));
+    expect(normalizeProgram(out, exercises)).toEqual(out);
+  });
+
   it('rejects unknown exercises and bad roles', () => {
     const p = defaultProgram();
     (p.days.c[0] as { role: string }).role = 'star';
