@@ -12,6 +12,6 @@ export function isLogged(s: Session): boolean {
 export function nextDay(sessions: Session[], order: DayType[]): DayType {
   let last: Session | undefined;
   for (const s of sessions) if (isLogged(s) && (!last || s.startedAt > last.startedAt)) last = s;
-  const i = last ? order.indexOf(last.day) : -1;
+  const i = last ? order.indexOf(last.day as DayType) : -1; // an old Push/Pull/Legs day starts at A
   return i < 0 ? order[0] : order[(i + 1) % order.length];
 }

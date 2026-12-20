@@ -20,7 +20,7 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 - Optional "reps left" chip per set (off by default, Settings).
 - Deload when 2 key lifts stall, not before 6 weeks; suggested at 8 weeks. Manual toggle in Settings.
 
-## 3. Full body A/B/C with Main / Keep / Rotate (next)
+## 3. Full body A/B/C with Main / Keep / Rotate (done)
 - Main: one per day, always first, can be removed from one workout, never swapped.
 - Keep: always in. Rotate: a position with 2–3 alternatives; next = least recently done. Rotates through deloads.
 - Swap button in the workout for Rotate exercises only.
@@ -39,7 +39,7 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 
 - ~21 sets per workout to start; add sets later if recovery is fine.
 
-## 4. Progress dashboard
+## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
 - Ranges: 3 months (default) / 6 months / 1 year / All.

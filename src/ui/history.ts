@@ -4,7 +4,7 @@ import { isLogged } from '../domain/rotation';
 import type { DayType, Session } from '../domain/types';
 import { dateKey, formatDayMonth, formatTime, tallinnToEpoch } from '../lib/dates';
 import { newId } from '../store';
-import { DAY_LABEL, dateLine } from './format';
+import { DAY_LABEL, DAY_SHORT, dateLine } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -81,7 +81,7 @@ function logPast(ctx: Ctx): HTMLElement {
       h(d === day ? 'button.seg-btn.on' : 'button.seg-btn', {
         type: 'button', role: 'radio', 'aria-checked': String(d === day),
         onclick: () => { day = d; drawSeg(); },
-      }, DAY_LABEL[d])));
+      }, `Day ${DAY_SHORT[d]}`)));
   drawSeg();
 
   return h('form.panel.log-past', {

@@ -1,5 +1,6 @@
 import { daysBetweenKeys, weekStartKey } from '../lib/dates';
 import { bestE1rm, doneSets } from './metrics';
+import { mainLifts } from './program';
 import { isLogged } from './rotation';
 import type { AppData, Session, Settings } from './types';
 
@@ -39,9 +40,9 @@ export function isStalled(sessions: Session[], exerciseId: string): boolean {
   return Math.max(...recent) <= before;
 }
 
-/** The lift each day starts with. (Becomes the day's Main lift once Main/Keep/Rotate lands.) */
+/** The lifts that decide a deload: each day's Main. */
 export function keyLifts(data: AppData): string[] {
-  return data.program.order.map((d) => data.program.days[d][0]?.exerciseId).filter((x): x is string => !!x);
+  return mainLifts(data.program);
 }
 
 export interface DeloadAdvice {

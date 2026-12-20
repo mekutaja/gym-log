@@ -1,5 +1,5 @@
-import { normalizeExercises, normalizeSettings } from '../domain/migrate';
-import { DAY_TYPES, type AppData, type BodyweightEntry, type DayType, type Exercise, type Session, type SetEntry } from '../domain/types';
+import { normalizeExercises, normalizeProgram, normalizeSettings } from '../domain/migrate';
+import { SESSION_DAYS, type AppData, type BodyweightEntry, type SessionDay, type Exercise, type Session, type SetEntry } from '../domain/types';
 
 export const BACKUP_FORMAT = 'gym-log-backup';
 export const BACKUP_VERSION = 1;
@@ -17,7 +17,7 @@ export function toBackupJson(data: AppData, now: number): string {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isNumOrNull = (v: unknown) => v === null || isNum(v);
-const isDay = (v: unknown): v is DayType => DAY_TYPES.includes(v as DayType);
+const isDay = (v: unknown): v is SessionDay => SESSION_DAYS.includes(v as SessionDay);
 
 function fail(msg: string): never {
   throw new BackupError(msg);
@@ -63,16 +63,6 @@ export function parseBackupJson(text: string): AppData {
   const exercises = d.exercises.map(checkExercise);
   const known = new Set(exercises.map((e) => e.id));
 
-  const program = d.program;
-  if (!Array.isArray(program.order) || !program.order.every(isDay) || !isObj(program.days)) fail('The program is malformed.');
-  for (const day of DAY_TYPES) {
-    const slots = (program.days as Record<string, unknown>)[day];
-    if (!Array.isArray(slots)) fail(`The ${day} day is missing.`);
-    for (const sl of slots)
-      if (!isObj(sl) || !known.has(sl.exerciseId as string) || !isNum(sl.sets) || !isNum(sl.repMin) || !isNum(sl.repMax))
-        fail(`The ${day} day has a malformed exercise.`);
-  }
-
   const settings = normalizeSettings(d.settings);
 
   const bodyweight: BodyweightEntry[] = [];
@@ -85,5 +75,6 @@ export function parseBackupJson(text: string): AppData {
   }
 
   const sessions = d.sessions.map((s, i) => checkSession(s, i, known));
-  return { exercises: normalizeExercises(exercises), program: program as unknown as AppData['program'], sessions, settings, bodyweight };
+  const allExercises = normalizeExercises(exercises);
+  return { exercises: allExercises, program: normalizeProgram(d.program, allExercises), sessions, settings, bodyweight };
 }

@@ -1,6 +1,7 @@
 import { deloadSets, isDeloadWeek } from './deload';
 import { doneSets } from './metrics';
-import type { AppData, DayType, ExerciseLog, Session, SetEntry, Slot } from './types';
+import { planDay } from './program';
+import type { AppData, DayType, ExerciseLog, Session, SetEntry, SlotOption, Target } from './types';
 
 const DEFAULT_ONE_OFF_SETS = 3;
 
@@ -31,9 +32,15 @@ export function formatLastTime(log: ExerciseLog): string | null {
 }
 
 /** A fresh log: target set count (one fewer in deload), kg pre-filled from last time. */
-export function newExerciseLog(exerciseId: string, slot: Slot | null, last: ExerciseLog | null, deload: boolean): ExerciseLog {
+export function newExerciseLog(
+  exerciseId: string,
+  target: Target | null,
+  last: ExerciseLog | null,
+  deload: boolean,
+  alts?: SlotOption[],
+): ExerciseLog {
   const prev = last ? doneSets(last) : [];
-  const base = slot ? slot.sets : prev.length || DEFAULT_ONE_OFF_SETS;
+  const base = target ? target.sets : prev.length || DEFAULT_ONE_OFF_SETS;
   const count = deload ? deloadSets(base) : base;
   const sets: SetEntry[] = Array.from({ length: count }, (_, i) => ({
     kg: prev[i]?.kg ?? prev.at(-1)?.kg ?? null,
@@ -42,9 +49,10 @@ export function newExerciseLog(exerciseId: string, slot: Slot | null, last: Exer
   }));
   return {
     exerciseId,
-    target: slot ? { sets: slot.sets, repMin: slot.repMin, repMax: slot.repMax } : null,
+    target: target ? { sets: target.sets, repMin: target.repMin, repMax: target.repMax } : null,
     sets,
     note: '',
+    ...(alts && alts.length > 1 ? { alts } : {}),
   };
 }
 
@@ -56,8 +64,8 @@ export function startSession(data: AppData, day: DayType, now: number, id: strin
     startedAt: now,
     updatedAt: now,
     deload,
-    exercises: data.program.days[day].map((slot) =>
-      newExerciseLog(slot.exerciseId, slot, lastLog(data.sessions, slot.exerciseId), deload),
+    exercises: planDay(data.program, day, data.sessions).map(({ slot, option }) =>
+      newExerciseLog(option.exerciseId, option, lastLog(data.sessions, option.exerciseId), deload, slot.role === 'rotate' ? slot.options : undefined),
     ),
   };
 }
@@ -88,4 +96,9 @@ export function logSet(log: ExerciseLog, index: number, now: number): ExerciseLo
   if (!s || s.reps === null) return null;
   const sets = log.sets.map((x, i) => (i === index ? { ...x, done: true, doneAt: now } : x));
   return { ...log, sets };
+}
+
+/** Replace a Rotate exercise with another of its options; sets start fresh. */
+export function swapExercise(log: ExerciseLog, to: SlotOption, last: ExerciseLog | null, deload: boolean): ExerciseLog {
+  return { ...newExerciseLog(to.exerciseId, to, last, deload, log.alts), note: '' };
 }

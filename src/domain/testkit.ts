@@ -1,5 +1,5 @@
 // Test helpers: compact builders for sessions and logs.
-import type { DayType, ExerciseLog, Session, SetEntry, Target } from './types';
+import type { SessionDay, ExerciseLog, Session, SetEntry, Target } from './types';
 
 let n = 0;
 
@@ -16,7 +16,7 @@ export function log(exerciseId: string, setList: SetEntry[], target: Target | nu
   return { exerciseId, target, sets: setList, note: '' };
 }
 
-export function session(day: DayType, at: string, exercises: ExerciseLog[] = [], extra: Partial<Session> = {}): Session {
+export function session(day: SessionDay, at: string, exercises: ExerciseLog[] = [], extra: Partial<Session> = {}): Session {
   const t = Date.parse(at);
   return { id: `s${++n}`, day, startedAt: t, updatedAt: t, deload: false, exercises, ...extra };
 }

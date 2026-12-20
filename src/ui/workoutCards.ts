@@ -1,6 +1,6 @@
 import { doneSets } from '../domain/metrics';
 import { overloadSuggestion } from '../domain/overload';
-import { addSet, fillForward, formatLastTime, lastLog, logSet, newExerciseLog, removeSet } from '../domain/sessionBuilder';
+import { addSet, fillForward, formatLastTime, lastLog, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
 import type { ExerciseLog, Region, Session } from '../domain/types';
 import { formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
@@ -35,6 +35,22 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const up = suggested !== null && log.sets.some((s) => !s.done && (s.kg ?? 0) < suggested) ? suggested : null;
     const lastDone = last ? doneSets(last) : [];
     let noteOpen = log.note !== '';
+    const others = (log.alts ?? []).filter((o) => o.exerciseId !== log.exerciseId);
+    // Rotate position: pick one of its other exercises instead.
+    const swapRow = others.length
+      ? h('div.swap-row', { hidden: true },
+          h('span.swap-label', null, 'Swap to'),
+          others.map((o) => {
+            const oname = store.exercise(o.exerciseId)?.name ?? o.exerciseId;
+            return h('button.swap-chip', {
+              type: 'button',
+              onclick: () => {
+                if (doneSets(log).length && !confirm(`Swap ${name} for ${oname}? Its logged sets are dropped.`)) return;
+                update(swapExercise(log, o, lastLog(prior(), o.exerciseId), session.deload), true);
+              },
+            }, oname);
+          }))
+      : null;
 
     const update = (next: ExerciseLog, redraw = false) => {
       log = next;
@@ -149,6 +165,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         h(log.target ? 'span.pill' : 'span.pill.pill-muted', null, log.target ? formatTarget(log.target, ex?.perSide) : 'Extra'),
       ),
       h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
+      swapRow,
       up
         ? h('button.up', {
             type: 'button',
@@ -180,6 +197,16 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
             if (noteOpen) note.focus();
           },
         }, icon('note', 18), 'Note'),
+        swapRow
+          ? h('button.foot-btn', {
+              type: 'button',
+              'aria-label': `Swap ${name}`,
+              onclick: (e: Event) => {
+                (e.currentTarget as HTMLElement).classList.toggle('on');
+                swapRow.hidden = !swapRow.hidden;
+              },
+            }, icon('swap', 18), 'Swap')
+          : null,
         h('button.foot-btn.danger', {
           type: 'button',
           onclick: () => {
@@ -206,7 +233,7 @@ function addExercise(ctx: Ctx, session: Session, prior: () => Session[], onAdded
   input.setAttribute('list', listId);
   const region = h<HTMLSelectElement>('select', { 'aria-label': 'Body part' },
     h('option', { value: 'upper' }, 'Upper body (+2.5 kg)'),
-    h('option', { value: 'lower', selected: session.day === 'legs' }, 'Lower body (+5 kg)'));
+    h('option', { value: 'lower' }, 'Lower body (+5 kg)'));
   const form = h('form.add-ex', {
     hidden: true,
     onsubmit: async (e: Event) => {

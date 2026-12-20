@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSettings } from './defaults';
-import { normalizeExercises, normalizeSettings } from './migrate';
+import { defaultData, defaultProgram, defaultSettings } from './defaults';
+import { normalizeExercises, normalizeProgram, normalizeSettings } from './migrate';
 
 describe('normalizeSettings', () => {
   it('upgrades the old per-day rest and fixed deload cycle', () => {
@@ -26,6 +26,38 @@ describe('normalizeExercises', () => {
       { id: 'lateral-raise', name: 'Lateral raises', region: 'upper', incrementKg: 2.5 },
       { id: 'dips', name: 'Dips', region: 'upper', incrementKg: 2.5, compound: true },
     ]);
-    expect(out.map((e) => !!e.compound)).toEqual([true, false, true]);
+    expect(out.slice(0, 3).map((e) => !!e.compound)).toEqual([true, false, true]);
+  });
+
+  it('adds new catalog exercises and renames first-version names the owner kept', () => {
+    const out = normalizeExercises([
+      { id: 'leg-curl', name: 'Leg curl', region: 'lower', incrementKg: 2.5 },
+      { id: 'calf-raise', name: 'My calves', region: 'lower', incrementKg: 5 },
+    ]);
+    expect(out[0].name).toBe('Seated leg curl');
+    expect(out[1]).toEqual({ id: 'calf-raise', name: 'My calves', region: 'lower', incrementKg: 5 });
+    expect(out.find((e) => e.id === 'hack-squat')).toMatchObject({ region: 'lower', compound: true });
+    expect(new Set(out.map((e) => e.id)).size).toBe(out.length);
+  });
+});
+
+describe('normalizeProgram', () => {
+  const exercises = defaultData().exercises;
+  it('replaces the old Push/Pull/Legs program with full body A/B/C', () => {
+    const old = { order: ['push', 'pull', 'legs'], days: { push: [{ exerciseId: 'bench-press', sets: 3, repMin: 6, repMax: 10 }], pull: [], legs: [] } };
+    expect(normalizeProgram(old, exercises)).toEqual(defaultProgram());
+  });
+
+  it('keeps a valid A/B/C program, including edits', () => {
+    const p = defaultProgram();
+    p.order = ['b', 'a', 'c'];
+    p.days.a[1].options[0].sets = 4;
+    expect(normalizeProgram(structuredClone(p), exercises)).toEqual(p);
+  });
+
+  it('rejects unknown exercises and bad roles', () => {
+    const p = defaultProgram();
+    (p.days.c[0] as { role: string }).role = 'star';
+    expect(normalizeProgram(p, exercises)).toEqual(defaultProgram());
   });
 });

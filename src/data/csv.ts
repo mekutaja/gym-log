@@ -1,6 +1,7 @@
 import { dateKey, formatTime, tallinnToEpoch } from '../lib/dates';
 import { e1rm } from '../domain/metrics';
-import { DAY_TYPES, type AppData, type DayType, type Exercise, type ExerciseLog, type Session } from '../domain/types';
+import { findOption } from '../domain/program';
+import { SESSION_DAYS, type AppData, type SessionDay, type Exercise, type ExerciseLog, type Session } from '../domain/types';
 
 export const CSV_HEADER = ['session_id', 'date', 'time', 'day', 'exercise', 'set', 'kg', 'reps', 'e1rm', 'note', 'rir'] as const;
 /** Columns an import needs; later ones (rir) are optional so older exports still import. */
@@ -82,7 +83,7 @@ export function fromCsv(text: string, data: AppData): { sessions: Session[]; new
     const rir = /^[0-3]$/.test(rirS.trim()) ? Number(rirS) : undefined;
     const kg = Number(kgS);
     const reps = Number(repsS);
-    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,2}:\d{2}$/.test(time) || !DAY_TYPES.includes(day as DayType) || !name?.trim()
+    if (!id || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,2}:\d{2}$/.test(time) || !SESSION_DAYS.includes(day as SessionDay) || !name?.trim()
       || kgS === '' || !Number.isFinite(kg) || !Number.isInteger(reps) || reps < 0)
       throw new Error(`Line ${line} of the CSV is not valid.`);
 
@@ -99,13 +100,13 @@ export function fromCsv(text: string, data: AppData): { sessions: Session[]; new
     let s = sessions.get(id);
     if (!s) {
       const t = tallinnToEpoch(date, time);
-      s = { id, day: day as DayType, startedAt: t, updatedAt: t, deload: false, exercises: [] };
+      s = { id, day: day as SessionDay, startedAt: t, updatedAt: t, deload: false, exercises: [] };
       sessions.set(id, s);
     }
     let log: ExerciseLog | undefined = s.exercises.find((e) => e.exerciseId === ex.id);
     if (!log) {
-      const slot = data.program.days[s.day].find((x) => x.exerciseId === ex.id);
-      log = { exerciseId: ex.id, target: slot ? { sets: slot.sets, repMin: slot.repMin, repMax: slot.repMax } : null, sets: [], note: '' };
+      const o = findOption(data.program, s.day, ex.id);
+      log = { exerciseId: ex.id, target: o ? { sets: o.sets, repMin: o.repMin, repMax: o.repMax } : null, sets: [], note: '' };
       s.exercises.push(log);
     }
     if (note) log.note = note;

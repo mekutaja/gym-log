@@ -1,4 +1,5 @@
 import { doneSets } from '../domain/metrics';
+import { planDay } from '../domain/program';
 import { nextDay } from '../domain/rotation';
 import { startSession } from '../domain/sessionBuilder';
 import { activeSession } from '../domain/today';
@@ -69,7 +70,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     ctx.rerender();
     window.scrollTo(0, 0);
   };
-  const names = (d: DayType) => data.program.days[d].map((x) => ctx.store.exercise(x.exerciseId)?.name ?? x.exerciseId);
+  const names = (d: DayType) => planDay(data.program, d, data.sessions).map(({ option: o }) => ctx.store.exercise(o.exerciseId)?.name ?? o.exerciseId);
   const preview = (d: DayType) => {
     const n = names(d);
     return n.slice(0, 2).join(' · ') + (n.length > 2 ? ` · +${n.length - 2} more` : '');

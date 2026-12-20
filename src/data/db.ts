@@ -1,5 +1,5 @@
 import { defaultData } from '../domain/defaults';
-import { normalizeExercises, normalizeSettings } from '../domain/migrate';
+import { normalizeExercises, normalizeProgram, normalizeSettings } from '../domain/migrate';
 import type { AppData, BodyweightEntry, Exercise, Program, Session, Settings } from '../domain/types';
 
 const VERSION = 1;
@@ -39,14 +39,15 @@ export async function loadAll(db: IDBDatabase): Promise<AppData> {
   const [sessions, exercises, program, settings, bodyweight] = await Promise.all([
     req(tx.objectStore(SESSIONS).getAll() as IDBRequest<Session[]>),
     req(meta.get('exercises') as IDBRequest<Exercise[] | undefined>),
-    req(meta.get('program') as IDBRequest<Program | undefined>),
+    req(meta.get('program') as IDBRequest<unknown>),
     req(meta.get('settings') as IDBRequest<unknown>),
     req(meta.get('bodyweight') as IDBRequest<BodyweightEntry[] | undefined>),
   ]);
   const d = defaultData();
+  const ex = exercises ? normalizeExercises(exercises) : d.exercises;
   return {
-    exercises: exercises ? normalizeExercises(exercises) : d.exercises,
-    program: program ?? d.program,
+    exercises: ex,
+    program: program ? normalizeProgram(program, ex) : d.program,
     settings: normalizeSettings(settings),
     sessions: sessions.sort((a, b) => a.startedAt - b.startedAt),
     bodyweight: bodyweight ?? [],

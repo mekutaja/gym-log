@@ -5,7 +5,7 @@ import { BackupError, parseBackupJson, toBackupJson } from './backup';
 
 function sample() {
   const data = defaultData();
-  data.sessions = [session('push', '2026-12-08T17:00Z', [{ ...log('bench-press', sets('60x10', '60x9')), note: 'wrist felt off' }])];
+  data.sessions = [session('a', '2026-12-08T17:00Z', [{ ...log('bench-press', sets('60x10', '60x9')), note: 'wrist felt off' }])];
   return data;
 }
 

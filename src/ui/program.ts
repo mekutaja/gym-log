@@ -1,16 +1,26 @@
-import { DAY_TYPES, type DayType, type Region, type Slot } from '../domain/types';
-import { DAY_LABEL, formatTarget } from './format';
+import { setRole } from '../domain/program';
+import { DAY_TYPES, type DayType, type Region, type Role, type Slot, type SlotOption } from '../domain/types';
+import { DAY_LABEL, DAY_SHORT, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
 
-let currentDay: DayType = 'push';
-let editing: string | null = null; // exerciseId being edited
+let currentDay: DayType = 'a';
+/** Open position, and which of its exercises is being edited (-1: none yet). */
+let editing: { slot: number; opt: number } | null = null;
+
+const ROLE_LABEL: Record<Role, string> = { main: 'Main', keep: 'Keep', rotate: 'Rotate' };
+const ROLE_HELP: Record<Role, string> = {
+  main: 'Main: the day\'s key lift. Always first, never swapped.',
+  keep: 'Keep: in every workout of this day.',
+  rotate: 'Rotate: its exercises take turns. The one done longest ago comes next. Swap in the workout if needed.',
+};
 
 export function renderProgram(ctx: Ctx): HTMLElement {
   const { store } = ctx;
   const program = store.data.program;
   const slots = program.days[currentDay];
+  const exName = (id: string) => store.exercise(id)?.name ?? id;
 
   const saveSlots = (next: Slot[]) => {
     void store.setProgram({ ...program, days: { ...program.days, [currentDay]: next } });
@@ -19,43 +29,37 @@ export function renderProgram(ctx: Ctx): HTMLElement {
   const move = (i: number, d: number) => {
     const next = [...slots];
     [next[i], next[i + d]] = [next[i + d], next[i]];
+    editing = null;
     saveSlots(next);
   };
+  const hasMain = slots[0]?.role === 'main';
 
   const tabs = h('div.seg', { role: 'tablist' },
     DAY_TYPES.map((d) => h(d === currentDay ? 'button.seg-btn.on' : 'button.seg-btn', {
       type: 'button', role: 'tab', 'aria-selected': String(d === currentDay),
       onclick: () => { currentDay = d; editing = null; ctx.rerender(); },
-    }, DAY_LABEL[d])));
+    }, `Day ${DAY_SHORT[d]}`)));
 
-  const rows = slots.map((slot, i) => {
-    const ex = store.exercise(slot.exerciseId);
-    const name = ex?.name ?? slot.exerciseId;
-    const head = h('div.slot-row', null,
-      h('button.slot-main', {
-        type: 'button',
-        'aria-expanded': String(editing === slot.exerciseId),
-        onclick: () => { editing = editing === slot.exerciseId ? null : slot.exerciseId; ctx.rerender(); },
-      }, h('span.slot-name', null, name), h('span.slot-sub', null, formatTarget(slot, ex?.perSide))),
-      h('button.icon', { type: 'button', disabled: i === 0, 'aria-label': `Move ${name} up`, onclick: () => move(i, -1) }, icon('up', 20)),
-      h('button.icon', { type: 'button', disabled: i === slots.length - 1, 'aria-label': `Move ${name} down`, onclick: () => move(i, 1) }, icon('down', 20)));
-    if (editing !== slot.exerciseId) return h('li', null, head);
-
-    const num = (label: string, value: number, min: number, step = '1', mode = 'numeric') =>
-      h('label.field', null, label, h<HTMLInputElement>('input.num', { type: 'text', inputMode: mode, value, 'data-min': min, step }));
-    const sets = num('Sets', slot.sets, 1);
-    const repMin = num('Reps from', slot.repMin, 1);
-    const repMax = num('Reps to', slot.repMax, 1);
-    const inc = num('Add weight step (kg)', ex?.incrementKg ?? 2.5, 0, '0.5', 'decimal');
+  const optionForm = (i: number, j: number) => {
+    const slot = slots[i];
+    const o = slot.options[j];
+    const ex = store.exercise(o.exerciseId);
+    const num = (label: string, value: number, step = '1', mode = 'numeric') =>
+      h('label.field', null, label, h<HTMLInputElement>('input.num', { type: 'text', inputMode: mode, value, step }));
+    const sets = num('Sets', o.sets);
+    const repMin = num('Reps from', o.repMin);
+    const repMax = num('Reps to', o.repMax);
+    const inc = num('Add weight step (kg)', ex?.incrementKg ?? 2.5, '0.5', 'decimal');
     const kind = h<HTMLSelectElement>('select', null,
       h('option', { value: 'compound', selected: !!ex?.compound }, 'Compound (long rest)'),
       h('option', { value: 'isolation', selected: !ex?.compound }, 'Isolation (short rest)'));
     const region = h<HTMLSelectElement>('select', null,
-      h('option', { value: 'upper', selected: ex?.region !== 'lower' }, 'Upper body'),
-      h('option', { value: 'lower', selected: ex?.region === 'lower' }, 'Lower body'));
+      h('option', { value: 'upper', selected: ex?.region !== 'lower' }, 'Upper'),
+      h('option', { value: 'lower', selected: ex?.region === 'lower' }, 'Lower'));
     const val = (l: HTMLElement) => Number((l.querySelector('input') as HTMLInputElement).value.replace(',', '.'));
+    const lastOne = slot.options.length === 1;
 
-    return h('li.editing', null, head, h('form.slot-edit', {
+    return h('form.slot-edit', {
       onsubmit: (e: Event) => {
         e.preventDefault();
         const s = Math.round(val(sets)), a = Math.round(val(repMin)), b = Math.round(val(repMax)), k = val(inc);
@@ -64,8 +68,9 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           return;
         }
         if (ex) void store.updateExercise({ ...ex, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound' });
-        editing = null;
-        saveSlots(slots.map((x, j) => (j === i ? { ...x, sets: s, repMin: a, repMax: b } : x)));
+        const options = slot.options.map((x, n): SlotOption => (n === j ? { ...x, sets: s, repMin: a, repMax: b } : x));
+        editing = slot.role === 'rotate' ? { slot: i, opt: -1 } : null;
+        saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));
       },
     },
     h('div.grid3', null, sets, repMin, repMax),
@@ -75,12 +80,88 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('button.ghost.danger', {
         type: 'button',
         onclick: () => {
-          if (!confirm(`Remove ${name} from ${DAY_LABEL[currentDay]}? Its history stays.`)) return;
-          editing = null;
-          saveSlots(slots.filter((_, j) => j !== i));
+          const where = lastOne ? `Day ${DAY_SHORT[currentDay]}` : 'this rotation';
+          if (!confirm(`Remove ${exName(o.exerciseId)} from ${where}? Its history stays.`)) return;
+          if (lastOne) {
+            editing = null;
+            saveSlots(slots.filter((_, n) => n !== i));
+          } else {
+            editing = { slot: i, opt: -1 };
+            saveSlots(slots.map((x, n) => (n === i ? { ...x, options: x.options.filter((_, m) => m !== j) } : x)));
+          }
         },
       }, 'Remove'),
-      h('button.primary', { type: 'submit' }, 'Save'))));
+      h('button.primary', { type: 'submit' }, 'Save')));
+  };
+
+  const addOption = (i: number) => {
+    const slot = slots[i];
+    const input = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Exercise name', autocomplete: 'off' });
+    input.setAttribute('list', 'program-names');
+    return h('form.add-opt', {
+      onsubmit: async (e: Event) => {
+        e.preventDefault();
+        if (!input.value.trim()) return input.focus();
+        const first = slot.options[0];
+        const ex = await store.ensureExercise(input.value, store.exercise(first.exerciseId)?.region ?? 'upper');
+        if (slot.options.some((o) => o.exerciseId === ex.id)) return ctx.toast(`${ex.name} is already in this rotation`);
+        const options = [...slot.options, { ...first, exerciseId: ex.id }];
+        editing = { slot: i, opt: options.length - 1 };
+        saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));
+      },
+    }, h('div.row', null, input, h('button.primary', { type: 'submit' }, 'Add')));
+  };
+
+  const rows = slots.map((slot, i) => {
+    const open = editing?.slot === i;
+    const rotating = slot.role === 'rotate' && slot.options.length > 1;
+    const title = slot.options.map((o) => exName(o.exerciseId)).join(' / ');
+    const sub = rotating ? `Takes turns · ${slot.options.length} exercises` : formatTarget(slot.options[0], store.exercise(slot.options[0].exerciseId)?.perSide);
+    const head = h('div.slot-row', null,
+      h('button.slot-main', {
+        type: 'button',
+        'aria-expanded': String(open),
+        onclick: () => { editing = open ? null : { slot: i, opt: slot.role === 'rotate' ? -1 : 0 }; ctx.rerender(); },
+      },
+      h('span.slot-name', null, h(`span.role.role-${slot.role}`, null, ROLE_LABEL[slot.role]), title),
+      h('span.slot-sub', null, sub)),
+      h('button.icon', { type: 'button', disabled: slot.role === 'main' || i === 0 || (i === 1 && hasMain), 'aria-label': `Move ${title} up`, onclick: () => move(i, -1) }, icon('up', 20)),
+      h('button.icon', { type: 'button', disabled: slot.role === 'main' || i === slots.length - 1, 'aria-label': `Move ${title} down`, onclick: () => move(i, 1) }, icon('down', 20)));
+    if (!open || !editing) return h('li', null, head);
+
+    const opt = editing.opt;
+    const roleSeg = h('div.seg.role-seg', { role: 'radiogroup', 'aria-label': 'Type' },
+      (['main', 'keep', 'rotate'] as Role[]).map((r) => h(r === slot.role ? 'button.seg-btn.on' : 'button.seg-btn', {
+        type: 'button', role: 'radio', 'aria-checked': String(r === slot.role),
+        onclick: () => {
+          if (r === slot.role) return;
+          const keepIdx = Math.max(0, opt);
+          if (r !== 'rotate' && slot.options.length > 1
+            && !confirm(`Keep only ${exName(slot.options[keepIdx].exerciseId)} here? The others leave this rotation; their history stays.`)) return;
+          const next = setRole(slots, i, r, keepIdx);
+          const at = next.findIndex((s) => s.options[0].exerciseId === slot.options[keepIdx].exerciseId && s.role === r);
+          editing = { slot: at, opt: r === 'rotate' ? -1 : 0 };
+          saveSlots(next);
+        },
+      }, ROLE_LABEL[r])));
+
+    const body = slot.role === 'rotate'
+      ? [
+          h('ul.opts', null, slot.options.map((o, j) => h('li', null,
+            h(j === opt ? 'button.opt-row.on' : 'button.opt-row', {
+              type: 'button',
+              'aria-expanded': String(j === opt),
+              onclick: () => { editing = { slot: i, opt: j === opt ? -1 : j }; ctx.rerender(); },
+            }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(o, store.exercise(o.exerciseId)?.perSide))),
+            j === opt ? optionForm(i, j) : null))),
+          h('p.field-label.pad', null, 'Add an exercise to this rotation'),
+          addOption(i),
+        ]
+      : optionForm(i, 0);
+
+    return h('li.editing', null, head,
+      h('div.slot-panel', null, roleSeg, h('p.muted.small', null, ROLE_HELP[slot.role])),
+      body);
   });
 
   const nameInput = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Exercise name', autocomplete: 'off' });
@@ -89,21 +170,23 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     onsubmit: async (e: Event) => {
       e.preventDefault();
       if (!nameInput.value.trim()) return nameInput.focus();
-      const ex = await store.ensureExercise(nameInput.value, currentDay === 'legs' ? 'lower' : 'upper');
-      if (slots.some((s) => s.exerciseId === ex.id)) return ctx.toast(`${ex.name} is already in ${DAY_LABEL[currentDay]}`);
-      editing = ex.id;
-      saveSlots([...slots, { exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }]);
+      const ex = await store.ensureExercise(nameInput.value, 'upper');
+      if (slots.some((s) => s.options.some((o) => o.exerciseId === ex.id))) return ctx.toast(`${ex.name} is already in Day ${DAY_SHORT[currentDay]}`);
+      editing = { slot: slots.length, opt: 0 };
+      saveSlots([...slots, { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] }]);
     },
   },
-  h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),
-  h('p.field-label', null, `Add to ${DAY_LABEL[currentDay]}`),
+  h('p.field-label', null, `Add to Day ${DAY_SHORT[currentDay]}`),
   h('div.row', null, nameInput, h('button.primary', { type: 'submit' }, 'Add')));
 
+  const total = slots.reduce((n, s) => n + (s.options[0]?.sets ?? 0), 0);
   return h('main.screen', null,
     h('header.page-head', null,
-      h('p.overline', null, `Rotation · ${program.order.map((d) => DAY_LABEL[d]).join(' → ')}`),
+      h('p.overline', null, `Rotation · ${program.order.map((d) => DAY_SHORT[d]).join(' → ')}`),
       h('h1', null, 'Program')),
     tabs,
+    h('p.muted.small.day-sum', null, `${DAY_LABEL[currentDay]} · ${slots.length} exercises · about ${total} sets`),
+    h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),
     h('ul.slots', null, rows),
     add,
     h('p.muted.small', null, 'Changes apply to the next workout. Past workouts keep their own targets.'));

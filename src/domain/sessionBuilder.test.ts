@@ -14,15 +14,15 @@ import { log, session, sets } from './testkit';
 
 describe('lastLog', () => {
   it('returns the newest log of that exercise with at least one logged set', () => {
-    const old = session('push', '2026-12-01T10:00Z', [log('bench', sets('55x10'))]);
-    const recent = session('push', '2026-12-08T10:00Z', [log('bench', sets('60x10'))]);
-    const abandoned = session('push', '2026-12-10T10:00Z', [log('bench', sets('60'))]);
+    const old = session('a', '2026-12-01T10:00Z', [log('bench', sets('55x10'))]);
+    const recent = session('a', '2026-12-08T10:00Z', [log('bench', sets('60x10'))]);
+    const abandoned = session('a', '2026-12-10T10:00Z', [log('bench', sets('60'))]);
     expect(lastLog([recent, old, abandoned], 'bench')?.sets[0].kg).toBe(60);
   });
 
   it('can exclude the session in progress', () => {
-    const prev = session('push', '2026-12-01T10:00Z', [log('bench', sets('55x10'))]);
-    const now = session('push', '2026-12-08T10:00Z', [log('bench', sets('60x10'))]);
+    const prev = session('a', '2026-12-01T10:00Z', [log('bench', sets('55x10'))]);
+    const now = session('a', '2026-12-08T10:00Z', [log('bench', sets('60x10'))]);
     expect(lastLog([prev, now], 'bench', now.id)?.sets[0].kg).toBe(55);
   });
 
@@ -84,10 +84,10 @@ describe('newExerciseLog', () => {
 describe('startSession', () => {
   it('builds one log per program slot in order, pre-filled from history', () => {
     const data = defaultData();
-    data.sessions = [session('push', '2026-12-01T10:00Z', [log('bench-press', sets('60x10', '60x9', '60x8'))])];
-    const s = startSession(data, 'push', Date.parse('2026-12-08T10:00Z'), 'new');
+    data.sessions = [session('a', '2026-12-01T10:00Z', [log('bench-press', sets('60x10', '60x9', '60x8'))])];
+    const s = startSession(data, 'a', Date.parse('2026-12-08T10:00Z'), 'new');
     expect(s.id).toBe('new');
-    expect(s.exercises.map((e) => e.exerciseId)).toEqual(data.program.days.push.map((x) => x.exerciseId));
+    expect(s.exercises.map((e) => e.exerciseId)).toEqual(data.program.days.a.map((x) => x.options[0].exerciseId));
     expect(s.exercises[0].sets.map((x) => x.kg)).toEqual([60, 60, 60]);
     expect(s.deload).toBe(false);
   });
@@ -95,7 +95,7 @@ describe('startSession', () => {
   it('marks and thins out a deload-week session', () => {
     const data = defaultData();
     data.settings.deloadWeeks = ['2026-12-14'];
-    const s = startSession(data, 'legs', Date.parse('2026-12-16T10:00Z'), 'd');
+    const s = startSession(data, 'b', Date.parse('2026-12-16T10:00Z'), 'd');
     expect(s.deload).toBe(true);
     expect(s.exercises[0].sets).toHaveLength(2); // squat 3 → 2
   });

@@ -1,5 +1,10 @@
-export type DayType = 'push' | 'pull' | 'legs';
-export const DAY_TYPES: readonly DayType[] = ['push', 'pull', 'legs'];
+/** Program days: full body A, B, C. */
+export type DayType = 'a' | 'b' | 'c';
+export const DAY_TYPES: readonly DayType[] = ['a', 'b', 'c'];
+/** Days from the old Push/Pull/Legs program, kept on past workouts. */
+export type LegacyDay = 'push' | 'pull' | 'legs';
+export type SessionDay = DayType | LegacyDay;
+export const SESSION_DAYS: readonly SessionDay[] = [...DAY_TYPES, 'push', 'pull', 'legs'];
 
 export type Region = 'upper' | 'lower';
 
@@ -16,12 +21,25 @@ export interface Exercise {
   compound?: boolean;
 }
 
-/** One exercise in a program day, with its target. */
-export interface Slot {
+/** An exercise with its own target. */
+export interface SlotOption {
   exerciseId: string;
   sets: number;
   repMin: number;
   repMax: number;
+}
+
+/**
+ * main: the day's main lift, always first. keep: always in.
+ * rotate: a position whose options take turns (least recently done goes next).
+ * main and keep have exactly one option.
+ */
+export type Role = 'main' | 'keep' | 'rotate';
+
+/** One position in a program day. */
+export interface Slot {
+  role: Role;
+  options: SlotOption[];
 }
 
 export interface Program {
@@ -53,11 +71,13 @@ export interface ExerciseLog {
   target: Target | null;
   sets: SetEntry[];
   note: string;
+  /** For a Rotate position: its options, so the exercise can be swapped in the workout. */
+  alts?: SlotOption[];
 }
 
 export interface Session {
   id: string;
-  day: DayType;
+  day: SessionDay;
   /** Epoch ms. */
   startedAt: number;
   updatedAt: number;

@@ -1,5 +1,5 @@
-import { COMPOUND_IDS, defaultSettings } from './defaults';
-import type { Exercise, Settings } from './types';
+import { COMPOUND_IDS, OLD_NAMES, defaultExercises, defaultProgram, defaultSettings } from './defaults';
+import { DAY_TYPES, type Exercise, type Program, type Settings } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -20,7 +20,40 @@ export function normalizeSettings(raw: unknown): Settings {
   };
 }
 
-/** Exercises saved before the compound flag existed get it from the default list. */
+/**
+ * Exercises from any app version: missing catalog exercises are added, the compound
+ * flag is filled in, and first-version names are updated unless the owner renamed them.
+ */
 export function normalizeExercises(list: Exercise[]): Exercise[] {
-  return list.map((e) => (e.compound === undefined && COMPOUND_IDS.has(e.id) ? { ...e, compound: true } : e));
+  const out = list.map((e) => {
+    let x = e;
+    if (x.compound === undefined && COMPOUND_IDS.has(x.id)) x = { ...x, compound: true };
+    const renamed = OLD_NAMES[x.id] === x.name ? defaultExercises().find((d) => d.id === x.id)?.name : undefined;
+    return renamed ? { ...x, name: renamed } : x;
+  });
+  const have = new Set(out.map((e) => e.id));
+  return [...out, ...defaultExercises().filter((d) => !have.has(d.id))];
+}
+
+const ROLES = ['main', 'keep', 'rotate'];
+
+/** A full body A/B/C program as saved by this version, or null. */
+function validProgram(raw: unknown, known: Set<string>): Program | null {
+  if (!isObj(raw) || !Array.isArray(raw.order) || !raw.order.length || !isObj(raw.days)) return null;
+  if (!raw.order.every((d) => DAY_TYPES.includes(d))) return null;
+  for (const day of DAY_TYPES) {
+    const slots = raw.days[day];
+    if (!Array.isArray(slots)) return null;
+    for (const sl of slots) {
+      if (!isObj(sl) || !ROLES.includes(sl.role as string) || !Array.isArray(sl.options) || !sl.options.length) return null;
+      for (const o of sl.options)
+        if (!isObj(o) || !known.has(o.exerciseId as string) || !isNum(o.sets) || !isNum(o.repMin) || !isNum(o.repMax)) return null;
+    }
+  }
+  return raw as unknown as Program;
+}
+
+/** The saved program, or the default full body A/B/C for the old Push/Pull/Legs (or anything broken). */
+export function normalizeProgram(raw: unknown, exercises: Exercise[]): Program {
+  return validProgram(raw, new Set(exercises.map((e) => e.id))) ?? defaultProgram();
 }

@@ -180,11 +180,18 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .set-row.done .idx { color: var(--accent); }
 .note { margin-top: 10px; font-size: 16px; }
 
-.card-foot { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 8px; border-top: 1px solid var(--line); padding-top: 4px; }
+.card-foot { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 8px; border-top: 1px solid var(--line); padding-top: 4px; }
 .foot-btn { min-height: 44px; padding: 0 4px; gap: 6px; background: transparent; color: var(--text-2); font-size: 14px; font-weight: 600; }
 .foot-btn.on { color: var(--accent); }
 .foot-btn.danger { color: var(--text-3); }
 .foot-btn.danger:active { color: var(--danger); }
+.card-foot:has(> :nth-child(5)) .foot-btn { font-size: 13px; gap: 3px; padding: 0 2px; }
+
+.swap-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.swap-row[hidden] { display: none; }
+.swap-label { font-size: 13px; font-weight: 600; color: var(--text-3); }
+.swap-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 15px; font-weight: 600; border: 1px solid var(--line); }
+.swap-chip:active { background: var(--accent); color: var(--accent-ink); }
 
 .add-ex { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); padding: 16px; border-radius: var(--r-lg); margin: 12px 0; }
 .add-ex .row { justify-content: flex-end; }
@@ -219,6 +226,19 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .slot-name { font-weight: 650; }
 .slot-sub { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .icon { padding: 0; background: transparent; color: var(--text-2); }
+.role { display: inline-block; margin-right: 8px; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; background: var(--surface-3); color: var(--text-2); }
+.role-main { background: var(--accent); color: var(--accent-ink); }
+.role-rotate { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.slot-panel { padding: 0 16px 8px; }
+.role-seg { margin: 0 0 6px; background: var(--surface-3); }
+.opts { list-style: none; margin: 4px 16px 8px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.opts li + li { border-top: 1px solid var(--line); }
+.opt-row { display: grid; justify-content: stretch; justify-items: start; gap: 2px; width: 100%; min-height: 52px; padding: 8px 14px; background: transparent; text-align: left; font-weight: 400; }
+.opt-row.on { background: var(--surface-3); }
+.opt-row:active:not(:disabled) { transform: none; }
+.field-label.pad { padding: 0 16px; }
+.add-opt { padding: 0 16px 16px; }
+.day-sum { margin: -6px 0 12px; }
 .slot-edit { display: grid; gap: 12px; padding: 4px 16px 16px; }
 .slot-edit .row { justify-content: space-between; }
 .slot-edit input.num, .slot-edit select { background: var(--surface-3); }

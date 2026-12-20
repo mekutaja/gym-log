@@ -5,7 +5,7 @@ import { log, session, sets } from './testkit';
 import type { Session } from './types';
 
 const at = (iso: string) => new Date(iso);
-const benchAt = (iso: string, spec: string) => session('push', iso, [log('bench-press', sets(spec))], { finishedAt: 1 });
+const benchAt = (iso: string, spec: string) => session('a', iso, [log('bench-press', sets(spec))], { finishedAt: 1 });
 
 describe('isDeloadWeek', () => {
   it('is true only in weeks marked as deload (Mon–Sun, Tallinn)', () => {
@@ -44,21 +44,21 @@ describe('isStalled', () => {
 });
 
 describe('deloadAdvice', () => {
-  const flat = (id: string, day: 'push' | 'pull' | 'legs', start: number) =>
+  const flat = (id: string, day: 'a' | 'b' | 'c', start: number) =>
     [0, 1, 2, 3].map((i) => session(day, new Date(Date.parse('2026-10-20T17:00Z') + (start + i * 7) * 86_400_000).toISOString(), [log(id, sets('60x10'))], { finishedAt: 1 }));
 
   it('suggests a deload after 6+ weeks when 2+ key lifts stalled', () => {
     const data = defaultData();
-    data.sessions = [...flat('bench-press', 'push', 0), ...flat('squat', 'legs', 2)];
+    data.sessions = [...flat('bench-press', 'a', 0), ...flat('squat', 'c', 2)];
     // first workout 20.10 → week of 19.10; 18.12 is 8 weeks later → due anyway
     expect(deloadAdvice(at('2026-12-01T10:00Z'), data)).toEqual({ reason: 'stalled', weeks: 6, stalled: ['bench-press', 'squat'] });
   });
 
   it('is quiet before 6 weeks, or with fewer than 2 stalled lifts', () => {
     const data = defaultData();
-    data.sessions = [...flat('bench-press', 'push', 0), ...flat('squat', 'legs', 2)];
+    data.sessions = [...flat('bench-press', 'a', 0), ...flat('squat', 'c', 2)];
     expect(deloadAdvice(at('2026-11-24T10:00Z'), data)).toBeNull(); // 5 weeks
-    data.sessions = flat('bench-press', 'push', 0);
+    data.sessions = flat('bench-press', 'a', 0);
     expect(deloadAdvice(at('2026-12-01T10:00Z'), data)).toBeNull();
   });
 

@@ -7,14 +7,14 @@ describe('CSV', () => {
   it('exports one row per logged set, Tallinn date/time, note on the first row', () => {
     const data = defaultData();
     data.sessions = [
-      session('push', '2026-12-08T17:05Z', [
+      session('a', '2026-12-08T17:05Z', [
         { ...log('bench-press', sets('60x10', '62.5x8', '65')), note: 'wrist, "felt" off' },
       ], { id: 'abc' }),
     ];
     const lines = toCsv(data).trim().split('\n');
     expect(lines[0]).toBe(CSV_HEADER.join(','));
-    expect(lines[1]).toBe('abc,2026-12-08,19:05,push,Bench press,1,60,10,80,"wrist, ""felt"" off",');
-    expect(lines[2]).toBe('abc,2026-12-08,19:05,push,Bench press,2,62.5,8,79.2,,');
+    expect(lines[1]).toBe('abc,2026-12-08,19:05,a,Bench press,1,60,10,80,"wrist, ""felt"" off",');
+    expect(lines[2]).toBe('abc,2026-12-08,19:05,a,Bench press,2,62.5,8,79.2,,');
     expect(lines).toHaveLength(3); // unlogged set skipped
   });
 
@@ -28,14 +28,14 @@ describe('CSV', () => {
   it('round-trips sessions and links exercises by name, case-insensitively', () => {
     const data = defaultData();
     data.sessions = [
-      session('legs', '2026-12-10T16:00Z', [{ ...log('squat', sets('100x8', '100x7'), { sets: 3, repMin: 6, repMax: 8 }), note: 'deep' }], { id: 'x1' }),
+      session('b', '2026-12-10T16:00Z', [{ ...log('squat', sets('100x8', '100x7'), { sets: 3, repMin: 6, repMax: 8 }), note: 'deep' }], { id: 'x1' }),
     ];
     const text = toCsv(data).replace('Squat', 'SQUAT');
     const { sessions, newExercises } = fromCsv(text, data);
     expect(newExercises).toEqual([]);
     expect(sessions).toHaveLength(1);
     const s = sessions[0];
-    expect(s).toMatchObject({ id: 'x1', day: 'legs', startedAt: Date.parse('2026-12-10T16:00Z') });
+    expect(s).toMatchObject({ id: 'x1', day: 'b', startedAt: Date.parse('2026-12-10T16:00Z') });
     expect(s.exercises[0]).toMatchObject({ exerciseId: 'squat', note: 'deep', target: { sets: 3, repMin: 6, repMax: 8 } });
     expect(s.exercises[0].sets.map((x) => [x.kg, x.reps, x.done])).toEqual([[100, 8, true], [100, 7, true]]);
   });
@@ -50,7 +50,7 @@ describe('CSV', () => {
 
   it('round-trips reps-left and still imports older files without that column', () => {
     const data = defaultData();
-    const s = session('push', '2026-12-08T17:05Z', [log('bench-press', sets('60x10'))], { id: 'r1' });
+    const s = session('a', '2026-12-08T17:05Z', [log('bench-press', sets('60x10'))], { id: 'r1' });
     s.exercises[0].sets[0].rir = 2;
     data.sessions = [s];
     expect(fromCsv(toCsv(data), data).sessions[0].exercises[0].sets[0].rir).toBe(2);

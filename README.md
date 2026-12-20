@@ -1,6 +1,6 @@
 # gym-log
 
-Personal gym logging PWA: Push / Pull / Legs rotation, per-set kg and reps, rest timer, offline, export.
+Personal gym logging PWA: full body A / B / C rotation (Main / Keep / Rotate exercises), per-set kg and reps, rest timer, offline, export.
 Built for one-handed use on an iPhone 14 Pro between sets.
 
 Live: https://mekutaja.github.io/gym-log/ (Safari → Share → Add to Home Screen)
