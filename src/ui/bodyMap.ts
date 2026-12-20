@@ -1,124 +1,149 @@
 import { muscleLevel, muscleWeek, MUSCLE_LABEL, MUSCLES, type Muscle } from '../domain/muscles';
+import { formatDayMonth, mondayOfKey, weekStartKey } from '../lib/dates';
+import { BACK, FRONT, OUTLINE, type Part } from './anatomy';
 import { h } from './h';
 import type { Ctx } from './today';
 
 const NS = 'http://www.w3.org/2000/svg';
-type Attrs = Record<string, string | number>;
-
-function s(tag: string, attrs: Attrs = {}, ...kids: SVGElement[]): SVGElement {
+function s(tag: string, attrs: Record<string, string | number> = {}, ...kids: (SVGElement | string)[]): SVGElement {
   const el = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
   el.append(...kids);
   return el;
 }
 
-type Shape = [tag: 'ellipse' | 'path' | 'rect' | 'circle', attrs: Attrs];
-const ell = (cx: number, cy: number, rx: number, ry: number, rot = 0): Shape =>
-  ['ellipse', { cx, cy, rx, ry, ...(rot ? { transform: `rotate(${rot} ${cx} ${cy})` } : {}) }];
-const path = (d: string): Shape => ['path', { d }];
-
-/** Body outline, left half (mirrored for the right). Original, simple shapes. */
-const BASE_LEFT: Shape[] = [
-  ell(52, 112, 12, 40, 8), // upper arm
-  ell(44, 182, 10, 36, 8), // forearm
-  ell(38, 228, 7, 10, 8), // hand
-  ell(84, 268, 17, 54), // thigh
-  ell(84, 358, 12, 42), // lower leg
-  ell(84, 403, 10, 5), // foot
+/** Light = little work, deep red = a lot. [centre, edge] of each level's radial fill. */
+const LEVELS: [string, string][] = [
+  ['#47474f', '#2e2e34'],
+  ['#f2c4bc', '#d99a90'],
+  ['#f59a8c', '#dd6556'],
+  ['#e0443b', '#b51d21'],
+  ['#b3121a', '#6e0308'],
 ];
-const BASE_MID: Shape[] = [
-  ['circle', { cx: 100, cy: 32, r: 19 }],
-  ['rect', { x: 91, y: 46, width: 18, height: 18, rx: 4 }],
-  path('M60 66 Q100 58 140 66 Q146 84 142 110 Q134 150 130 198 L70 198 Q66 150 58 110 Q54 84 60 66Z'),
-  path('M70 194 L130 194 Q136 212 134 228 L66 228 Q64 212 70 194Z'),
-];
-
-/** Muscles per view. Mirrored ones are drawn on both sides. */
-const FRONT: [Muscle, Shape, boolean][] = [
-  ['chest', path('M74 78 Q86 72 98 76 L98 108 Q86 116 74 106 Q70 92 74 78Z'), true],
-  ['frontDelt', ell(65, 80, 8, 12, 10), true],
-  ['sideDelt', ell(54, 82, 7, 13, 18), true],
-  ['biceps', ell(51, 120, 8, 22, 8), true],
-  ['forearms', ell(45, 180, 7, 27, 8), true],
-  ['abs', ['rect', { x: 87, y: 116, width: 26, height: 72, rx: 9 }], false],
-  ['quads', ell(84, 262, 13, 42), true],
-];
-const BACK: [Muscle, Shape, boolean][] = [
-  ['rearDelt', ell(61, 80, 10, 12, 10), true],
-  ['lats', path('M71 92 L90 112 L95 168 Q84 176 77 166 Q66 130 71 92Z'), true],
-  ['upperBack', path('M100 58 L124 72 L114 110 L100 122 L86 110 L76 72Z'), false],
-  ['lowerBack', ['rect', { x: 89, y: 140, width: 22, height: 48, rx: 7 }], false],
-  ['triceps', ell(51, 120, 8, 22, 8), true],
-  ['forearms', ell(45, 180, 7, 27, 8), true],
-  ['glutes', ell(86, 214, 15, 16), true],
-  ['hamstrings', ell(84, 270, 12, 40), true],
-  ['calves', ell(84, 350, 10, 27), true],
-];
-
+const SIL = '#141417';
+const SCALE = 0.78;
+const FIG_W = 148 * SCALE; // a figure's drawn width (x 26–174)
+const LABEL_W = 72;
+const VIEW_W = LABEL_W * 2 + FIG_W * 2;
+const VIEW_H = 436 * SCALE + 8;
+const FRONT_X = LABEL_W - 26 * SCALE;
+const BACK_X = LABEL_W + FIG_W - 26 * SCALE;
 const MIRROR = 'translate(200 0) scale(-1 1)';
 
-function figure(x: number, parts: [Muscle, Shape, boolean][], level: (m: Muscle) => number, sets: (m: Muscle) => string): SVGElement {
-  const g = s('g', { transform: `translate(${x} 0)` });
-  const base = s('g', { class: 'body-base' });
-  for (const [tag, a] of BASE_MID) base.append(s(tag, a));
-  for (const [tag, a] of BASE_LEFT) {
-    base.append(s(tag, a));
-    base.append(s('g', { transform: MIRROR }, s(tag, a)));
-  }
-  g.append(base);
-  for (const [m, [tag, a], mirrored] of parts) {
-    const cls = `muscle lv${level(m)}`;
-    const one = (wrap?: string) => {
-      const el = s(tag, { ...a, class: cls, 'data-muscle': m });
-      const t = s('title');
-      t.textContent = `${MUSCLE_LABEL[m]}: ${sets(m)} sets`;
-      el.append(t);
-      return wrap ? s('g', { transform: wrap }, el) : el;
+/** Labelled muscles: where the label sits (body units) and the point it marks (left half). */
+const FRONT_LABELS: [Muscle, number, number, number][] = [
+  ['chest', 92, 82, 100],
+  ['biceps', 148, 52, 135],
+  ['abs', 204, 93, 166],
+  ['quads', 280, 78, 268],
+];
+const BACK_LABELS: [Muscle, number, number, number][] = [
+  ['upperBack', 84, 88, 90],
+  ['triceps', 128, 52, 136],
+  ['lats', 172, 76, 152],
+  ['glutes', 228, 82, 228],
+  ['hamstrings', 290, 78, 290],
+  ['calves', 368, 76, 368],
+];
+
+const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : `${Math.floor(n) || ''}½`);
+
+function figure(x: number, parts: Part[], level: (m: Muscle) => number): SVGElement {
+  const g = s('g', { transform: `translate(${x} ${-8 * SCALE + 4}) scale(${SCALE})` });
+  const fill = OUTLINE.replace(/^M92 56/, 'M100 56 L92 56') + ' Z';
+  g.append(
+    s('ellipse', { cx: 100, cy: 32, rx: 16, ry: 20, fill: SIL, stroke: '#62626b', 'stroke-width': 1.2 }),
+    s('path', { d: fill, fill: SIL }),
+    s('path', { d: fill, fill: SIL, transform: MIRROR }),
+    s('path', { d: OUTLINE, fill: 'none', stroke: '#62626b', 'stroke-width': 1.2 }),
+    s('path', { d: OUTLINE, fill: 'none', stroke: '#62626b', 'stroke-width': 1.2, transform: MIRROR }),
+  );
+  for (const [m, d] of parts) {
+    const l = m ? level(m) : 0;
+    const attrs: Record<string, string | number> = {
+      d,
+      fill: m ? `url(#bm-l${l})` : '#26262b',
+      stroke: SIL,
+      'stroke-width': 1.6,
+      'stroke-linejoin': 'round',
+      ...(l >= 3 ? { filter: 'url(#bm-glow)' } : {}),
+      ...(m ? { 'data-muscle': m } : {}),
     };
-    g.append(one());
-    if (mirrored) g.append(one(MIRROR));
+    g.append(s('path', attrs), s('path', { ...attrs, transform: MIRROR }));
   }
   return g;
 }
 
-const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : `${Math.floor(n) || ''}½`);
+function labels(list: [Muscle, number, number, number][], side: 'left' | 'right', figX: number, sets: Record<Muscle, number>): SVGElement {
+  const g = s('g', { class: 'bm-labels' });
+  const ty = (y: number) => -8 * SCALE + 4 + y * SCALE;
+  for (const [m, labelY, ax, ay] of list) {
+    const pointX = figX + (side === 'left' ? ax : 200 - ax) * SCALE;
+    const y = ty(labelY);
+    const textX = side === 'left' ? 0 : VIEW_W;
+    const anchor = side === 'left' ? 'start' : 'end';
+    const lineFrom = side === 'left' ? LABEL_W - 16 : VIEW_W - LABEL_W + 16;
+    g.append(
+      s('line', { x1: lineFrom, y1: y - 4, x2: pointX, y2: ty(ay), class: 'bm-leader' }),
+      s('circle', { cx: pointX, cy: ty(ay), r: 1.8, class: 'bm-dot' }),
+      s('text', { x: textX, y: y - 8, 'text-anchor': anchor, class: 'bm-name' }, MUSCLE_LABEL[m]),
+      s('text', { x: textX, y: y + 10, 'text-anchor': anchor, class: sets[m] ? 'bm-num' : 'bm-num zero' }, fmtSets(sets[m])),
+    );
+  }
+  return g;
+}
 
 let lastWeek = false;
 
-/** Which muscles got how many sets this week (or last), as a front and back body. */
+/** Front and back body, each muscle coloured by its logged sets this week (or last). */
 export function bodyMap(ctx: Ctx): HTMLElement {
   const now = new Date();
   const when = lastWeek ? new Date(now.getTime() - 7 * 86_400_000) : now;
   const week = muscleWeek(ctx.store.data.sessions, when);
   const level = (m: Muscle) => muscleLevel(week.sets[m]);
-  const setsOf = (m: Muscle) => fmtSets(week.sets[m]);
+  const monday = mondayOfKey(weekStartKey(when));
+  const sunday = new Date(Date.parse(`${monday}T12:00:00Z`) + 6 * 86_400_000);
+  const range = `${formatDayMonth(new Date(`${monday}T12:00:00Z`))} – ${formatDayMonth(sunday)}`;
 
-  const svg = s('svg', { viewBox: '0 0 400 412', class: 'body-svg', role: 'img', 'aria-label': 'Muscles trained, front and back' },
-    figure(0, FRONT, level, setsOf), figure(200, BACK, level, setsOf));
+  const defs = s('defs', {},
+    ...LEVELS.map(([c, e], i) => s('radialGradient', { id: `bm-l${i}`, cx: '50%', cy: '42%', r: '70%' },
+      s('stop', { offset: 0, 'stop-color': c }), s('stop', { offset: 1, 'stop-color': e }))),
+    s('filter', { id: 'bm-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' },
+      s('feGaussianBlur', { stdDeviation: 3.5, result: 'b' }),
+      s('feMerge', {}, s('feMergeNode', { in: 'b' }), s('feMergeNode', { in: 'SourceGraphic' }))));
+
+  const svg = s('svg', { viewBox: `0 0 ${VIEW_W} ${VIEW_H}`, class: 'bm-svg', role: 'img', 'aria-label': 'Muscles trained, front and back' },
+    defs,
+    s('text', { x: FRONT_X + 100 * SCALE, y: 0, 'text-anchor': 'middle', class: 'bm-fig' }, 'FRONT'),
+    s('text', { x: BACK_X + 100 * SCALE, y: 0, 'text-anchor': 'middle', class: 'bm-fig' }, 'BACK'),
+    figure(FRONT_X, FRONT, level),
+    figure(BACK_X, BACK, level),
+    labels(FRONT_LABELS, 'left', FRONT_X, week.sets),
+    labels(BACK_LABELS, 'right', BACK_X, week.sets));
 
   const trained = MUSCLES.filter((m) => week.sets[m] > 0).sort((a, b) => week.sets[b] - week.sets[a]);
-  const untrained = MUSCLES.filter((m) => week.sets[m] === 0);
-  const names = (ids: string[]) => ids.map((id) => ctx.store.exercise(id)?.name ?? id).join(', ');
-
+  const missed = MUSCLES.filter((m) => week.sets[m] === 0);
   const seg = h('div.seg.seg-2', { role: 'tablist' },
-    [['This week', false], ['Last week', true]].map(([label, v]) =>
+    ([['This week', false], ['Last week', true]] as const).map(([label, v]) =>
       h(v === lastWeek ? 'button.seg-btn.on' : 'button.seg-btn', {
         type: 'button', role: 'tab', 'aria-selected': String(v === lastWeek),
-        onclick: () => { lastWeek = v as boolean; ctx.rerender(); },
-      }, label as string)));
+        onclick: () => { lastWeek = v; ctx.rerender(); },
+      }, label)));
+  const stat = (label: string, value: string) => h('div', null, h('span', null, label), h('strong', null, value));
+  const names = (ids: string[]) => ids.map((id) => ctx.store.exercise(id)?.name ?? id).join(', ');
 
-  return h('section.panel.body-card', null,
-    h('div.body-head', null, h('h2', null, 'Muscles'), seg),
-    h('div.body-figs', null, h('span.fig-label', null, 'Front'), h('span.fig-label', null, 'Back')),
+  return h('section.body-card', null,
+    h('div.body-head', null,
+      h('div', null, h('h2', null, 'Muscles'), h('p.body-range', null, range)),
+      seg),
     svg as unknown as HTMLElement,
-    h('div.legend', null,
-      ['0', '1–3', '4–7', '8–11', '12+'].map((t, i) => h('span.legend-item', null, h(`span.swatch.lv${i}`), t)),
-      h('span.legend-unit', null, 'sets')),
+    h('div.bm-scale', null, h('span', null, 'Less'), h('span.bm-bar'), h('span', null, 'More')),
     trained.length
-      ? h('ul.muscle-list', null, trained.map((m) =>
-          h('li', null, h(`span.swatch.lv${level(m)}`), h('span.muscle-name', null, MUSCLE_LABEL[m]), h('span.muscle-sets', null, setsOf(m)))))
+      ? h('div.bm-sum', null,
+          stat('Most', `${MUSCLE_LABEL[trained[0]]} ${fmtSets(week.sets[trained[0]])}`),
+          stat('Least', `${MUSCLE_LABEL[trained.at(-1)!]} ${fmtSets(week.sets[trained.at(-1)!])}`),
+          stat('Missed', missed.length ? missed.map((m) => MUSCLE_LABEL[m]).join(', ') : 'None'))
       : h('p.muted.small', null, lastWeek ? 'Nothing logged last week.' : 'Nothing logged yet this week.'),
-    trained.length && untrained.length ? h('p.muted.small', null, `Not trained: ${untrained.map((m) => MUSCLE_LABEL[m]).join(', ')}.`) : null,
-    h('p.muted.small', null, 'A set counts fully for the main muscle and half for helpers. Growth needs roughly 10+ hard sets per muscle a week.'),
-    week.unmapped.length ? h('p.muted.small', null, `Not counted (no muscles set): ${names(week.unmapped)}.`) : null);
+    h('p.muted.small', null, 'Sets per muscle. Helper muscles count half. Aim for about 10 a week.'),
+    week.unmapped.length ? h('p.muted.small', null, `Not counted: ${names(week.unmapped)}.`) : null);
 }
