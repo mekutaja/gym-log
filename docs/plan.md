@@ -2,6 +2,9 @@
 
 Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 
+## Working agreement
+- Design changes: 2–3 variants as screenshots first; the owner picks or adjusts before anything ships (agreed 20.12.2026).
+
 ## Done
 - Phase 1–3 (MVP): rotation, per-set logging, pre-fill, add-weight hint, notes, rest timer, program editor,
   offline PWA, JSON/CSV export/import, orange dark design, Back / Resume / Discard.
