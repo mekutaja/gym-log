@@ -2,6 +2,7 @@ import { doneSets } from '../domain/metrics';
 import { planDay } from '../domain/program';
 import { nextDay } from '../domain/rotation';
 import { startSession } from '../domain/sessionBuilder';
+import { finishEstimate } from '../domain/eta';
 import { activeSession } from '../domain/today';
 import type { DayType, Session } from '../domain/types';
 import { formatTime } from '../lib/dates';
@@ -145,12 +146,17 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
 function renderSession(ctx: Ctx, session: Session): HTMLElement {
   const { store } = ctx;
   const save = () => store.putSession(session);
+  // Estimated finish time, from this workout's own pace.
+  const eta = h('p.eta', { hidden: true });
   const progressFill = h('div.progress-fill');
   const progressText = h('span.progress-text');
   const updateProgress = () => {
     const total = session.exercises.reduce((n, e) => n + e.sets.length, 0);
     const done = session.exercises.reduce((n, e) => n + doneSets(e).length, 0);
     progressText.textContent = `${done} of ${total} sets`;
+    const est = finishEstimate(session, Date.now());
+    eta.textContent = est ? `~${est.minsLeft} min left · done ≈ ${formatTime(new Date(est.at))}` : '';
+    eta.hidden = !est;
     progressFill.style.width = total ? `${(done / total) * 100}%` : '0';
   };
 
@@ -177,6 +183,8 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
   };
 
   const { cards, add } = workoutCards(ctx, session, { live: true, onChange: updateProgress });
+  // Keep "min left" current between sets; stops once this screen is gone.
+  const tick = window.setInterval(() => (eta.isConnected ? updateProgress() : clearInterval(tick)), 30_000);
 
   return h(
     'main.screen.session',
@@ -188,6 +196,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
         h('h1', null, DAY_LABEL[session.day])),
       h('button.btn-outline', { type: 'button', onclick: finish }, 'Finish')),
     h('div.progress', null, h('div.progress-track', null, progressFill), progressText),
+    eta,
     cards,
     add,
     h('button.primary.wide.finish', { type: 'button', onclick: finish }, 'Finish workout'),
