@@ -10,6 +10,7 @@ import { DAY_LABEL, dateLine } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
+import { bodyMap } from './bodyMap';
 import { todayStats } from './todayStats';
 import { workoutCards } from './workoutCards';
 
@@ -108,6 +109,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
         h('button.list-row', { type: 'button', onclick: () => start(d) },
           h('span.list-main', null, h('span.list-title', null, DAY_LABEL[d]), h('span.list-sub', null, preview(d))),
           icon('chevron', 20)))),
+    bodyMap(ctx),
   );
 }
 

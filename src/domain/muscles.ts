@@ -1,0 +1,98 @@
+import { weekStartKey } from '../lib/dates';
+import { doneSets } from './metrics';
+import type { Session } from './types';
+
+export const MUSCLES = [
+  'chest', 'frontDelt', 'sideDelt', 'rearDelt', 'biceps', 'triceps', 'forearms', 'abs',
+  'lats', 'upperBack', 'lowerBack', 'glutes', 'quads', 'hamstrings', 'calves',
+] as const;
+export type Muscle = (typeof MUSCLES)[number];
+
+export const MUSCLE_LABEL: Record<Muscle, string> = {
+  chest: 'Chest', frontDelt: 'Front delts', sideDelt: 'Side delts', rearDelt: 'Rear delts',
+  biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms', abs: 'Abs',
+  lats: 'Lats', upperBack: 'Upper back', lowerBack: 'Lower back', glutes: 'Glutes',
+  quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves',
+};
+
+/** Muscles worked: a set counts 1 for each primary muscle and ½ for each secondary one. */
+interface Work { primary: Muscle[]; secondary?: Muscle[] }
+
+const ROW: Work = { primary: ['upperBack', 'lats'], secondary: ['biceps', 'rearDelt'] };
+const CURL: Work = { primary: ['biceps'], secondary: ['forearms'] };
+const FLY: Work = { primary: ['chest'], secondary: ['frontDelt'] };
+const SHOULDER_PRESS: Work = { primary: ['frontDelt'], secondary: ['sideDelt', 'triceps'] };
+const SINGLE_LEG: Work = { primary: ['quads', 'glutes'], secondary: ['hamstrings'] };
+
+export const EXERCISE_MUSCLES: Record<string, Work> = {
+  'bench-press': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
+  'incline-db-press': { primary: ['chest', 'frontDelt'], secondary: ['triceps'] },
+  'machine-shoulder-press': SHOULDER_PRESS,
+  'seated-db-shoulder-press': SHOULDER_PRESS,
+  'lateral-raise': { primary: ['sideDelt'] },
+  'cable-fly': FLY,
+  'pec-deck': FLY,
+  'db-fly': FLY,
+  'triceps-pushdown': { primary: ['triceps'] },
+  'overhead-cable-extension': { primary: ['triceps'] },
+  'lat-pulldown': { primary: ['lats'], secondary: ['biceps', 'upperBack'] },
+  'seated-cable-row': ROW,
+  'chest-supported-db-row': ROW,
+  'one-arm-db-row': ROW,
+  't-bar-row': ROW,
+  'face-pull': { primary: ['rearDelt'], secondary: ['upperBack'] },
+  'reverse-pec-deck': { primary: ['rearDelt'], secondary: ['upperBack'] },
+  'biceps-curl': CURL,
+  'incline-db-curl': CURL,
+  'preacher-curl': CURL,
+  'cable-curl': CURL,
+  'hammer-curl': { primary: ['biceps', 'forearms'] },
+  squat: { primary: ['quads', 'glutes'], secondary: ['lowerBack'] },
+  'romanian-deadlift': { primary: ['hamstrings', 'glutes'], secondary: ['lowerBack'] },
+  'leg-press': { primary: ['quads'], secondary: ['glutes'] },
+  'hack-squat': { primary: ['quads'], secondary: ['glutes'] },
+  'leg-extension': { primary: ['quads'] },
+  'walking-lunge': SINGLE_LEG,
+  'split-squat': SINGLE_LEG,
+  'step-up': SINGLE_LEG,
+  'leg-curl': { primary: ['hamstrings'] },
+  'calf-raise': { primary: ['calves'] },
+};
+
+export interface MuscleWeek {
+  sets: Record<Muscle, number>;
+  /** Exercises logged that week with no muscle mapping (custom ones). */
+  unmapped: string[];
+}
+
+/** Logged sets per muscle in the week (Monday–Sunday, Tallinn) of `weekOf`, in-progress workouts included. */
+export function muscleWeek(sessions: Session[], weekOf: Date): MuscleWeek {
+  const key = weekStartKey(weekOf);
+  const sets = Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;
+  const unmapped = new Set<string>();
+  for (const s of sessions) {
+    if (weekStartKey(new Date(s.startedAt)) !== key) continue;
+    for (const e of s.exercises) {
+      const n = doneSets(e).length;
+      if (!n) continue;
+      const w = EXERCISE_MUSCLES[e.exerciseId];
+      if (!w) {
+        unmapped.add(e.exerciseId);
+        continue;
+      }
+      for (const m of w.primary) sets[m] += n;
+      for (const m of w.secondary ?? []) sets[m] += n / 2;
+    }
+  }
+  return { sets, unmapped: [...unmapped] };
+}
+
+/** Colour level 0–4 from weekly sets: 0 · under 4 · 4–7 · 8–11 · 12+. */
+export const LEVEL_FLOORS = [0, 4, 8, 12];
+export function muscleLevel(sets: number): 0 | 1 | 2 | 3 | 4 {
+  if (sets <= 0) return 0;
+  if (sets < 4) return 1;
+  if (sets < 8) return 2;
+  if (sets < 12) return 3;
+  return 4;
+}
