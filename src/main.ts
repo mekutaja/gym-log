@@ -1,6 +1,8 @@
 import './style.css';
 import { setupPwa } from './pwa';
 import { requestPersistentStorage } from './storage';
+import { activeSession } from './domain/today';
+import { ScreenAwake, type WakeLockApi } from './lib/wakeLock';
 import { Store } from './store';
 import { h } from './ui/h';
 import { icon } from './ui/icons';
@@ -53,6 +55,16 @@ async function boot() {
   // iOS allows audio only from a tap: unlock on the first touch anywhere.
   document.addEventListener('pointerdown', () => timer.unlockAudio(), { once: true });
 
+  // Keep the screen on while a workout is in progress, so no unlock between sets.
+  const awake = new ScreenAwake((navigator as Navigator & { wakeLock?: WakeLockApi }).wakeLock, () => document.visibilityState === 'visible');
+  const syncAwake = () => awake.want(activeSession(store.data.sessions, Date.now()) !== null);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      syncAwake();
+      awake.resume();
+    }
+  });
+
   const ctx: Ctx = { store, timer, toast, rerender: () => render() };
   function render() {
     const [r, arg] = route();
@@ -62,6 +74,7 @@ async function boot() {
       : r === 'settings' ? renderSettings(ctx)
       : renderToday(ctx);
     view.replaceChildren(screen);
+    syncAwake();
     for (const t of tabs.querySelectorAll<HTMLElement>('.tab')) {
       t.classList.toggle('on', t.dataset.route === r);
       if (t.dataset.route === r) t.setAttribute('aria-current', 'page');

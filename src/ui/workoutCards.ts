@@ -1,5 +1,6 @@
 import { doneSets } from '../domain/metrics';
 import { overloadSuggestion } from '../domain/overload';
+import { nextUnfinished } from '../domain/today';
 import { addSet, fillForward, formatLastTime, lastLog, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
 import type { ExerciseLog, Region, Session } from '../domain/types';
 import { formatTarget, parseKg, parseReps } from './format';
@@ -127,6 +128,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
           const rest = store.data.settings.restSec;
           if (opts.live) ctx.timer.start(ex?.compound ? rest.compound : rest.isolation);
           update(next, true);
+          if (opts.live) jumpFrom(index);
         },
       }, icon('check', 24));
       const row = h(s.done ? 'div.set-row.done' : 'div.set-row', null, h('span.idx', null, i + 1), kg, reps, check);
@@ -222,6 +224,20 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     return el;
   };
 
+
+  // Last set of an exercise logged: bring the next unfinished one into view.
+  const jumpFrom = (index: number) => {
+    const j = nextUnfinished(session.exercises, index);
+    if (j === null) return;
+    setTimeout(() => {
+      const target = cards.children[j] as HTMLElement | undefined;
+      if (!target) return;
+      const inset = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+      const top = target.getBoundingClientRect().top + window.scrollY - inset - 12;
+      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    }, 350);
+  };
 
   renderCards();
   return { cards, add: addExercise(ctx, session, prior, renderCards) };

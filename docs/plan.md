@@ -66,7 +66,8 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 - Health flags (Progress and Program only): stalled = no e1RM gain over its last 4 sessions;
   skipped = removed or swapped away 2 times in a row.
 
-## 6. Small wins (chosen 20.12.2026, from ideas round 1)
+## 6. Small wins (chosen 20.12.2026, from ideas rounds 1–2)
+- Built 20.12.2026: keep screen awake, jump to next exercise. Keep-awake still to test on the iPhone.
 - Keep screen awake during a workout (Screen Wake Lock, released on Finish / Back / Discard). Logic only.
   Test on the iPhone (Home Screen apps need iOS 18.4+). Owner: "pretty good".
   Owner asked about showing the workout on the lock screen: a web app can't (that needs a Live Activity,

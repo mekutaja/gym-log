@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeSession, staleSessions, weekCount } from './today';
+import { activeSession, nextUnfinished, staleSessions, weekCount } from './today';
 import { log, session, sets } from './testkit';
 
 const H = 3_600_000;
@@ -33,5 +33,23 @@ describe('weekCount', () => {
       session('c', '2026-12-13T21:30Z', done()), // Sun 23:30 Tallinn, previous week
     ];
     expect(weekCount(s, now)).toBe(2);
+  });
+});
+
+describe('nextUnfinished', () => {
+  const done = () => log('d', sets('50x10', '50x10'));
+  const open = () => log('o', sets('50x10', '50'));
+  it('goes to the next exercise with a set still to do', () => {
+    expect(nextUnfinished([done(), done(), open()], 0)).toBe(2);
+  });
+  it('wraps round to an earlier one that was skipped', () => {
+    expect(nextUnfinished([open(), done(), done()], 2)).toBe(0);
+  });
+  it('stays put while the current exercise has sets left, or when all are done', () => {
+    expect(nextUnfinished([open(), open()], 0)).toBeNull();
+    expect(nextUnfinished([done(), done()], 0)).toBeNull();
+  });
+  it('skips exercises with no sets', () => {
+    expect(nextUnfinished([done(), log('e', []), open()], 0)).toBe(2);
   });
 });
