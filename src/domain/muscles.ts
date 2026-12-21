@@ -41,6 +41,10 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'chest-supported-db-row': ROW,
   'one-arm-db-row': ROW,
   't-bar-row': ROW,
+  'seated-row-machine': ROW,
+  'wide-grip-cable-row': { primary: ['upperBack', 'lats'], secondary: ['rearDelt', 'biceps'] },
+  'cable-rear-delt-fly': { primary: ['rearDelt'], secondary: ['upperBack'] },
+  'db-reverse-fly': { primary: ['rearDelt'], secondary: ['upperBack'] },
   'face-pull': { primary: ['rearDelt'], secondary: ['upperBack'] },
   'reverse-pec-deck': { primary: ['rearDelt'], secondary: ['upperBack'] },
   'biceps-curl': CURL,
@@ -50,6 +54,7 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'hammer-curl': { primary: ['biceps', 'forearms'] },
   squat: { primary: ['quads', 'glutes'], secondary: ['lowerBack'] },
   'romanian-deadlift': { primary: ['hamstrings', 'glutes'], secondary: ['lowerBack'] },
+  'db-romanian-deadlift': { primary: ['hamstrings', 'glutes'], secondary: ['lowerBack'] },
   'leg-press': { primary: ['quads'], secondary: ['glutes'] },
   'hack-squat': { primary: ['quads'], secondary: ['glutes'] },
   'leg-extension': { primary: ['quads'] },
@@ -61,6 +66,7 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'cable-crunch': ABS, 'ab-wheel': { primary: ['abs'], secondary: ['lats'] }, 'decline-situp': ABS,
   'pallof-press': ABS, 'cable-woodchop': ABS, 'dead-bug': ABS,
   'hanging-knee-raise': { primary: ['abs'], secondary: ['forearms'] }, 'lying-leg-raise': ABS, 'reverse-crunch': ABS,
+  'russian-twist': ABS, 'side-bend': ABS, 'heel-taps': ABS,
 };
 
 export interface MuscleWeek {

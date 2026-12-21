@@ -50,6 +50,19 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
   C round-timeline bar ("x of n rounds done", time left). Stop / big pause / Skip, beeps. Logs nothing.
   Old fun sessions still show in history. Prototype variants on local branch `prototype/fun-session`.
 
+## 3c. Exercises fitted to the owner's gym (done)
+Decided 21.12.2026 with the owner, exercise by exercise. Program version 3 applies it once to the saved program;
+owner edits elsewhere stay, all history stays.
+- A: Romanian deadlift → DB Romanian deadlift (new exercise; owner does RDLs with dumbbells).
+  Core A → Russian twist (kettlebell) / side bend (plate or DB): owner dislikes cable crunch, ab wheel, decline sit-up
+  and wants obliques.
+- B: Row 2 → seated chest-supported row (machine) / wide-grip cable row. Gym has no T-bar row; owner doesn't want DB rows.
+  Rear delts → one-arm cable rear delt fly / reverse pec deck / bent-over DB reverse fly, 3×12–15. Face pull dropped.
+- C: Chest fly → pec deck / DB fly. Cable fly dropped: it ties up the whole cable machine.
+  Core C adds heel taps (simple oblique option).
+- Unchanged: bench, squat, lat pulldown, quad machines, lateral raise, overhead cable extension, incline DB curl,
+  incline DB press, seated leg curl, calf raise, Core B (owner will try them), single leg, shoulder press, Biceps 2.
+
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultData, defaultProgram, defaultSettings } from './defaults';
 import { normalizeExercises, normalizeProgram, normalizeSettings } from './migrate';
+import type { Program } from './types';
 
 describe('normalizeSettings', () => {
   it('upgrades the old per-day rest and fixed deload cycle', () => {
@@ -75,10 +76,43 @@ describe('normalizeProgram', () => {
     delete p.version;
     p.days.a[1].options[0].sets = 4; // owner edits survive
     const out = normalizeProgram(p, exercises);
-    expect(out.version).toBe(2);
+    expect(out.version).toBe(3);
     expect(out.days.a[1].options[0].sets).toBe(4);
     expect(out.days.c.at(-1)).toEqual(defaultProgram().days.c.at(-1));
     expect(normalizeProgram(out, exercises)).toEqual(out);
+  });
+
+  /** The default program as version 2 shipped it. */
+  function v2Default(): Program {
+    const p = defaultProgram();
+    const r = (ids: string[], s: number, a: number, b: number) => ({ role: 'rotate' as const, options: ids.map((exerciseId) => ({ exerciseId, sets: s, repMin: a, repMax: b })) });
+    p.version = 2;
+    p.days.a[2].options[0].exerciseId = 'romanian-deadlift';
+    p.days.a[7] = r(['cable-crunch', 'ab-wheel', 'decline-situp'], 3, 10, 15);
+    p.days.b[3] = r(['chest-supported-db-row', 'one-arm-db-row', 't-bar-row'], 3, 10, 10);
+    p.days.b[4] = r(['face-pull', 'reverse-pec-deck'], 3, 15, 15);
+    p.days.c[3] = r(['cable-fly', 'pec-deck', 'db-fly'], 3, 12, 12);
+    p.days.c[6] = r(['hanging-knee-raise', 'lying-leg-raise', 'reverse-crunch'], 3, 10, 15);
+    return p;
+  }
+
+  it('turns the version-2 default into the version-3 default, once', () => {
+    const out = normalizeProgram(v2Default(), exercises);
+    expect(out).toEqual(defaultProgram());
+    expect(normalizeProgram(structuredClone(out), exercises)).toEqual(out);
+  });
+
+  it('keeps owner edits and roles in version 3', () => {
+    const p = v2Default();
+    p.days.a[2].options[0].sets = 4; // RDL edited
+    p.days.b[3] = { role: 'keep', options: [{ exerciseId: 't-bar-row', sets: 4, repMin: 8, repMax: 8 }] };
+    p.days.c[3] = { role: 'keep', options: [{ exerciseId: 'cable-fly', sets: 3, repMin: 12, repMax: 12 }] };
+    p.days.c[6].options[0].sets = 2;
+    const out = normalizeProgram(p, exercises);
+    expect(out.days.a[2].options[0]).toEqual({ exerciseId: 'db-romanian-deadlift', sets: 4, repMin: 8, repMax: 10 });
+    expect(out.days.b[3]).toEqual({ role: 'keep', options: [{ exerciseId: 'seated-row-machine', sets: 3, repMin: 10, repMax: 10 }] });
+    expect(out.days.c[3].options.map((o) => o.exerciseId)).toEqual(['pec-deck']);
+    expect(out.days.c[6].options.at(-1)).toEqual({ exerciseId: 'heel-taps', sets: 2, repMin: 10, repMax: 15 });
   });
 
   it('rejects unknown exercises and bad roles', () => {

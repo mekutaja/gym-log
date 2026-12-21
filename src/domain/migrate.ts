@@ -1,5 +1,5 @@
-import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings } from './defaults';
-import { DAY_TYPES, type Exercise, type Program, type Settings } from './types';
+import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings, v3Slots } from './defaults';
+import { DAY_TYPES, type Exercise, type Program, type Settings, type Slot } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -63,12 +63,42 @@ function validProgram(raw: unknown, known: Set<string>): Program | null {
 export function normalizeProgram(raw: unknown, exercises: Exercise[]): Program {
   const p = validProgram(raw, new Set(exercises.map((e) => e.id)));
   if (!p) return defaultProgram();
-  if ((p.version ?? 1) >= PROGRAM_VERSION) return p;
-  // Version 2, once: a rotating core position at the end of each day (unless one is already there).
-  const core = coreSlots();
-  const coreIds = new Set(DAY_TYPES.flatMap((d) => core[d].options.map((o) => o.exerciseId)));
+  const version = p.version ?? 1;
+  if (version >= PROGRAM_VERSION) return p;
   const days = { ...p.days };
-  for (const d of DAY_TYPES)
-    if (!days[d].some((s) => s.options.some((o) => coreIds.has(o.exerciseId)))) days[d] = [...days[d], core[d]];
+  if (version < 2) {
+    // Version 2, once: a rotating core position at the end of each day (unless one is already there).
+    const core = coreSlots();
+    const coreIds = new Set(DAY_TYPES.flatMap((d) => core[d].options.map((o) => o.exerciseId)));
+    for (const d of DAY_TYPES)
+      if (!days[d].some((s) => s.options.some((o) => coreIds.has(o.exerciseId)))) days[d] = [...days[d], core[d]];
+  }
+  for (const d of DAY_TYPES) days[d] = days[d].map(toV3);
   return { ...p, version: PROGRAM_VERSION, days };
+}
+
+const OLD_ROWS = new Set(['t-bar-row', 'chest-supported-db-row', 'one-arm-db-row']);
+const OLD_CORE_A = new Set(['cable-crunch', 'ab-wheel', 'decline-situp']);
+const has = (s: Slot, ids: Set<string>) => s.options.some((o) => ids.has(o.exerciseId));
+
+/** Version 3, once: the owner's gym and taste (21.12.2026). Untouched positions stay as they are. */
+function toV3(slot: Slot): Slot {
+  const v3 = v3Slots();
+  const core = coreSlots();
+  const ids = (sl: Slot) => sl.options.map((o) => o.exerciseId);
+  // Positions to replace whole, keeping the owner's role where it still fits.
+  const replace = (to: Slot): Slot => (slot.role === 'rotate' ? to : { role: slot.role, options: [to.options[0]] });
+  if (has(slot, OLD_ROWS)) return replace(v3.row2);
+  if (has(slot, new Set(['face-pull']))) return replace(v3.rearDelt);
+  if (has(slot, OLD_CORE_A)) return replace(core.a);
+  let options = slot.options.map((o) => (o.exerciseId === 'romanian-deadlift' ? { ...o, exerciseId: 'db-romanian-deadlift' } : o));
+  if (options.some((o) => o.exerciseId === 'cable-fly')) {
+    const rest = options.filter((o) => o.exerciseId !== 'cable-fly');
+    options = rest.length ? rest : options.map((o) => ({ ...o, exerciseId: 'pec-deck' }));
+  }
+  if (slot.role === 'rotate' && ids(slot).includes('hanging-knee-raise') && !ids(slot).includes('heel-taps')) {
+    const t = options[0];
+    options = [...options, { exerciseId: 'heel-taps', sets: t.sets, repMin: t.repMin, repMax: t.repMax }];
+  }
+  return { ...slot, options };
 }

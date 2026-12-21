@@ -27,8 +27,12 @@ const CATALOG: Def[] = [
   ['chest-supported-db-row', 'Chest-supported DB row', 'upper', { ...C, ...DB }],
   ['one-arm-db-row', 'One-arm DB row', 'upper', { ...C, ...DB }],
   ['t-bar-row', 'T-bar row', 'upper', C],
+  ['seated-row-machine', 'Seated chest-supported row', 'upper', C],
+  ['wide-grip-cable-row', 'Wide-grip cable row', 'upper', C],
   ['face-pull', 'Face pulls', 'upper'],
   ['reverse-pec-deck', 'Reverse pec deck', 'upper'],
+  ['cable-rear-delt-fly', 'One-arm cable rear delt fly', 'upper', { perSide: true }],
+  ['db-reverse-fly', 'Bent-over DB reverse fly', 'upper', DB],
   ['biceps-curl', 'Biceps curl', 'upper', DB],
   ['incline-db-curl', 'Incline DB curl', 'upper', DB],
   ['preacher-curl', 'Preacher curl', 'upper'],
@@ -36,6 +40,7 @@ const CATALOG: Def[] = [
   ['hammer-curl', 'Hammer curl', 'upper', DB],
   ['squat', 'Squat', 'lower', { ...C, ...BB }],
   ['romanian-deadlift', 'Romanian deadlift', 'lower', { ...C, ...BB }],
+  ['db-romanian-deadlift', 'DB Romanian deadlift', 'lower', { ...C, ...DB }],
   ['leg-press', 'Leg press', 'lower', C],
   ['hack-squat', 'Hack squat', 'lower', C],
   ['leg-extension', 'Leg extension', 'lower', SMALL],
@@ -54,6 +59,9 @@ const CATALOG: Def[] = [
   ['hanging-knee-raise', 'Hanging knee raise', 'upper', BW],
   ['lying-leg-raise', 'Lying leg raise', 'upper', BW],
   ['reverse-crunch', 'Reverse crunch', 'upper', BW],
+  ['russian-twist', 'Russian twist', 'upper', { perSide: true }],
+  ['side-bend', 'Side bend', 'upper', { perSide: true }],
+  ['heel-taps', 'Heel taps', 'upper', { ...BW, perSide: true }],
 ];
 
 /** Multi-joint lifts get the longer rest. */
@@ -86,18 +94,25 @@ const main = (id: string, s: number, a: number, b: number) => slot('main', [id],
 const keep = (id: string, s: number, a: number, b: number) => slot('keep', [id], s, a, b);
 const rotate = (ids: string[], s: number, a: number, b: number) => slot('rotate', ids, s, a, b);
 
-export const PROGRAM_VERSION = 2;
+export const PROGRAM_VERSION = 3;
 
-/** One rotating core position per day: flexion (A), anti-rotation (B), hanging/leg raises (C). */
+/** One rotating core position per day: obliques (A), anti-rotation (B), lower abs + heel taps (C). */
 export const coreSlots = () => ({
-  a: rotate(['cable-crunch', 'ab-wheel', 'decline-situp'], 3, 10, 15),
+  a: rotate(['russian-twist', 'side-bend'], 3, 10, 15),
   b: rotate(['pallof-press', 'cable-woodchop', 'dead-bug'], 3, 10, 12),
-  c: rotate(['hanging-knee-raise', 'lying-leg-raise', 'reverse-crunch'], 3, 10, 15),
+  c: rotate(['hanging-knee-raise', 'lying-leg-raise', 'reverse-crunch', 'heel-taps'], 3, 10, 15),
+});
+
+/** Version 3 positions (owner's gym, 21.12.2026): no T-bar or DB rows, no face pulls, no cable fly. */
+export const v3Slots = () => ({
+  row2: rotate(['seated-row-machine', 'wide-grip-cable-row'], 3, 10, 10),
+  rearDelt: rotate(['cable-rear-delt-fly', 'reverse-pec-deck', 'db-reverse-fly'], 3, 12, 15),
 });
 
 /** Full body A/B/C: every big muscle about twice a week at three workouts a week. */
 export function defaultProgram(): Program {
   const CORE = coreSlots();
+  const V3 = v3Slots();
   return {
     version: PROGRAM_VERSION,
     order: ['a', 'b', 'c'],
@@ -105,7 +120,7 @@ export function defaultProgram(): Program {
       a: [
         main('bench-press', 3, 6, 10),
         keep('seated-cable-row', 3, 10, 12),
-        keep('romanian-deadlift', 3, 8, 10),
+        keep('db-romanian-deadlift', 3, 8, 10),
         rotate(['leg-press', 'hack-squat', 'leg-extension'], 3, 10, 12),
         keep('lateral-raise', 3, 12, 15),
         keep('overhead-cable-extension', 3, 10, 12),
@@ -116,8 +131,8 @@ export function defaultProgram(): Program {
         main('squat', 3, 6, 8),
         keep('incline-db-press', 3, 8, 10),
         keep('leg-curl', 3, 10, 12),
-        rotate(['chest-supported-db-row', 'one-arm-db-row', 't-bar-row'], 3, 10, 10),
-        rotate(['face-pull', 'reverse-pec-deck'], 3, 15, 15),
+        V3.row2,
+        V3.rearDelt,
         keep('lateral-raise', 3, 12, 15),
         keep('calf-raise', 3, 10, 15),
         CORE.b,
@@ -126,7 +141,7 @@ export function defaultProgram(): Program {
         main('lat-pulldown', 3, 8, 12),
         rotate(['split-squat', 'walking-lunge', 'step-up'], 3, 10, 10),
         rotate(['machine-shoulder-press', 'seated-db-shoulder-press'], 3, 10, 10),
-        rotate(['cable-fly', 'pec-deck', 'db-fly'], 3, 12, 12),
+        rotate(['pec-deck', 'db-fly'], 3, 12, 12),
         rotate(['preacher-curl', 'cable-curl', 'hammer-curl'], 3, 12, 12),
         keep('calf-raise', 3, 10, 15),
         CORE.c,
