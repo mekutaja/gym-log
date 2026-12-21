@@ -50,7 +50,7 @@ export interface Slot {
 }
 
 export interface Program {
-  /** 2: core positions added. 3: exercises changed for the owner's gym. Missing means 1. */
+  /** 2: core positions added. 3: exercises changed for the owner's gym. 4: core A/B trimmed. Missing means 1. */
   version?: number;
   /** Rotation order. */
   order: DayType[];

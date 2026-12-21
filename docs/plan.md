@@ -65,6 +65,12 @@ owner edits elsewhere stay, all history stays.
 - Per-side label: "/ leg" for leg exercises, "/ side" for the rest (was "/ leg" everywhere). Owner picked
   variant B of three (A "/ side" everywhere, C "each side") on 21.12.2026: most exact, still short.
 
+## 3d. Core trimmed by evidence (done)
+Decided 21.12.2026 from `docs/research/core.md` (owner agreed to my suggestion). Program version 4, applied once.
+- Core A: side bend only (Russian twist dropped: no study found, hard to load).
+- Core B: cable woodchop only (Pallof press and dead bug dropped: too easy to build muscle).
+- Core C unchanged, heel taps kept (owner's choice).
+
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

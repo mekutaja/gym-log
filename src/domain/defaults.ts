@@ -94,12 +94,15 @@ const main = (id: string, s: number, a: number, b: number) => slot('main', [id],
 const keep = (id: string, s: number, a: number, b: number) => slot('keep', [id], s, a, b);
 const rotate = (ids: string[], s: number, a: number, b: number) => slot('rotate', ids, s, a, b);
 
-export const PROGRAM_VERSION = 3;
+export const PROGRAM_VERSION = 4;
 
-/** One rotating core position per day: obliques (A), anti-rotation (B), lower abs + heel taps (C). */
+/**
+ * One core position per day: side bend (A), woodchop (B), lower abs + heel taps (C).
+ * A and B are the loadable choices from docs/research/core.md (version 4).
+ */
 export const coreSlots = () => ({
-  a: rotate(['russian-twist', 'side-bend'], 3, 10, 15),
-  b: rotate(['pallof-press', 'cable-woodchop', 'dead-bug'], 3, 10, 12),
+  a: keep('side-bend', 3, 10, 15),
+  b: keep('cable-woodchop', 3, 10, 12),
   c: rotate(['hanging-knee-raise', 'lying-leg-raise', 'reverse-crunch', 'heel-taps'], 3, 10, 15),
 });
 

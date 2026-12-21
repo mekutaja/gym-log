@@ -76,7 +76,7 @@ describe('normalizeProgram', () => {
     delete p.version;
     p.days.a[1].options[0].sets = 4; // owner edits survive
     const out = normalizeProgram(p, exercises);
-    expect(out.version).toBe(3);
+    expect(out.version).toBe(4);
     expect(out.days.a[1].options[0].sets).toBe(4);
     expect(out.days.c.at(-1)).toEqual(defaultProgram().days.c.at(-1));
     expect(normalizeProgram(out, exercises)).toEqual(out);
@@ -96,7 +96,7 @@ describe('normalizeProgram', () => {
     return p;
   }
 
-  it('turns the version-2 default into the version-3 default, once', () => {
+  it('turns the version-2 default into the current default, once', () => {
     const out = normalizeProgram(v2Default(), exercises);
     expect(out).toEqual(defaultProgram());
     expect(normalizeProgram(structuredClone(out), exercises)).toEqual(out);
@@ -113,6 +113,20 @@ describe('normalizeProgram', () => {
     expect(out.days.b[3]).toEqual({ role: 'keep', options: [{ exerciseId: 'seated-row-machine', sets: 3, repMin: 10, repMax: 10 }] });
     expect(out.days.c[3].options.map((o) => o.exerciseId)).toEqual(['pec-deck']);
     expect(out.days.c[6].options.at(-1)).toEqual({ exerciseId: 'heel-taps', sets: 2, repMin: 10, repMax: 15 });
+  });
+
+  it('version 4 trims core A and B, keeping owner targets', () => {
+    const p = defaultProgram();
+    const r = (ids: string[], s: number) => ({ role: 'rotate' as const, options: ids.map((exerciseId) => ({ exerciseId, sets: s, repMin: 10, repMax: 15 })) });
+    p.version = 3;
+    p.days.a[7] = r(['russian-twist', 'side-bend'], 4);
+    p.days.b[7] = r(['pallof-press', 'cable-woodchop', 'dead-bug'], 2);
+    p.days.c[2] = { role: 'keep', options: [{ exerciseId: 'dead-bug', sets: 3, repMin: 8, repMax: 8 }] };
+    const out = normalizeProgram(p, exercises);
+    expect(out.days.a[7]).toEqual({ role: 'keep', options: [{ exerciseId: 'side-bend', sets: 4, repMin: 10, repMax: 15 }] });
+    expect(out.days.b[7]).toEqual({ role: 'keep', options: [{ exerciseId: 'cable-woodchop', sets: 2, repMin: 10, repMax: 15 }] });
+    expect(out.days.c[2].options[0]).toEqual({ exerciseId: 'cable-woodchop', sets: 3, repMin: 8, repMax: 8 });
+    expect(out.days.c.at(-1)?.options.map((o) => o.exerciseId)).toContain('heel-taps');
   });
 
   it('rejects unknown exercises and bad roles', () => {

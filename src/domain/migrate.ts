@@ -73,7 +73,8 @@ export function normalizeProgram(raw: unknown, exercises: Exercise[]): Program {
     for (const d of DAY_TYPES)
       if (!days[d].some((s) => s.options.some((o) => coreIds.has(o.exerciseId)))) days[d] = [...days[d], core[d]];
   }
-  for (const d of DAY_TYPES) days[d] = days[d].map(toV3);
+  if (version < 3) for (const d of DAY_TYPES) days[d] = days[d].map(toV3);
+  for (const d of DAY_TYPES) days[d] = days[d].map(toV4);
   return { ...p, version: PROGRAM_VERSION, days };
 }
 
@@ -101,4 +102,15 @@ function toV3(slot: Slot): Slot {
     options = [...options, { exerciseId: 'heel-taps', sets: t.sets, repMin: t.repMin, repMax: t.repMax }];
   }
   return { ...slot, options };
+}
+
+/** Dropped in version 4 (docs/research/core.md), with what replaces each if nothing else is left. */
+const V4_DROPPED: Record<string, string> = { 'russian-twist': 'side-bend', 'pallof-press': 'cable-woodchop', 'dead-bug': 'cable-woodchop' };
+
+/** Version 4, once: core A is side bend, core B is woodchop. A position left with one exercise stops rotating. */
+function toV4(slot: Slot): Slot {
+  if (!slot.options.some((o) => o.exerciseId in V4_DROPPED)) return slot;
+  const rest = slot.options.filter((o) => !(o.exerciseId in V4_DROPPED));
+  const options = rest.length ? rest : [{ ...slot.options[0], exerciseId: V4_DROPPED[slot.options[0].exerciseId] }];
+  return { role: slot.role === 'rotate' && options.length === 1 ? 'keep' : slot.role, options };
 }
