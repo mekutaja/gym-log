@@ -62,6 +62,8 @@ owner edits elsewhere stay, all history stays.
   Core C adds heel taps (simple oblique option).
 - Unchanged: bench, squat, lat pulldown, quad machines, lateral raise, overhead cable extension, incline DB curl,
   incline DB press, seated leg curl, calf raise, Core B (owner will try them), single leg, shoulder press, Biceps 2.
+- Per-side label: "/ leg" for leg exercises, "/ side" for the rest (was "/ leg" everywhere). Owner picked
+  variant B of three (A "/ side" everywhere, C "each side") on 21.12.2026: most exact, still short.
 
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

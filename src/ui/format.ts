@@ -1,5 +1,5 @@
 import { formatDayMonth, localDate } from '../lib/dates';
-import type { DayType, SessionDay, Target } from '../domain/types';
+import type { DayType, Exercise, SessionDay, Target } from '../domain/types';
 
 export function parseKg(s: string): number | null {
   const t = s.trim().replace(',', '.');
@@ -17,9 +17,11 @@ export const DAY_LABEL: Record<SessionDay, string> = {
 };
 export const DAY_SHORT: Record<DayType, string> = { a: 'A', b: 'B', c: 'C' };
 
-export function formatTarget(t: Target, perSide?: boolean): string {
+/** "3 × 10–12"; per-side exercises add "/ leg" (legs) or "/ side" (everything else). */
+export function formatTarget(t: Target, ex?: Pick<Exercise, 'perSide' | 'region'>): string {
   const reps = t.repMin === t.repMax ? `${t.repMax}` : `${t.repMin}–${t.repMax}`;
-  return `${t.sets} × ${reps}${perSide ? ' / leg' : ''}`;
+  const side = ex?.perSide ? (ex.region === 'lower' ? ' / leg' : ' / side') : '';
+  return `${t.sets} × ${reps}${side}`;
 }
 
 const WEEKDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

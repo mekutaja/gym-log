@@ -181,7 +181,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         'div.card-head',
         null,
         h('h2', null, name),
-        h(log.target ? 'span.pill' : 'span.pill.pill-muted', null, log.target ? formatTarget(log.target, ex?.perSide) : 'Extra'),
+        h(log.target ? 'span.pill' : 'span.pill.pill-muted', null, log.target ? formatTarget(log.target, ex) : 'Extra'),
       ),
       h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
       swapRow,

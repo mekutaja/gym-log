@@ -130,7 +130,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const open = editing?.slot === i;
     const rotating = slot.role === 'rotate' && slot.options.length > 1;
     const title = slot.options.map((o) => exName(o.exerciseId)).join(' / ');
-    const sub = rotating ? `Takes turns · ${slot.options.length} exercises` : formatTarget(slot.options[0], store.exercise(slot.options[0].exerciseId)?.perSide);
+    const sub = rotating ? `Takes turns · ${slot.options.length} exercises` : formatTarget(slot.options[0], store.exercise(slot.options[0].exerciseId));
     const head = h('div.slot-row', null,
       h('button.slot-main', {
         type: 'button',
@@ -166,7 +166,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
               type: 'button',
               'aria-expanded': String(j === opt),
               onclick: () => { editing = { slot: i, opt: j === opt ? -1 : j }; ctx.rerender(); },
-            }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(o, store.exercise(o.exerciseId)?.perSide))),
+            }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(o, store.exercise(o.exerciseId)))),
             j === opt ? optionForm(i, j) : null))),
           h('p.field-label.pad', null, 'Add an exercise to this rotation'),
           addOption(i),
