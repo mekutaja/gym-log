@@ -56,7 +56,8 @@ biceps 6 direct (~10.5) · triceps 3 direct (~7.5). Triceps get the least direct
 ## Owner's likes / dislikes
 Known from earlier: no cable crunch, ab wheel, decline sit-up, DB rows or cable fly. Gym has no T-bar row.
 RDLs with dumbbells.
-- Day A: to discuss
+- Day A: owner wants to try the one-arm cable lateral raise (22.12.2026). Suggested: cable on A, DB stays on B,
+  so the two can be compared. Not in the app yet. No comments yet on the other Day A exercises.
 - Day B: to discuss
 - Day C: to discuss
 
