@@ -18,12 +18,13 @@ const CATALOG: Def[] = [
   ['machine-shoulder-press', 'Machine shoulder press', 'upper', C],
   ['seated-db-shoulder-press', 'Seated DB shoulder press', 'upper', { ...C, ...DB }],
   ['lateral-raise', 'Lateral raises', 'upper', DB],
+  ['leaning-lateral-raise', 'Leaning DB lateral raise', 'upper', { ...DB, perSide: true }],
   ['cable-lateral-raise', 'One-arm cable lateral raise', 'upper', { perSide: true }],
   ['cable-fly', 'Cable fly', 'upper'],
   ['pec-deck', 'Pec deck', 'upper'],
   ['db-fly', 'DB fly', 'upper', DB],
   ['triceps-pushdown', 'Triceps pushdown', 'upper'],
-  ['overhead-cable-extension', 'Overhead cable extension', 'upper'],
+  ['overhead-cable-extension', 'Overhead cable extension (bar)', 'upper'],
   ['lat-pulldown', 'Lat pulldown (neutral grip)', 'upper', C],
   ['seated-cable-row', 'Seated cable row', 'upper', C],
   ['chest-supported-db-row', 'Chest-supported DB row', 'upper', { ...C, ...DB }],
@@ -39,6 +40,7 @@ const CATALOG: Def[] = [
   ['incline-db-curl', 'Incline DB curl', 'upper', DB],
   ['preacher-curl', 'Preacher curl', 'upper'],
   ['cable-curl', 'Cable curl', 'upper'],
+  ['face-away-cable-curl', 'Face-away cable curl', 'upper', { perSide: true }],
   ['hammer-curl', 'Hammer curl', 'upper', DB],
   ['squat', 'Squat', 'lower', { ...C, ...BB }],
   ['romanian-deadlift', 'Romanian deadlift', 'lower', { ...C, ...BB }],
@@ -72,6 +74,7 @@ export const COMPOUND_IDS = new Set(CATALOG.filter(([, , , x]) => x?.compound).m
 /** Names the first version used; renamed for the new program unless the owner changed them. */
 export const OLD_NAMES: Record<string, string> = {
   'cable-fly': 'Cable fly / pec deck',
+  'overhead-cable-extension': 'Overhead cable extension',
   'leg-curl': 'Leg curl',
   'calf-raise': 'Calf raises',
 };
@@ -96,7 +99,7 @@ const main = (id: string, s: number, a: number, b: number) => slot('main', [id],
 const keep = (id: string, s: number, a: number, b: number) => slot('keep', [id], s, a, b);
 const rotate = (ids: string[], s: number, a: number, b: number) => slot('rotate', ids, s, a, b);
 
-export const PROGRAM_VERSION = 5;
+export const PROGRAM_VERSION = 6;
 
 /**
  * One core position per day: side bend (A), woodchop (B), lower abs + heel taps (C).
@@ -108,10 +111,10 @@ export const coreSlots = () => ({
   c: rotate(['hanging-knee-raise', 'lying-leg-raise', 'reverse-crunch', 'heel-taps'], 3, 10, 15),
 });
 
-/** Version 3 positions (owner's gym, 21.12.2026): no T-bar or DB rows, no face pulls, no cable fly. */
+/** Version 3 positions (owner's gym, 21.12.2026): no T-bar or DB rows, no face pulls, no cable fly, no reverse pec deck. */
 export const v3Slots = () => ({
   row2: rotate(['seated-row-machine', 'wide-grip-cable-row'], 3, 10, 10),
-  rearDelt: rotate(['cable-rear-delt-fly', 'reverse-pec-deck', 'db-reverse-fly'], 3, 12, 15),
+  rearDelt: rotate(['cable-rear-delt-fly', 'db-reverse-fly'], 3, 12, 15),
 });
 
 /** Version 5 position (docs/research/nippard-tiers.md): extra triceps work on day C. */
@@ -141,16 +144,16 @@ export function defaultProgram(): Program {
         keep('leg-curl', 3, 10, 12),
         V3.row2,
         V3.rearDelt,
-        keep('lateral-raise', 3, 12, 15),
+        keep('leaning-lateral-raise', 3, 12, 15),
         keep('calf-raise', 3, 10, 15),
         CORE.b,
       ],
       c: [
         main('lat-pulldown', 3, 8, 12),
-        rotate(['split-squat', 'walking-lunge'], 3, 10, 10),
+        keep('walking-lunge', 3, 10, 10),
         rotate(['machine-shoulder-press', 'seated-db-shoulder-press'], 3, 10, 10),
         rotate(['pec-deck', 'db-fly'], 3, 12, 12),
-        rotate(['preacher-curl', 'cable-curl', 'hammer-curl'], 3, 12, 12),
+        rotate(['preacher-curl', 'face-away-cable-curl', 'hammer-curl'], 3, 12, 12),
         v5Triceps(),
         keep('calf-raise', 3, 10, 15),
         CORE.c,

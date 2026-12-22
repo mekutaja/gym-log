@@ -82,9 +82,38 @@ describe('normalizeProgram', () => {
     expect(normalizeProgram(out, exercises)).toEqual(out);
   });
 
+  /** The default program as version 5 shipped it. */
+  function v5Default(): Program {
+    const p = defaultProgram();
+    p.version = 5;
+    p.days.b[4].options.splice(1, 0, { ...p.days.b[4].options[0], exerciseId: 'reverse-pec-deck' });
+    p.days.b[5].options[0].exerciseId = 'lateral-raise';
+    const lunge = p.days.c[1].options[0];
+    p.days.c[1] = { role: 'rotate', options: [{ ...lunge, exerciseId: 'split-squat' }, lunge] };
+    p.days.c[4].options[1].exerciseId = 'cable-curl';
+    return p;
+  }
+
+  it('turns the version-5 default into the current default, once', () => {
+    const out = normalizeProgram(v5Default(), exercises);
+    expect(out).toEqual(defaultProgram());
+    expect(normalizeProgram(structuredClone(out), exercises)).toEqual(out);
+  });
+
+  it('version 6 keeps owner edits and does not repeat version 5', () => {
+    const p = v5Default();
+    p.days.c[4].options[1].sets = 4;
+    p.days.b[4] = { role: 'keep', options: [{ exerciseId: 'reverse-pec-deck', sets: 2, repMin: 15, repMax: 20 }] };
+    p.days.c = p.days.c.filter((s) => s.options[0].exerciseId !== 'triceps-pushdown'); // removed by the owner
+    const out = normalizeProgram(p, exercises);
+    expect(out.days.c[4].options[1]).toMatchObject({ exerciseId: 'face-away-cable-curl', sets: 4 });
+    expect(out.days.b[4]).toEqual({ role: 'keep', options: [{ exerciseId: 'cable-rear-delt-fly', sets: 2, repMin: 15, repMax: 20 }] });
+    expect(out.days.c.some((s) => s.options[0].exerciseId === 'triceps-pushdown')).toBe(false);
+  });
+
   /** The default program as version 4 shipped it. */
   function v4Default(): Program {
-    const p = defaultProgram();
+    const p = v5Default();
     p.version = 4;
     p.days.a[4].options[0].exerciseId = 'lateral-raise';
     p.days.b[1] = { role: 'keep', options: [p.days.b[1].options[0]] };
@@ -110,8 +139,8 @@ describe('normalizeProgram', () => {
     expect(out.days.a[4].options[0]).toMatchObject({ exerciseId: 'cable-lateral-raise', sets: 4 });
     expect(out.days.a[7].options[0].exerciseId).toBe('russian-twist');
     expect(out.days.b[1].options.map((o) => [o.exerciseId, o.repMax])).toEqual([['incline-db-press', 12], ['machine-chest-press', 12]]);
-    expect(out.days.b.some((s) => s.options[0].exerciseId === 'lateral-raise')).toBe(true);
-    expect(out.days.c[1]).toEqual({ role: 'keep', options: [{ exerciseId: 'split-squat', sets: 2, repMin: 8, repMax: 8 }] });
+    expect(out.days.b.some((s) => s.options[0].exerciseId === 'leaning-lateral-raise')).toBe(true);
+    expect(out.days.c[1]).toEqual({ role: 'keep', options: [{ exerciseId: 'walking-lunge', sets: 2, repMin: 8, repMax: 8 }] });
     expect(out.days.c.at(-2)?.options[0].exerciseId).toBe('triceps-pushdown');
   });
 

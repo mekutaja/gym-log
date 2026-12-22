@@ -75,7 +75,8 @@ export function normalizeProgram(raw: unknown, exercises: Exercise[]): Program {
   }
   if (version < 3) for (const d of DAY_TYPES) days[d] = days[d].map(toV3);
   if (version < 4) for (const d of DAY_TYPES) days[d] = days[d].map(toV4);
-  toV5(days);
+  if (version < 5) toV5(days);
+  for (const d of DAY_TYPES) days[d] = days[d].map(toV6);
   return { ...p, version: PROGRAM_VERSION, days };
 }
 
@@ -149,4 +150,18 @@ function toV5(days: Program['days']): void {
     const at = curl >= 0 ? curl + 1 : Math.max(days.c.length - 1, 0);
     days.c = [...days.c.slice(0, at), v5Triceps(), ...days.c.slice(at)];
   }
+}
+
+/** Dropped in version 6, with what replaces each if nothing else is left. */
+const V6_DROPPED: Record<string, string> = { 'reverse-pec-deck': 'cable-rear-delt-fly', 'split-squat': 'walking-lunge' };
+const V6_SWAPPED: Record<string, string> = { 'cable-curl': 'face-away-cable-curl', 'lateral-raise': 'leaning-lateral-raise' };
+
+/** Version 6, once: the owner's answers of 22.12.2026. Targets stay; a position left with one exercise stops rotating. */
+function toV6(slot: Slot): Slot {
+  if (!slot.options.some((o) => o.exerciseId in V6_DROPPED || o.exerciseId in V6_SWAPPED)) return slot;
+  const kept = slot.options.filter((o) => !(o.exerciseId in V6_DROPPED));
+  const options = (kept.length ? kept : [{ ...slot.options[0], exerciseId: V6_DROPPED[slot.options[0].exerciseId] }])
+    .map((o) => ({ ...o, exerciseId: V6_SWAPPED[o.exerciseId] ?? o.exerciseId }))
+    .filter((o, i, all) => all.findIndex((x) => x.exerciseId === o.exerciseId) === i);
+  return { role: slot.role === 'rotate' && options.length === 1 ? 'keep' : slot.role, options };
 }

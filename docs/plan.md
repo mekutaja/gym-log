@@ -77,7 +77,14 @@ Decided 22.12.2026 day by day with the owner, from `docs/research/nippard-tiers.
 - B: machine chest press rotates with incline DB press (3×8–10).
 - C: step-ups dropped (weakest of the three for quads); triceps pushdown (straight bar) 3×10–12 added after the
   curls, because triceps had only 3 direct sets per round.
-- Open: drop bent-over DB reverse fly on B; face-away cable curl instead of cable curl on C.
+- Second round, same day (program version 6, applied once):
+  - B: reverse pec deck dropped (owner doesn't think the gym has one); bent-over DB reverse fly stays.
+  - B: DB lateral raise → leaning, one arm at a time.
+  - C: split squat dropped (owner dislikes it); walking lunge is now every time.
+  - C: cable curl → face-away cable curl.
+  - A: overhead cable extension with a straight bar (renamed, same history).
+  - Owner's leg press is the angled 45° one: stays.
+- Open: core choice, lower back exercise, and any picks from the S tier list in the research file.
 
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

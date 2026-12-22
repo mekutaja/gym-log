@@ -45,7 +45,7 @@ Core: no tier list found; see `core.md`.
 Chest 9 · back 9 · quads 9 · hamstrings 6 · side delts 6 · rear delts 3 + rows · calves 6 ·
 biceps 6 direct (~10.5) · triceps 3 direct (~7.5). Triceps get the least direct arm work.
 
-## Suggested changes (1, 3, 6 chosen; 4 chosen as cable on A, DB on B; 2 and 5 open)
+## Suggested changes (1, 3, 6 chosen; 4 chosen as cable on A, leaning DB on B; 5 chosen; 2 declined)
 1. Drop step-ups from C.
 2. Drop bent-over DB reverse fly from B.
 3. Add machine chest press: rotate with incline DB press on B, or replace a fly on C.
@@ -59,9 +59,24 @@ RDLs with dumbbells.
 - Day A: owner wants to try the one-arm cable lateral raise (22.12.2026). Suggested: cable on A, DB stays on B,
   so the two can be compared. In the app. No comments yet on the other Day A exercises.
 - Day B: owner chose machine chest press, rotating with incline DB press (22.12.2026). In the app.
-  Dropping the bent-over DB reverse fly was suggested; owner has not answered.
+  Reverse pec deck out (owner doesn't think the gym has one), DB reverse fly stays. DB lateral raise: leaning. In the app.
 - Day C: owner chose to drop step-ups and add straight-bar triceps pushdown, 3 sets (22.12.2026). In the app.
-  Face-away cable curl instead of cable curl was suggested; owner has not answered.
+  Face-away cable curl instead of cable curl. Owner dislikes split squats: dropped. In the app.
+- Leg press is the angled 45° one. Overhead extension: straight bar.
+
+## His S tier by muscle (from search summaries; may be incomplete)
+- Chest: machine chest press (S+), seated cable pec fly.
+- Back: pulldown (wide, neutral, one-arm), chest-supported row, cable row (also wide-grip), Meadows row;
+  neutral-grip pull-up (one source).
+- Shoulders, side: cable lateral raise, cable Y-raise, behind-the-back cuffed lateral raise.
+  Rear: reverse cable crossover, reverse pec deck. Front: none; machine shoulder press is A+.
+- Biceps: face-away cable curl (S / S+), 45° preacher curl (DB or machine), preacher hammer curl (fan notes only).
+- Triceps: overhead cable extension with bar (S / S+), barbell skull crusher.
+- Quads: hack squat (S+), back squat, pendulum squat, Smith squat, Bulgarian split squat.
+- Glutes: walking lunge (S+), hip abduction machine, 45° back extension, front-foot-elevated Smith lunge.
+- Hamstrings: no list found; seated leg curl is his pick. RDL is A on the glute list.
+- Lower back: no list found. He uses back extensions for it in his back program; deadlift is C on the back list.
+- Core: no list found.
 
 ## Sources (found through search, not read in full)
 - [Fan notes of all lists](https://hackmd.io/@dastratman/B1w4jGoDJx)
@@ -72,4 +87,5 @@ RDLs with dumbbells.
 - [Glutes](https://barbend.com/news/jeff-nippard-best-glute-exercises/)
 - [Biceps](https://barbend.com/news/jeff-nippard-ranks-best-and-worst-biceps-exercises/)
 - [Triceps](https://barbend.com/news/jeff-nippard-ranks-best-and-worst-triceps-exercises/)
+- [Glutes 2](https://generationiron.com/jeff-nippard-25-glute-exercises-best-worst/)
 - [Leg curl](https://fitnessvolt.com/jeff-nippard-best-exercises-every-muscle-group/)
