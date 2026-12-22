@@ -18,7 +18,7 @@ Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 - "+ Log past workout" with a date picker. Counts in the rotation by its date.
 
 ## 2. Training basics (done)
-- Bodyweight log on Today, weekly rate vs target loss 0.25–0.6 kg/week.
+- Bodyweight log on Today, weekly rate.
 - Rest by exercise type: compound 150 s, isolation 90 s.
 - Optional "reps left" chip per set (off by default, Settings).
 - Deload when 2 key lifts stall, not before 6 weeks; suggested at 8 weeks. Manual toggle in Settings.
@@ -138,7 +138,7 @@ Built together on 22.12.2026; the owner picked each design from pictures.
 
 ## Backlog (after 1–5)
 - Exercise library: suggest new alternatives per movement/muscle (content needs review).
-- Protein check-in (165–180 g/day per review).
+- Protein check-in (g/kg target per review).
 - Habit check-in: sweets kept out of the house today, yes/no.
 - Strava: runs and rides in the weekly view (needs a small server for the Strava login).
 - Native iPhone wrapper (Capacitor) if the missing lock-screen timer alert and vibration become a problem.

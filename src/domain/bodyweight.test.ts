@@ -3,21 +3,21 @@ import { bodyweightTrend, rateVerdict, upsertBodyweight } from './bodyweight';
 
 describe('bodyweight', () => {
   it('keeps one entry per day, sorted by date', () => {
-    let list = upsertBodyweight([], '2026-12-10', 82.4);
-    list = upsertBodyweight(list, '2026-12-03', 82.9);
-    list = upsertBodyweight(list, '2026-12-10', 82.2);
-    expect(list).toEqual([{ date: '2026-12-03', kg: 82.9 }, { date: '2026-12-10', kg: 82.2 }]);
+    let list = upsertBodyweight([], '2026-12-10', 70.4);
+    list = upsertBodyweight(list, '2026-12-03', 70.9);
+    list = upsertBodyweight(list, '2026-12-10', 70.2);
+    expect(list).toEqual([{ date: '2026-12-03', kg: 70.9 }, { date: '2026-12-10', kg: 70.2 }]);
   });
 
   it('rate per week compares the latest entry with the one closest to a week or more before it', () => {
     const list = [
       { date: '2026-11-26', kg: 83.4 },
-      { date: '2026-12-03', kg: 82.9 },
-      { date: '2026-12-08', kg: 82.6 },
-      { date: '2026-12-10', kg: 82.5 },
+      { date: '2026-12-03', kg: 70.9 },
+      { date: '2026-12-08', kg: 70.6 },
+      { date: '2026-12-10', kg: 70.5 },
     ];
     const t = bodyweightTrend(list)!;
-    expect(t.latest).toEqual({ date: '2026-12-10', kg: 82.5 });
+    expect(t.latest).toEqual({ date: '2026-12-10', kg: 70.5 });
     expect(t.ratePerWeek).toBeCloseTo(-0.4, 2); // vs 3.12 (7 days)
   });
 

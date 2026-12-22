@@ -1,6 +1,6 @@
-# Program review: is the current PPL plan good for building muscle while losing fat?
+# Program review: is the current PPL plan good?
 
-Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat and build muscle at the same time. Some cardio alongside.
+Date: 2026-12-19. Scope: intermediate lifter. Some cardio alongside.
 
 **How this was researched.** Web search only. The network blocked full-text fetches (sportrxiv.org and preprints.org would not resolve), so most details come from abstracts and search snippets, not full papers. Where a number comes only from a secondary site, it is marked. The study types are labelled as follows:
 
@@ -20,7 +20,7 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
    - You cannot fit 12–16 good sets into one PPL day. Three full-body sessions (or upper / lower / full) is the vehicle for the extra volume.
    - **Confidence: medium.** The frequency itself is not the cause; it is a way to deliver the volume.
 3. **Keep the calorie deficit small.** Dieting reduces lean-mass gains from lifting. A deficit of about 500 kcal/day erased lean-mass gains in a meta-regression (Murphy & Koehler 2022 MA).
-   - Aim for about 0.5–0.7% of bodyweight lost per week, which is about 0.4–0.6 kg for him. The slow group (0.7%/wk) gained lean mass; the fast group (1.4%/wk) did not (Garthe 2011 RCT). The 0.5–1%/wk guideline comes from Helms 2014 (Rev).
+   - Aim for about 0.5–0.7% of bodyweight lost per week at most. The slow group (0.7%/wk) gained lean mass; the fast group (1.4%/wk) did not (Garthe 2011 RCT). The 0.5–1%/wk guideline comes from Helms 2014 (Rev).
    - **Confidence: medium.**
 4. **Train hard and track it.** Growth improves the closer sets get to failure (Robinson 2024 MA). Stopping at 1–2 reps in reserve (RIR) grew as much as going to failure (Refalo 2024 RCT).
    - Fix: log RIR, with a target of 0–3. **Confidence: medium.** People estimate their own RIR imprecisely.
@@ -29,8 +29,8 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
 6. **Drop the fixed deload every 4th week.** A deload week gave no extra growth and cost some strength (Coleman 2024 RCT). That trial used a full week off, not one set fewer.
    - At his current low volume, a deload every 4 weeks is probably not needed. Coaches typically deload every 4–6 weeks, but that is coach practice, not trial evidence (Bell 2022/2023, PS/Delphi).
    - Fix: deload when performance drops or every 6–8 weeks. **Confidence: low.**
-7. **Protein is adequate but at the low end for a deficit.** 150–160 g is about 1.8–1.95 g/kg. Benefits plateau around 1.6 g/kg, with the upper confidence bound at 2.2 g/kg (Morton 2018 MA). A higher intake is suggested during a deficit (Jäger/ISSN 2017 PS).
-   - Fix: aim for 160–180 g while dieting. **Confidence: medium.**
+7. **Protein: more helps during a deficit.** Benefits plateau around 1.6 g/kg, with the upper confidence bound at 2.2 g/kg (Morton 2018 MA). A higher intake is suggested during a deficit (Jäger/ISSN 2017 PS).
+   - Fix: aim for about 2.0–2.2 g/kg while dieting. **Confidence: medium.**
 8. **No change needed:** the 6–15 rep range, double progression, rotating accessories, and cardio alongside lifting. All are supported or at least not harmful (details in sections 5, 6, 10 and 11).
 
 ---
@@ -151,7 +151,7 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
   - Losing 0.7% of bodyweight per week: +2.1% lean mass. Losing 1.4% per week: no change.
   - Small sample. No group difference at the 12-month follow-up.
 - **Helms, Aragon & Fitschen 2014** (Rev), *JISSN* 11:20, PMC4033492: about 0.5–1% of bodyweight per week to maximize muscle retention.
-- **Conclusion.** For a recomposition, as opposed to a cut, target about 0.25–0.6 kg per week. Keep the deficit at or below about 300–500 kcal/day.
+- **Conclusion.** For a recomposition, as opposed to a cut, target about 0.3–0.7% of bodyweight per week. Keep the deficit at or below about 300–500 kcal/day.
   - The 300 kcal lower figure is **my interpolation, not sourced.**
   - **Medium confidence.**
 
@@ -165,9 +165,8 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
   - 2.3–3.1 g/kg/day "may be needed" to maximize lean-mass retention in trained people during a deficit.
 - **Helms 2014** (Rev): 2.3–3.1 g/kg of *lean* body mass, not total bodyweight.
 - **Roberts et al. 2020** (Rev), physique athletes, PMC7052702: converging range of 1.6–2.7 g/kg.
-- **Conclusion.** At 82 kg, 150–160 g is adequate.
-  - During the deficit, 165–180 g (about 2.0–2.2 g/kg) is the safer target.
-  - Above about 2.2 g/kg of bodyweight, the benefit is unproven for him. **Medium confidence.**
+- **Conclusion.** During a deficit, about 2.0–2.2 g/kg is the safer target.
+  - Above about 2.2 g/kg of bodyweight, the benefit is unproven. **Medium confidence.**
 
 ### Q10. Running and cycling alongside lifting (concurrent training)
 
@@ -216,7 +215,7 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
    - The ramp rate is **unsourced**; it is a conservative choice.
 4. **Effort:** main lifts 1–3 RIR; isolation 0–2 RIR (the last set can go to failure).
 5. **Session length** grows with longer rest. Expect about 60–75 min. If that kills adherence, cut accessory variety before cutting sets.
-6. **Diet:** lose 0.25–0.6 kg per week, protein 165–180 g/day. Track weekly average bodyweight, not daily.
+6. **Diet:** in a deficit, lose about 0.3–0.7% of bodyweight per week, protein about 2.0–2.2 g/kg/day. Track weekly average bodyweight, not daily.
 7. **Cardio:** keep it. Don't run in the hours before a leg-heavy session.
 8. **Bigger lever than any detail:** if a 4th session ever fits, it is the easiest way to add volume. Don't force it. **Opinion, no source.**
 

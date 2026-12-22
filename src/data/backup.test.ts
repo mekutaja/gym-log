@@ -19,7 +19,7 @@ describe('JSON backup', () => {
 
   it('restores bodyweight, and upgrades backups from before it and the new settings existed', () => {
     const data = sample();
-    data.bodyweight = [{ date: '2026-12-10', kg: 82.5 }];
+    data.bodyweight = [{ date: '2026-12-10', kg: 70.5 }];
     expect(parseBackupJson(toBackupJson(data, 0)).bodyweight).toEqual(data.bodyweight);
     const raw = JSON.parse(toBackupJson(sample(), 0));
     delete raw.data.bodyweight;

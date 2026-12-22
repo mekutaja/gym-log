@@ -57,7 +57,7 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
       onsubmit: (e: Event) => {
         e.preventDefault();
         const kg = parseKg(input.value);
-        if (kg === null || kg < 30 || kg > 300) return ctx.toast('Enter your weight in kg, e.g. 82.4');
+        if (kg === null || kg < 30 || kg > 300) return ctx.toast('Enter your weight in kg, e.g. 70.5');
         void store.setBodyweight(upsertBodyweight(data.bodyweight, today, kg));
         weightOpen = false;
         ctx.toast('Weight saved');

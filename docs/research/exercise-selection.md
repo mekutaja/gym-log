@@ -1,6 +1,6 @@
 # Exercise selection for hypertrophy — evidence review (PPL program)
 
-Researched 2026-12-19 for: 31-year-old male, intermediate, fat loss + muscle gain, each PPL day once a week,
+Researched 2026-12-19 for: intermediate lifter, each PPL day once a week,
 3 sets/exercise, mostly 6–15 reps, commercial gym. Fixed main lifts: bench press, squat, lat pulldown.
 
 **How this was researched:** web search only. The network blocked direct fetching of PubMed Central
