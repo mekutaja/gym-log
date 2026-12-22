@@ -11,7 +11,7 @@ describe('bodyweight', () => {
 
   it('rate per week compares the latest entry with the one closest to a week or more before it', () => {
     const list = [
-      { date: '2026-11-26', kg: 83.4 },
+      { date: '2026-11-26', kg: 71.4 },
       { date: '2026-12-03', kg: 70.9 },
       { date: '2026-12-08', kg: 70.6 },
       { date: '2026-12-10', kg: 70.5 },
@@ -22,7 +22,7 @@ describe('bodyweight', () => {
   });
 
   it('has no rate until entries span at least 6 days', () => {
-    expect(bodyweightTrend([{ date: '2026-12-08', kg: 82 }, { date: '2026-12-10', kg: 81.8 }])!.ratePerWeek).toBeNull();
+    expect(bodyweightTrend([{ date: '2026-12-08', kg: 70 }, { date: '2026-12-10', kg: 69.8 }])!.ratePerWeek).toBeNull();
     expect(bodyweightTrend([])).toBeNull();
   });
 
