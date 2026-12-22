@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggest, withSuggestion } from './suggest';
+import { firstSetFix, suggest, withSuggestion } from './suggest';
 import { log, session, sets } from './testkit';
 import type { Exercise } from './types';
 
@@ -54,5 +54,32 @@ describe('suggest', () => {
   it('handles bodyweight exercises', () => {
     expect(run(ex('x', { bodyweight: true }), [at(1, 'x', '0x12', '0x12', '0x12')])).toEqual(['up', 0]);
     expect(run(ex('x', { bodyweight: true }), [at(1, 'x', '0x12', '0x9', '0x8')])).toEqual(['same', 0]);
+  });
+});
+
+describe('firstSetFix', () => {
+  const t10 = { sets: 3, repMin: 6, repMax: 10 };
+  const fix = (e: Exercise, ...s: string[]) => firstSetFix(log(e.id, sets(...s), t10), e);
+  const db = ex('d', { equipment: 'dumbbell' });
+
+  it('offers more after a set far over the range', () => {
+    expect(fix(ex('x'), '55x13', '55', '55')).toEqual({ kg: 57.5, light: true });
+    expect(fix(ex('x'), '40x22', '40', '40')).toEqual({ kg: 47.5, light: true }); // more than one step, max 20%
+    expect(fix(db, '8x12', '8', '8')).toEqual({ kg: 9, light: true });
+  });
+
+  it('offers less after a set far under the range', () => {
+    expect(fix(ex('x'), '60x4', '60', '60')).toEqual({ kg: 52.5, light: false });
+    expect(fix(db, '14x4', '14', '14')).toEqual({ kg: 12, light: false });
+    expect(fix(ex('x'), '2.5x2', '2.5', '2.5')).toBeNull(); // nothing lighter
+  });
+
+  it('stays quiet in or near the range, later on, for bodyweight, and once the weight was changed', () => {
+    expect(fix(ex('x'), '55x11', '55', '55')).toBeNull();
+    expect(fix(ex('x'), '55x5', '55', '55')).toBeNull();
+    expect(fix(ex('x'), '55x13', '55x13', '55')).toBeNull();
+    expect(fix(ex('x'), '0x20', '0', '0')).toBeNull();
+    expect(fix(ex('x'), '55x13', '60', '60')).toBeNull();
+    expect(fix(ex('x'), '55x13')).toBeNull();
   });
 });

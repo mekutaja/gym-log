@@ -22,6 +22,22 @@ export function weekCount(sessions: Session[], now: Date): number {
   return sessions.filter((s) => s.day !== 'fun' && isLogged(s) && weekStartKey(new Date(s.startedAt)) === wk).length;
 }
 
+/** Every set logged (and there is at least one). */
+export const isFinished = (e: ExerciseLog) => e.sets.length > 0 && e.sets.every((s) => s.done);
+
+/** What comes after the set logged last: the same exercise's next open set, else the next unfinished exercise. */
+export function upNext(exercises: ExerciseLog[]): { exercise: number; set: number } | null {
+  let from = 0;
+  let at = -1;
+  exercises.forEach((e, i) => e.sets.forEach((s) => {
+    if (s.done && (s.doneAt ?? 0) > at) [from, at] = [i, s.doneAt ?? 0];
+  }));
+  const openSet = (i: number) => exercises[i]?.sets.findIndex((s) => !s.done) ?? -1;
+  if (openSet(from) >= 0) return { exercise: from, set: openSet(from) };
+  const j = nextUnfinished(exercises, from);
+  return j === null ? null : { exercise: j, set: openSet(j) };
+}
+
 /**
  * Index of the exercise to go to after `from` is finished: the next one with a set
  * still to do, wrapping round to earlier ones. Null when `from` still has sets to do

@@ -87,6 +87,19 @@ Decided 22.12.2026 day by day with the owner, from `docs/research/nippard-tiers.
 - Third round (program version 7): A: 45° back extension takes turns with side bend, 3×10–15. Nothing trained the
   lower back directly. Owner skipped the other S tier exercises. Pec deck on C stays: the gym has one.
 
+## 3f. Suggested weights and bigger workout screens (done)
+Built together on 22.12.2026; the owner picked each design from pictures.
+- "Last time | Today" box on every exercise (variant C of three, plus date and "3 days ago", owner's idea). Weights are
+  filled in. Rules in `src/domain/suggest.ts`: up one step when every set hit the top · one weight for all sets when
+  only one was heavier · same otherwise · about 5% down after two misses in a row · a careful guess from a similar
+  exercise the first time (own rough ratios, not measured) · no number if nothing similar is logged. None in deload weeks.
+- Tap an exercise: it opens on the whole screen, one set at a time (variant B). The next exercise opens by itself.
+- Tap the rest bar: whole-screen timer that drains (variant B). Closes when rest ends.
+- First set 2+ reps outside the range: offer a better weight for the rest (variant A, under the set). Rule of thumb.
+- Finished exercises go into one list at the top (variant B); tap one to open it there.
+- With "Track reps left" on, the last set waits for that tap before moving on.
+- Not chosen: progress bar in pieces, finish screen with muscles, muscle picture on the start card.
+
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
@@ -97,9 +110,7 @@ Decided 22.12.2026 day by day with the owner, from `docs/research/nippard-tiers.
 - No streaks, no guilt.
 
 ## 5. Suggestions
-- Weights: Add (all target sets at top of range) · Hold (in range) · Repeat (missed bottom once) ·
-  Drop ≈5% to plate step (missed bottom twice in a row at the same weight). None in deload weeks.
-- A Rotate exercise coming back: pre-fill from its last time, "Last · 3 wk ago".
+- Weights and first-time guesses: done, see 3f.
 - Health flags (Progress and Program only): stalled = no e1RM gain over its last 4 sessions;
   skipped = removed or swapped away 2 times in a row.
 

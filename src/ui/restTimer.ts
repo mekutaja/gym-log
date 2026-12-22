@@ -20,6 +20,11 @@ export class RestTimerBar {
   private beeps: OscillatorNode[] = [];
   private cues: OscillatorNode[] = [];
   private hideAt = 0;
+  /** Full-screen version, opened by tapping the bar: two equal layers, the orange one drains. */
+  private big: HTMLElement;
+  private bigLayers: { root: HTMLElement; time: HTMLElement; title: HTMLElement; value: HTMLElement }[] = [];
+  /** What the big timer shows as next. Set by the workout screen. */
+  nextInfo: (() => { title: string; value: string } | null) | null = null;
 
   constructor() {
     this.label = h('span.timer-time');
@@ -29,12 +34,15 @@ export class RestTimerBar {
       { hidden: true, role: 'timer', 'aria-live': 'off' },
       h('div.timer-track', null, this.fill),
       h('div.timer-row', null,
-        h('span.timer-label', null, icon('timer', 18), 'Rest'),
-        this.label,
+        h('button.timer-open', { type: 'button', onclick: () => this.setBig(true), 'aria-label': 'Open the big timer' },
+          h('span.timer-label', null, icon('timer', 18), 'Rest'),
+          this.label),
         h('button.timer-btn', { type: 'button', onclick: () => this.adjust(-15), 'aria-label': 'Minus 15 seconds' }, '−15'),
         h('button.timer-btn', { type: 'button', onclick: () => this.adjust(15), 'aria-label': 'Plus 15 seconds' }, '+15'),
         h('button.timer-btn.timer-x', { type: 'button', onclick: () => this.stop(), 'aria-label': 'Stop timer' }, icon('x', 18))),
     );
+    this.big = h('div.bigt', { hidden: true, role: 'dialog', 'aria-label': 'Rest timer' }, this.bigLayer(false), this.bigLayer(true));
+    document.body.append(this.big);
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as RestTimer | null;
       if (saved && saved.endsAt > Date.now() - 10_000) {
@@ -45,6 +53,35 @@ export class RestTimerBar {
     setInterval(() => this.tick(), 250);
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.tick());
     this.tick();
+  }
+
+  /** The top (orange) layer is only a picture; taps go to the one below. */
+  private bigLayer(top: boolean): HTMLElement {
+    const time = h('div.bigt-time');
+    const title = h('p.bigt-next');
+    const value = h('p.bigt-value');
+    const btn = (label: string, text: string, cls: string, fn: () => void) =>
+      h(`button.bigt-btn${cls}`, { type: 'button', 'aria-label': label, tabIndex: top ? -1 : 0, onclick: fn }, text);
+    const root = h(top ? 'div.bigt-layer.top' : 'div.bigt-layer', { 'aria-hidden': top ? 'true' : undefined },
+      h('button.round', { type: 'button', 'aria-label': 'Make the timer small', tabIndex: top ? -1 : 0, onclick: () => this.setBig(false) }, icon('down', 22)),
+      h('div.bigt-mid', null, h('p.bigt-rest', null, 'Rest'), time, title, value),
+      h('div.bigt-ctl', null,
+        btn('Minus 15 seconds', '−15', '', () => this.adjust(-15)),
+        btn('Skip the rest', 'Skip', '.skip', () => this.stop()),
+        btn('Plus 15 seconds', '+15', '', () => this.adjust(15))));
+    this.bigLayers.push({ root, time, title, value });
+    return root;
+  }
+
+  private setBig(open: boolean): void {
+    if (open && (!this.timer || remainingSec(this.timer, Date.now()) === 0)) return;
+    const next = open ? this.nextInfo?.() : null;
+    for (const l of this.bigLayers) {
+      l.title.textContent = next?.title ?? '';
+      l.value.textContent = next?.value ?? '';
+    }
+    this.big.hidden = !open;
+    if (open) this.tick();
   }
 
   /** Must run inside a tap: iOS only allows audio that a user gesture started. */
@@ -138,6 +175,7 @@ export class RestTimerBar {
     const t = this.timer;
     if (!t) {
       this.el.hidden = true;
+      this.setBig(false);
       return;
     }
     const now = Date.now();
@@ -146,11 +184,17 @@ export class RestTimerBar {
     if (left > 0) {
       this.label.textContent = formatClock(left);
       this.fill.style.width = `${Math.min(1, left / t.durationSec) * 100}%`;
+      if (!this.big.hidden) {
+        for (const l of this.bigLayers) l.time.textContent = formatClock(left);
+        const gone = 1 - Math.min(1, (t.endsAt - now) / 1000 / t.durationSec);
+        this.bigLayers[1].root.style.clipPath = `inset(${gone * 100}% 0 0 0)`;
+      }
       return;
     }
     this.fill.style.width = '0';
     if (!this.alerted) {
       this.alerted = true;
+      this.setBig(false);
       this.hideAt = now + 15_000;
       this.el.classList.add('done');
       this.label.textContent = 'Go';

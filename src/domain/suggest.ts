@@ -1,5 +1,5 @@
 import { doneSets, e1rm, bestE1rm } from './metrics';
-import { nextWeight } from './overload';
+import { nextWeight, prevWeight } from './overload';
 import { lastEntry, lastLog } from './sessionBuilder';
 import type { Exercise, ExerciseLog, Session, Target } from './types';
 
@@ -106,4 +106,29 @@ export function withSuggestion(log: ExerciseLog, ex: Exercise | undefined, sessi
   if (!ex || !log.target) return log;
   const { kg } = suggest(ex, log.target, sessions);
   return kg === null ? log : { ...log, sets: log.sets.map((s) => ({ ...s, kg })) };
+}
+
+/** Reps outside the target range before a first set counts as clearly too light or too heavy. A rule of thumb. */
+const FAR_REPS = 2;
+
+/**
+ * After only the first set: a better weight for the rest if it was far too light or too heavy, else null.
+ * At least one step, at most about 20% away. Quiet once the next set's weight was changed.
+ */
+export function firstSetFix(log: ExerciseLog, ex: Exercise): { kg: number; light: boolean } | null {
+  const [first, ...rest] = log.sets;
+  if (!log.target || !first?.done || first.reps === null || !first.kg || !rest.length) return null;
+  if (rest.some((s) => s.done) || rest[0].kg !== first.kg) return null;
+  const { repMin, repMax } = log.target;
+  const max = e1rm(first.kg, first.reps);
+  if (first.reps >= repMax + FAR_REPS) {
+    const fit = roundDown(Math.min(forReps(max, repMax), first.kg * 1.2), ex);
+    return { kg: Math.max(nextWeight(first.kg, ex), fit), light: true };
+  }
+  if (first.reps <= repMin - FAR_REPS) {
+    const fit = roundDown(Math.max(forReps(max, repMin), first.kg * 0.8), ex);
+    const kg = Math.min(prevWeight(first.kg, ex), fit);
+    return kg < first.kg ? { kg, light: false } : null;
+  }
+  return null;
 }

@@ -132,14 +132,14 @@ Status: `NO (owner, 22.12.2026)`
 - **Catch:** The bar sits at the top, so it's off screen once you scroll. Pinning it would make it more useful but takes a strip of screen; show both as variants. With 8–9 exercises the pieces are narrow, so the tap area must be taller than the bar.
 
 ### 2. Big rest view
-Status: `CHOSEN → design (22.12.2026; also: tap an exercise to open it big)`
+Status: `CHOSEN → plan, built (22.12.2026; also: tap an exercise to open it big)`
 - **Idea:** Tap the rest bar to open a full-screen countdown ring with the next set under it: exercise, set 2 of 3, kg × reps. It closes by itself when rest ends, or on a tap.
 - **Why:** You can read it with the phone on the floor or bench. It answers "how long, and what then?" in one look. Matches the interval timer's ring.
 - **Effort:** S–M. Rest timer + one overlay → design variants. The ring style exists; the rest bar must be told what the next set is.
 - **Catch:** Covers the cards, so it only opens on a tap, never by itself. The small bar may already be enough.
 
 ### 3. Fix the weight mid-exercise
-Status: `CHOSEN → design (22.12.2026)`
+Status: `CHOSEN → plan, built (22.12.2026)`
 - **Idea:** If the first set lands at least 2 reps outside the target range, offer one weight step down or up for the sets left: "Next sets: 20 kg?" One tap accepts, ignoring it changes nothing.
 - **Why:** Many weights are still first guesses. This corrects a wrong guess today instead of next week. It shows nothing when the weight was about right.
 - **Effort:** S–M. Logic + one line on the card → design variants. Off in deload weeks.
@@ -153,7 +153,7 @@ Status: `NO for now (owner, 22.12.2026: full-body days would all look alike)`
 - **Catch:** One extra tap at the end of every workout, and the effect may wear off. A full-body day lights up most of the body, so A, B and C will look alike. No comparisons or scores on it.
 
 ### 5. Finished exercises fold up
-Status: `CHOSEN → design (22.12.2026; tapping a folded one opens it again)`
+Status: `CHOSEN → plan, built (22.12.2026; tapping a folded one opens it again)`
 - **Idea:** When every set of an exercise is logged, its card shrinks to one line: "✓ Lateral raise · 3 sets". Tap to open it again.
 - **Why:** The page gets shorter as you go, so what's left stands out.
 - **Effort:** M. Live workout only → design variants.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeSession, nextUnfinished, staleSessions, weekCount } from './today';
+import { activeSession, nextUnfinished, isFinished, upNext, staleSessions, weekCount } from './today';
 import { log, session, sets } from './testkit';
 
 const H = 3_600_000;
@@ -51,5 +51,19 @@ describe('nextUnfinished', () => {
   });
   it('skips exercises with no sets', () => {
     expect(nextUnfinished([done(), log('e', []), open()], 0)).toBe(2);
+  });
+});
+
+describe('upNext', () => {
+  const ex = (...done: (number | null)[]) => ({ exerciseId: 'x', target: null, note: '', sets: done.map((d) => ({ kg: 1, reps: d === null ? null : 5, done: d !== null, ...(d === null ? {} : { doneAt: d }) })) });
+  it('stays on the exercise logged last, then moves to the next unfinished one', () => {
+    expect(upNext([ex(null, null), ex(null)])).toEqual({ exercise: 0, set: 0 });
+    expect(upNext([ex(1, null), ex(2, null), ex(null)])).toEqual({ exercise: 1, set: 1 });
+    expect(upNext([ex(1, null), ex(2, 3), ex(null)])).toEqual({ exercise: 2, set: 0 });
+    expect(upNext([ex(1), ex(2)])).toBeNull();
+    expect(upNext([])).toBeNull();
+  });
+  it('isFinished needs at least one set', () => {
+    expect([isFinished(ex(1, 2)), isFinished(ex(1, null)), isFinished(ex())]).toEqual([true, false, false]);
   });
 });

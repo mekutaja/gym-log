@@ -1,6 +1,6 @@
 import { doneSets } from '../domain/metrics';
-import { suggest, withSuggestion, type Suggestion } from '../domain/suggest';
-import { nextUnfinished } from '../domain/today';
+import { firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
+import { isFinished, nextUnfinished, upNext } from '../domain/today';
 import { addSet, fillForward, formatLastTime, lastEntry, lastLog, lastTimeGroups, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
 import type { ExerciseLog, Region, Session, Target } from '../domain/types';
 import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
@@ -10,9 +10,9 @@ import { spinBox, spinHint } from './spin';
 import type { Ctx } from './today';
 
 /** "Last time | Today" with the reason below. */
-function nextBox(tip: Suggestion, target: Target, last: { at: number; log: ExerciseLog } | null, now: number): HTMLElement {
+function nextBox(tip: Suggestion, target: Target, last: { at: number; log: ExerciseLog } | null, now: number, onTap: () => void): HTMLElement {
   const reps = target.repMin === target.repMax ? `${target.repMax}` : `${target.repMin}–${target.repMax}`;
-  return h('div.next', null,
+  return h('div.next', { onclick: onTap },
     h('div.next-cols', null,
       h('div', null,
         h('span.last-label', null, 'Last time'),
@@ -28,19 +28,253 @@ function nextBox(tip: Suggestion, target: Target, last: { at: number; log: Exerc
 
 /**
  * Exercise cards for a workout. live: the workout happening now (rest timer,
- * suggested weight). Not live: editing a past workout. Every change is saved at once.
+ * suggested weight, finished exercises folded at the top, an exercise opened big). Not live: editing a past workout. Every change is saved at once.
  */
 export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; onChange: () => void }) {
   const { store } = ctx;
   const save = () => store.putSession(session);
   const cards = h('div.cards');
+  const focusHost = h('div');
+  /** Card of each exercise still to do, or opened from the finished list. */
+  let cardEls = new Map<number, HTMLElement>();
+  /** Finished exercises opened again from the list, by exercise id. */
+  const opened = new Set<string>();
+  /** Just finished but waiting for its "reps left" tap, so it isn't folded yet. */
+  let held: string | null = null;
+  /** "Keep" was tapped on the weight offer. */
+  const keptWeight = new Set<string>();
+  /** The exercise shown big, and the set picked there (null: the next open one). */
+  let focus: number | null = null;
+  let focusSet: number | null = null;
   const updateProgress = opts.onChange;
   // "Last time" means the last time before this workout.
   const prior = () => store.data.sessions.filter((s) => s.id !== session.id && s.startedAt < session.startedAt);
 
   const renderCards = () => {
-    cards.replaceChildren(...session.exercises.map((_, i) => card(i)));
+    cardEls = new Map();
+    const make = (i: number) => {
+      const el = card(i);
+      cardEls.set(i, el);
+      return el;
+    };
+    const all = session.exercises.map((_, i) => i);
+    const folded = (i: number) => opts.live && isFinished(session.exercises[i]) && session.exercises[i].exerciseId !== held;
+    const done = all.filter(folded);
+    cards.replaceChildren(
+      ...(done.length ? [doneList(done, all.length, make)] : []),
+      ...all.filter((i) => !folded(i)).map(make));
+    focusHost.replaceChildren(...(focus !== null && session.exercises[focus] ? [focusView(focus)] : []));
     updateProgress();
+  };
+
+  /** Finished exercises, one line each. Tap one to open it right there, tap again to close it. */
+  const doneList = (done: number[], total: number, make: (i: number) => HTMLElement) =>
+    h('section.done-list', null,
+      h('p.done-title', null, `${done.length} of ${total} done`),
+      done.map((i) => {
+        const log = session.exercises[i];
+        const isOpen = opened.has(log.exerciseId);
+        return [
+          h('button.done-row', {
+            type: 'button',
+            'aria-expanded': String(isOpen),
+            onclick: () => {
+              if (isOpen) opened.delete(log.exerciseId);
+              else opened.add(log.exerciseId);
+              renderCards();
+            },
+          }, icon('check', 18), h('span.done-name', null, nameOf(log)), h('span.done-sets', null, formatLastTime(log)?.replaceAll(' kg', '') ?? `${log.sets.length} sets`)),
+          isOpen ? make(i) : null,
+        ];
+      }).flat());
+
+  const nameOf = (log: ExerciseLog) => store.exercise(log.exerciseId)?.name ?? log.exerciseId;
+
+  /** Save a change. redraw: rebuild the screen (not while typing). */
+  const change = (index: number, next: ExerciseLog, redraw = false) => {
+    const before = isFinished(session.exercises[index]);
+    session.exercises[index] = next;
+    void save();
+    if (!redraw) return;
+    renderCards();
+    // Not finished any more: it left the list at the top, so follow it.
+    if (opts.live && before && !isFinished(next) && focus === null) scrollToCard(index);
+  };
+
+  /** Reps shown faintly in an empty box, and logged if left empty. */
+  const repsHint = (index: number, i: number): string => {
+    const log = session.exercises[index];
+    const last = lastLog(prior(), log.exerciseId);
+    const lastDone = last ? doneSets(last) : [];
+    return String(lastDone[i]?.reps ?? lastDone.at(-1)?.reps ?? log.target?.repMin ?? '');
+  };
+
+  /** Log one set, or point at the box that is still empty. */
+  const logAt = (index: number, i: number, kg: HTMLInputElement, reps: HTMLInputElement) => {
+    const log = session.exercises[index];
+    const cur = log.sets[i];
+    if (cur.kg === null) {
+      kg.focus();
+      kg.classList.add('shake');
+      setTimeout(() => kg.classList.remove('shake'), 400);
+      return;
+    }
+    const hint = repsHint(index, i);
+    // An empty reps box logs what its placeholder shows.
+    const withReps = cur.reps === null && hint !== ''
+      ? { ...log, sets: log.sets.map((x, j) => (j === i ? { ...x, reps: Number(hint) } : x)) }
+      : log;
+    const next = logSet(withReps, i, opts.live ? Date.now() : session.startedAt);
+    if (!next) {
+      reps.focus();
+      return;
+    }
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (opts.live) {
+      const { restSec: rest, trackRir } = store.data.settings;
+      ctx.timer.start(store.exercise(log.exerciseId)?.compound ? rest.compound : rest.isolation);
+      opened.delete(log.exerciseId);
+      held = trackRir && isFinished(next) ? log.exerciseId : null;
+      focusSet = null;
+      // Shown big: the next exercise opens by itself, unless "reps left" is still to tap.
+      if (focus !== null && isFinished(next) && !held) {
+        session.exercises[index] = next;
+        focus = nextUnfinished(session.exercises, index);
+      }
+    }
+    change(index, next, true);
+    // Keep the weight offer clear of the rest bar.
+    if (focus === null) cardEls.get(index)?.querySelector('.fix')?.scrollIntoView({ block: 'center' });
+    if (opts.live) jumpFrom(index);
+  };
+
+  const undoAt = (index: number, i: number) => {
+    const log = session.exercises[index];
+    change(index, { ...log, sets: log.sets.map((x, j) => (j === i ? { kg: x.kg, reps: x.reps, done: false } : x)) }, true);
+  };
+
+  /** "Reps left" chips of a logged set. Tap again to clear. */
+  const rirRow = (index: number, i: number, label = 'Reps left') => {
+    const s = session.exercises[index].sets[i];
+    const chips = [0, 1, 2, 3].map((v) =>
+      h(s.rir === v ? 'button.rir-chip.on' : 'button.rir-chip', {
+        type: 'button',
+        'aria-pressed': String(s.rir === v),
+        onclick: () => {
+          const log = session.exercises[index];
+          const sets = log.sets.map((x, j) => {
+            if (j !== i) return x;
+            const { rir: _old, ...rest } = x;
+            return x.rir === v ? rest : { ...rest, rir: v };
+          });
+          const wasHeld = held === log.exerciseId;
+          if (wasHeld) {
+            held = null;
+            if (focus === index) focus = nextUnfinished(session.exercises, index);
+          }
+          change(index, { ...log, sets }, true);
+          if (wasHeld) jumpFrom(index);
+        },
+      }, v === 3 ? '3+' : String(v)));
+    return h('div.rir-row', null, h('span.rir-label', null, label), chips);
+  };
+
+  /** After a first set far outside the range: offer a better weight for the rest. */
+  const fixOffer = (index: number): HTMLElement | null => {
+    const log = session.exercises[index];
+    const ex = store.exercise(log.exerciseId);
+    if (!ex || !opts.live || session.deload || keptWeight.has(log.exerciseId)) return null;
+    const fix = firstSetFix(log, ex);
+    if (!fix) return null;
+    const { kg, reps } = log.sets[0];
+    return h('div.fix', null,
+      h('p', null, h('b', null, `${reps} reps, that was ${fix.light ? 'light' : 'heavy'}.`), ` Go ${fix.light ? 'up' : 'down'} for the next sets?`),
+      h('div', null,
+        h('button.primary', { type: 'button', onclick: () => change(index, { ...log, sets: fillForward(log.sets, 1, fix.kg) }, true) }, `Use ${fix.kg} kg`),
+        h('button', { type: 'button', onclick: () => { keptWeight.add(log.exerciseId); renderCards(); } }, `Keep ${kg}`)));
+  };
+
+  const openFocus = (index: number) => {
+    focus = index;
+    focusSet = null;
+    renderCards();
+  };
+
+  /** One exercise on the whole screen, one set at a time. */
+  const focusView = (index: number): HTMLElement => {
+    const log = session.exercises[index];
+    const ex = store.exercise(log.exerciseId);
+    const last = lastEntry(prior(), log.exerciseId);
+    const tip = ex && log.target && !session.deload ? suggest(ex, log.target, prior()) : null;
+    const openAt = log.sets.findIndex((s) => !s.done);
+    const at = focusSet !== null && log.sets[focusSet] ? focusSet : openAt >= 0 ? openAt : log.sets.length - 1;
+    const s = log.sets[at];
+    const tiles = log.sets.map((x, i) =>
+      h(`button.fx-set${x.done ? '.done' : ''}${i === at ? '.on' : ''}`, {
+        type: 'button',
+        'aria-label': `Set ${i + 1}`,
+        'aria-pressed': String(i === at),
+        onclick: () => { focusSet = i; renderCards(); },
+      }, h('small', null, `Set ${i + 1}`), h('span', null, x.done ? `${x.kg === 0 ? 'BW' : x.kg} × ${x.reps}` : i === openAt ? 'Now' : '–')));
+    const hint = s ? repsHint(index, at) : '';
+    const typed = (next: ExerciseLog) => {
+      change(index, next);
+      const x = next.sets[at];
+      if (x.done) tiles[at].querySelector('span')!.textContent = `${x.kg === 0 ? 'BW' : x.kg ?? '–'} × ${x.reps ?? '–'}`;
+    };
+    const kg = h<HTMLInputElement>('input.num.kg', {
+      type: 'text', inputMode: 'decimal', enterKeyHint: 'next', autocomplete: 'off', value: s?.kg ?? '', placeholder: '–',
+      'aria-label': `Set ${at + 1} kg${ex?.equipment === 'dumbbell' ? ' per dumbbell' : ''}`,
+      oninput: () => {
+        const cur = session.exercises[index];
+        typed({ ...cur, sets: fillForward(cur.sets, at, parseKg(kg.value)) });
+      },
+    });
+    const reps = h<HTMLInputElement>('input.num.reps', {
+      type: 'text', inputMode: 'numeric', pattern: '[0-9]*', enterKeyHint: 'done', autocomplete: 'off', value: s?.reps ?? '', placeholder: hint,
+      'aria-label': `Set ${at + 1} reps`,
+      oninput: () => {
+        const cur = session.exercises[index];
+        typed({ ...cur, sets: cur.sets.map((x, j) => (j === at ? { ...x, reps: parseReps(reps.value) } : x)) });
+      },
+    });
+    const kgFrom = () => log.sets.slice(0, at).findLast((x) => x.kg !== null)?.kg ?? null;
+    const note = h<HTMLTextAreaElement>('textarea.note', {
+      rows: 2, placeholder: 'Note, e.g. wrist felt off', value: log.note, hidden: log.note === '',
+      oninput: () => change(index, { ...session.exercises[index], note: note.value }),
+    });
+    const t = log.target;
+    const lastDoneSet = log.sets.findLastIndex((x) => x.done);
+    const waiting = held === log.exerciseId;
+    const nextUp = waiting ? nextUnfinished(session.exercises, index) : null;
+    return h('div.focus', { role: 'dialog', 'aria-label': nameOf(log) },
+      h('div.fx-bar', null,
+        h('button.round', { type: 'button', 'aria-label': 'Close', onclick: () => { focus = null; renderCards(); scrollToCard(index, false); } }, icon('x', 22)),
+        h('span', null, `${index + 1} of ${session.exercises.length}`),
+        h('button.round', { type: 'button', 'aria-label': 'Note', onclick: () => { note.hidden = !note.hidden; if (!note.hidden) note.focus(); } }, icon('note', 20))),
+      h('h1', null, nameOf(log)),
+      h('p.fx-last', null, last ? `Last ${formatLastTime(last.log)} · ${daysAgo(last.at, session.startedAt)}` : 'First time'),
+      tip && tip.kg === null ? h('p.fx-last', null, tip.why) : null,
+      note,
+      h('div.fx-sets', null, tiles),
+      fixOffer(index),
+      s
+        ? h('div.fx-boxes', null,
+            h('div', null, h('span.fx-label', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'),
+              spinBox(kg, { step: ex?.incrementKg ?? 2.5, min: 0, parse: parseKg, from: kgFrom })),
+            h('div', null, h('span.fx-label', null, t ? `Reps · ${t.repMin === t.repMax ? t.repMax : `${t.repMin}–${t.repMax}`}` : 'Reps'),
+              spinBox(reps, { step: 1, min: 1, parse: parseReps, from: () => (hint === '' ? null : Number(hint)) })))
+        : null,
+      !s ? null
+        : waiting
+          ? h('button.primary.fx-cta', {
+              type: 'button',
+              onclick: () => { held = null; focus = nextUp; focusSet = null; renderCards(); jumpFrom(index); },
+            }, nextUp === null ? 'Done' : `Next: ${nameOf(session.exercises[nextUp])}`)
+          : s.done
+            ? h('button.fx-cta', { type: 'button', onclick: () => undoAt(index, at) }, `Undo set ${at + 1}`)
+            : h('button.primary.fx-cta', { type: 'button', onclick: () => logAt(index, at, kg, reps) }, icon('check', 24), `Log set ${at + 1}`),
+      store.data.settings.trackRir && lastDoneSet >= 0 ? rirRow(index, lastDoneSet, `Set ${lastDoneSet + 1}: reps left`) : null);
   };
 
   const card = (index: number): HTMLElement => {
@@ -76,12 +310,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
 
     const update = (next: ExerciseLog, redraw = false) => {
       log = next;
-      session.exercises[index] = next;
-      void save();
-      if (redraw) {
-        el.replaceWith(card(index));
-        updateProgress();
-      }
+      change(index, next, redraw);
     };
 
     const kgInputs: HTMLInputElement[] = [];
@@ -89,7 +318,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const spinAt = opts.live ? log.sets.findIndex((s) => !s.done && s.secs == null) : -1;
     const rows = log.sets.map((s, i) => {
       if (s.secs != null) return h('div.set-row.done.timed', null, h('span.idx', null, i + 1), h('span.timed-val', null, `${s.secs} s worked`));
-      const placeholder = String(lastDone[i]?.reps ?? lastDone.at(-1)?.reps ?? log.target?.repMin ?? '');
+      const placeholder = repsHint(index, i);
       const kg = h<HTMLInputElement>('input.num.kg', {
         type: 'text',
         inputMode: 'decimal',
@@ -126,32 +355,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         'aria-label': s.done ? `Undo set ${i + 1}` : `Log set ${i + 1}`,
         'aria-pressed': String(s.done),
         onclick: () => {
-          const cur = log.sets[i];
-          if (cur.done) {
-            const sets = log.sets.map((x, j) => (j === i ? { kg: x.kg, reps: x.reps, done: false } : x));
-            update({ ...log, sets }, true);
-            return;
-          }
-          if (cur.kg === null) {
-            kg.focus();
-            kg.classList.add('shake');
-            setTimeout(() => kg.classList.remove('shake'), 400);
-            return;
-          }
-          // An empty reps box logs what its placeholder shows.
-          const withReps = cur.reps === null && placeholder !== ''
-            ? { ...log, sets: log.sets.map((x, j) => (j === i ? { ...x, reps: Number(placeholder) } : x)) }
-            : log;
-          const next = logSet(withReps, i, opts.live ? Date.now() : session.startedAt);
-          if (!next) {
-            reps.focus();
-            return;
-          }
-          (document.activeElement as HTMLElement | null)?.blur();
-          const rest = store.data.settings.restSec;
-          if (opts.live) ctx.timer.start(ex?.compound ? rest.compound : rest.isolation);
-          update(next, true);
-          if (opts.live) jumpFrom(index);
+          if (log.sets[i].done) undoAt(index, i);
+          else logAt(index, i, kg, reps);
         },
       }, icon('check', 24));
       const spin = i === spinAt;
@@ -168,22 +373,9 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         const hint = spinHint();
         if (hint) return h('div.set-wrap', null, row, hint);
       }
-      if (!s.done || !store.data.settings.trackRir) return row;
-      // Optional: reps left in the tank. Tap again to clear.
-      const chips = [0, 1, 2, 3].map((v) =>
-        h(s.rir === v ? 'button.rir-chip.on' : 'button.rir-chip', {
-          type: 'button',
-          'aria-pressed': String(s.rir === v),
-          onclick: () => {
-            const sets = log.sets.map((x, j) => {
-              if (j !== i) return x;
-              const { rir: _old, ...rest } = x;
-              return x.rir === v ? rest : { ...rest, rir: v };
-            });
-            update({ ...log, sets }, true);
-          },
-        }, v === 3 ? '3+' : String(v)));
-      return h('div.set-wrap', null, row, h('div.rir-row', null, h('span.rir-label', null, 'Reps left'), chips));
+      const offer = i === 0 ? fixOffer(index) : null;
+      const rir = s.done && store.data.settings.trackRir ? rirRow(index, i) : null;
+      return offer || rir ? h('div.set-wrap', null, row, rir, offer) : row;
     });
 
     const note = h<HTMLTextAreaElement>('textarea.note', {
@@ -198,12 +390,12 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       'section.card',
       null,
       h(
-        'div.card-head',
-        null,
-        h('h2', null, name),
+        opts.live ? 'div.card-head.tap' : 'div.card-head',
+        opts.live ? { onclick: () => openFocus(index) } : null,
+        h('h2', null, opts.live ? h('button.name-btn', { type: 'button', 'aria-label': `Open ${name} big` }, name) : name),
         h(log.target ? 'span.pill' : 'span.pill.pill-muted', null, log.target ? formatTarget(log.target, ex) : 'Extra'),
       ),
-      tip && log.target ? nextBox(tip, log.target, lastAt, session.startedAt) : h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
+      tip && log.target ? nextBox(tip, log.target, lastAt, session.startedAt, () => openFocus(index)) : h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
       swapRow,
       log.sets.length && log.sets.every((x) => x.secs != null) ? null : h('div.set-head', null, h('span', null, 'Set'), h('span', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'), h('span', null, 'Reps'), h('span')),
       rows,
@@ -256,18 +448,33 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
   const jumpFrom = (index: number) => {
     const j = nextUnfinished(session.exercises, index);
     if (j === null) return;
-    setTimeout(() => {
-      const target = cards.children[j] as HTMLElement | undefined;
-      if (!target) return;
-      const inset = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
-      const top = target.getBoundingClientRect().top + window.scrollY - inset - 12;
-      const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
-    }, 350);
+    if (focus === null) setTimeout(() => scrollToCard(j), 350);
   };
 
+  const scrollToCard = (index: number, glide = true) => {
+    const target = cardEls.get(index);
+    if (!target) return;
+    const inset = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+    const top = target.getBoundingClientRect().top + window.scrollY - inset - 12;
+    const smooth = glide && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  };
+
+  if (opts.live)
+    ctx.timer.nextInfo = () => {
+      const n = upNext(session.exercises);
+      if (!n) return { title: 'That was the last set', value: '' };
+      const log = session.exercises[n.exercise];
+      const kg = log.sets[n.set].kg;
+      const reps = log.target ? ` × ${log.target.repMin === log.target.repMax ? log.target.repMax : `${log.target.repMin}–${log.target.repMax}`}` : '';
+      return {
+        title: `Next: ${nameOf(log)}, set ${n.set + 1} of ${log.sets.length}`,
+        value: kg === null ? 'Find your weight' : `${kg === 0 ? 'Bodyweight' : `${kg} kg`}${reps}`,
+      };
+    };
+
   renderCards();
-  return { cards, add: addExercise(ctx, session, prior, renderCards) };
+  return { cards: h('div', null, cards, focusHost), add: addExercise(ctx, session, prior, renderCards) };
 }
 
 function addExercise(ctx: Ctx, session: Session, prior: () => Session[], onAdded: () => void): HTMLElement {
