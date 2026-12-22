@@ -76,7 +76,8 @@ export function normalizeProgram(raw: unknown, exercises: Exercise[]): Program {
   if (version < 3) for (const d of DAY_TYPES) days[d] = days[d].map(toV3);
   if (version < 4) for (const d of DAY_TYPES) days[d] = days[d].map(toV4);
   if (version < 5) toV5(days);
-  for (const d of DAY_TYPES) days[d] = days[d].map(toV6);
+  if (version < 6) for (const d of DAY_TYPES) days[d] = days[d].map(toV6);
+  days.a = toV7(days.a);
   return { ...p, version: PROGRAM_VERSION, days };
 }
 
@@ -164,4 +165,14 @@ function toV6(slot: Slot): Slot {
     .map((o) => ({ ...o, exerciseId: V6_SWAPPED[o.exerciseId] ?? o.exerciseId }))
     .filter((o, i, all) => all.findIndex((x) => x.exerciseId === o.exerciseId) === i);
   return { role: slot.role === 'rotate' && options.length === 1 ? 'keep' : slot.role, options };
+}
+
+/** Version 7, once: 45° back extension takes turns with side bend on day A (22.12.2026). */
+function toV7(slots: Slot[]): Slot[] {
+  if (slots.some((s) => has(s, new Set(['back-extension'])))) return slots;
+  return slots.map((s) => {
+    const bend = s.options.find((o) => o.exerciseId === 'side-bend');
+    if (!bend || s.role === 'main') return s;
+    return { role: 'rotate', options: [...s.options, { ...bend, exerciseId: 'back-extension' }] };
+  });
 }

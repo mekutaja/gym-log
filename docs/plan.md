@@ -84,7 +84,8 @@ Decided 22.12.2026 day by day with the owner, from `docs/research/nippard-tiers.
   - C: cable curl → face-away cable curl.
   - A: overhead cable extension with a straight bar (renamed, same history).
   - Owner's leg press is the angled 45° one: stays.
-- Open: core choice, lower back exercise, and any picks from the S tier list in the research file.
+- Third round (program version 7): A: 45° back extension takes turns with side bend, 3×10–15. Nothing trained the
+  lower back directly. Owner skipped the other S tier exercises. Pec deck on C stays: the gym has one.
 
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

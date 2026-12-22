@@ -66,6 +66,7 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'split-squat': SINGLE_LEG,
   'step-up': SINGLE_LEG,
   'leg-curl': { primary: ['hamstrings'] },
+  'back-extension': { primary: ['lowerBack', 'glutes'], secondary: ['hamstrings'] },
   'calf-raise': { primary: ['calves'] },
   'cable-crunch': ABS, 'ab-wheel': { primary: ['abs'], secondary: ['lats'] }, 'decline-situp': ABS,
   'pallof-press': ABS, 'cable-woodchop': ABS, 'dead-bug': ABS,

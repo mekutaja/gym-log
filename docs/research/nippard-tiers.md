@@ -64,6 +64,9 @@ RDLs with dumbbells.
   Face-away cable curl instead of cable curl. Owner dislikes split squats: dropped. In the app.
 - Leg press is the angled 45° one. Overhead extension: straight bar.
 
+- S tier list: owner added only 45° back extension (rotates with side bend on A) and skipped the rest. In the app.
+  The gym has a pec deck.
+
 ## His S tier by muscle (from search summaries; may be incomplete)
 - Chest: machine chest press (S+), seated cable pec fly.
 - Back: pulldown (wide, neutral, one-arm), chest-supported row, cable row (also wide-grip), Meadows row;
