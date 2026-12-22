@@ -58,7 +58,8 @@ Known from earlier: no cable crunch, ab wheel, decline sit-up, DB rows or cable 
 RDLs with dumbbells.
 - Day A: owner wants to try the one-arm cable lateral raise (22.12.2026). Suggested: cable on A, DB stays on B,
   so the two can be compared. Not in the app yet. No comments yet on the other Day A exercises.
-- Day B: to discuss
+- Day B: owner chose machine chest press, rotating with incline DB press (22.12.2026). Not in the app yet.
+  Dropping the bent-over DB reverse fly was suggested; owner has not answered.
 - Day C: to discuss
 
 ## Sources (found through search, not read in full)
