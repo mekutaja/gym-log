@@ -6,7 +6,6 @@ Status is set by the owner only: `PROPOSED — awaiting owner`, `CHOSEN → plan
 ## Round 1 — 20.12.2026
 
 Checked against `docs/plan.md` (done, Progress next, Suggestions, backlog). Nothing below repeats a planned item.
-Strava context used: gym sessions mostly start ~19:30–20:00 and last 50–85 min; club run is Wednesday evening.
 
 Ranked, best first.
 
@@ -15,7 +14,7 @@ Status: `CHOSEN → plan` (20.12.2026)
 - **Idea:** While a workout is in progress, hold a Screen Wake Lock so the phone doesn't lock between sets. Released on Finish / Back / Discard.
 - **Why:** Removes the unlock (Face ID + swipe) before nearly every set. No new UI, no new decision.
 - **Effort:** S. Logic only, no design variants.
-- **Catch:** More battery over a 60–85 min session. Works in Home Screen web apps only from iOS 18.4 (WebKit bug 254545; MDN still lists the old limitation). Must test on the iPhone. Could be a Settings switch if battery hurts.
+- **Catch:** More battery over a whole workout. Works in Home Screen web apps only from iOS 18.4 (WebKit bug 254545; MDN still lists the old limitation). Must test on the iPhone. Could be a Settings switch if battery hurts.
 
 ### 2. Plate math on barbell weights
 Status: `PROPOSED — awaiting owner`
@@ -27,7 +26,7 @@ Status: `PROPOSED — awaiting owner`
 ### 3. "Short on time" trim
 Status: `PROPOSED — awaiting owner`
 - **Idea:** One tap at the start: keep the Main lift as is, cut every other exercise to 2 sets (or drop the last 1–2 positions). Skipped positions come up first next time through the normal rotation.
-- **Why:** Evening sessions run 50–85 min. On a busy day a 35-minute workout beats a skipped one, and the app decides what to cut instead of you deciding mid-gym.
+- **Why:** On a busy day a 35-minute workout beats a skipped one, and the app decides what to cut instead of you deciding mid-gym.
 - **Effort:** M. Logic (session builder) + one button → design variants.
 - **Catch:** Which cut is best is a judgment call; "2 hard sets keep most of the stimulus" is **unverified** for this exact setup. Mustn't feel like a "lesser" workout: no badge, no marker in History.
 
@@ -40,15 +39,15 @@ Status: `PROPOSED — awaiting owner`
 
 ### 5. "Copy for Strava" summary
 Status: `PROPOSED — awaiting owner`
-- **Idea:** On Finish, a button copies a short text summary (Main lift top set, sets done, any PRs) to the clipboard, ready to paste into the Strava Weight Training activity your watch already records.
-- **Why:** Your Strava gym entries show only time and calories. This makes them meaningful with one tap, no server.
+- **Idea:** On Finish, a button copies a short text summary (Main lift top set, sets done, any PRs) to the clipboard, ready to paste into a Strava Weight Training activity.
+- **Why:** Strava gym entries recorded by a watch show only time and calories. This makes them meaningful with one tap, no server.
 - **Effort:** S. Logic + one button → design variants.
 - **Catch:** Still a manual paste. Writing to Strava directly needs OAuth with write scope and a server (same blocker as the Strava backlog item).
 
 ### 6. Finish-time estimate
 Status: `CHOSEN → plan` (20.12.2026)
-- **Idea:** Small text in the workout header: "~25 min left · done ≈ 20:50", from your own average time per set (from `doneAt`).
-- **Why:** Evening sessions end late; knowing the finish time helps decide whether to use #3 or push on.
+- **Idea:** Small text in the workout header: "~25 min left · done ≈ 14:50", from your own average time per set (from `doneAt`).
+- **Why:** Knowing the finish time helps decide whether to use #3 or push on.
 - **Effort:** S. Logic + small visual → design variants.
 - **Catch:** One more number on screen. Could be noise; maybe show only when tapped. Skip if #3 is chosen and that's enough.
 
@@ -60,7 +59,7 @@ Status: `CHOSEN → plan` (20.12.2026)
 - **Catch:** Tonnage is a vanity number, not a progress measure. Must stay rare (a few times a year) or it becomes the noise you already removed once.
 
 ### Considered and dropped
-- **Pick the day around club runs** (e.g. avoid Squat day after Wednesday's run): a 2021 meta-analysis found no interference with hypertrophy or max strength from running or cycling (Schumann et al., Sports Med 2021), unlike the older 2012 one (Wilson et al.). Weak case, and it adds a decision. Also needs Strava data, which needs a server.
+- **Pick the day around cardio** (e.g. avoid Squat day after a run): a 2021 meta-analysis found no interference with hypertrophy or max strength from running or cycling (Schumann et al., Sports Med 2021), unlike the older 2012 one (Wilson et al.). Weak case, and it adds a decision. Also needs Strava data, which needs a server.
 
 ## Round 2 — 20.12.2026
 
@@ -87,14 +86,14 @@ Status: `CHOSEN → plan` (20.12.2026)
 ### 3. "Later" for a busy machine
 Status: `NO (owner not interested, 20.12.2026)`
 - **Idea:** One button in a card's footer that moves the exercise to the end of today's list. Nothing logged, rotation untouched.
-- **Why:** At ~19:30–20:00 the cable stack or leg press is often taken. Today you either wait or scroll around and do things out of order; this keeps the list in the order you actually do it (and makes #2 work better).
+- **Why:** At busy times the cable stack or leg press is often taken. Today you either wait or scroll around and do things out of order; this keeps the list in the order you actually do it (and makes #2 work better).
 - **Effort:** S. Logic trivial; one footer button → design variants. Main lift probably excluded (it should stay first).
 - **Catch:** One more button in a footer that already has Set +/−, Note, Swap, Remove. Could live behind Swap or a long-press instead, to keep the card calm.
 
 ### 4. Supersets for accessory pairs
 Status: `NO (owner not interested, 20.12.2026)`
 - **Idea:** Mark two non-main exercises in a day as a pair (e.g. Lateral raise + Overhead cable extension). In the workout they alternate set by set; the rest timer runs once after each pair, not after each set.
-- **Why:** Evening sessions are long. A 2025 meta-analysis found supersets cut session time with no difference in hypertrophy or max strength vs normal sets, and non-competing (agonist–antagonist) pairs even allowed more reps ([Zhang et al., Sports Med 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12011898/)). Pairs well with the finish-time estimate.
+- **Why:** Shorter workouts. A 2025 meta-analysis found supersets cut session time with no difference in hypertrophy or max strength vs normal sets, and non-competing (agonist–antagonist) pairs even allowed more reps ([Zhang et al., Sports Med 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12011898/)). Pairs well with the finish-time estimate.
 - **Effort:** M. Program editor (pairing) + workout cards (grouped display) + rest timer logic → design variants.
 - **Catch:** Same review: more perceived effort and muscle damage. Same-muscle pairs lower volume, so only pair non-competing muscles. Needs two stations free at once, harder in a busy gym. Biggest item in this round.
 
@@ -113,7 +112,7 @@ Status: `NO (owner not interested, 20.12.2026)`
 - **Catch:** This year it would only cover the weeks the app has been in use, so it might be thin; could wait until December 2027. Overlaps slightly with lifetime milestones; must stay once a year to avoid becoming noise.
 
 ### Considered and dropped
-- **Lighter pre-fill after a long break:** gaps between gym sessions are rarely long enough to matter, and the deload logic already covers stalls. Would add a message that can read as guilt.
+- **Lighter pre-fill after a long break:** the deload logic already covers stalls. Would add a message that can read as guilt.
 - **Backup reminder on the finish screen:** Settings already shows backup age; a prompt after workouts is the kind of noise you removed once. Still worth an occasional manual backup, since data lives only on the phone.
 - **Vibration at rest end:** iOS Safari has no Vibration API (already noted in `restTimer.ts`); needs the native wrapper in the backlog.
 

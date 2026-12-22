@@ -1,6 +1,6 @@
 # Program review: is the current PPL plan good for building muscle while losing fat?
 
-Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat and build muscle at the same time. Also runs once a week and cycles (Zwift) in winter. Has dropped rigid plans before.
+Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat and build muscle at the same time. Some cardio alongside.
 
 **How this was researched.** Web search only. The network blocked full-text fetches (sportrxiv.org and preprints.org would not resolve), so most details come from abstracts and search snippets, not full papers. Where a number comes only from a secondary site, it is marked. The study types are labelled as follows:
 
@@ -31,7 +31,7 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
    - Fix: deload when performance drops or every 6–8 weeks. **Confidence: low.**
 7. **Protein is adequate but at the low end for a deficit.** 150–160 g is about 1.8–1.95 g/kg. Benefits plateau around 1.6 g/kg, with the upper confidence bound at 2.2 g/kg (Morton 2018 MA). A higher intake is suggested during a deficit (Jäger/ISSN 2017 PS).
    - Fix: aim for 160–180 g while dieting. **Confidence: medium.**
-8. **No change needed:** the 6–15 rep range, double progression, rotating accessories, and his running or cycling. All are supported or at least not harmful (details in sections 5, 6, 10 and 11).
+8. **No change needed:** the 6–15 rep range, double progression, rotating accessories, and cardio alongside lifting. All are supported or at least not harmful (details in sections 5, 6, 10 and 11).
 
 ---
 
@@ -182,8 +182,8 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
   - Type I fibres were affected with running, not with cycling.
 - **2021 meta-analysis in trained people**, *Sports Med*, PMC8053170 (authors not captured in snippet).
   - Strength suffered only when both were done in the same session, less than 20 min apart. Separating them by more than 2 h fixed it.
-- **Conclusion.** One group run plus easy Zwift is not a meaningful problem for growth. **Medium–high confidence.**
-  - Don't put the run right before the leg/full-body session.
+- **Conclusion.** A little easy cardio is not a meaningful problem for growth. **Medium–high confidence.**
+  - Don't put a run right before the leg/full-body session.
   - If both fall on the same day, lift first or keep at least 3 h between them.
   - Cycling is the lower-interference option.
 
@@ -200,7 +200,7 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
 
 ## 3. Recommendations
 
-### (a) Training plan (still 3 days per week, which is his adherence constraint)
+### (a) Training plan (still 3 days per week)
 
 1. **Switch PPL to full body A/B/C,** about 6–7 exercises, 2–3 sets each.
    - Every session has 1 main lift (bench / squat / deadlift / lat pulldown or pull-up), rotating which one is "heavy" first.
@@ -217,8 +217,8 @@ Date: 2026-12-19. Scope: male, 31, 180 cm, ~82 kg, intermediate. Goal: lose fat 
 4. **Effort:** main lifts 1–3 RIR; isolation 0–2 RIR (the last set can go to failure).
 5. **Session length** grows with longer rest. Expect about 60–75 min. If that kills adherence, cut accessory variety before cutting sets.
 6. **Diet:** lose 0.25–0.6 kg per week, protein 165–180 g/day. Track weekly average bodyweight, not daily.
-7. **Cardio:** keep the run and Zwift. Don't run in the hours before a leg-heavy session.
-8. **Bigger lever than any detail:** if a 4th session ever fits his life, it is the easiest way to add volume. Don't force it, given his history of dropping plans. **Opinion, no source.**
+7. **Cardio:** keep it. Don't run in the hours before a leg-heavy session.
+8. **Bigger lever than any detail:** if a 4th session ever fits, it is the easiest way to add volume. Don't force it. **Opinion, no source.**
 
 ### (b) App defaults
 
