@@ -1,4 +1,4 @@
-import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings, v3Slots } from './defaults';
+import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings, v3Slots, v5Triceps } from './defaults';
 import { DAY_TYPES, type Exercise, type Program, type Settings, type Slot } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -74,7 +74,8 @@ export function normalizeProgram(raw: unknown, exercises: Exercise[]): Program {
       if (!days[d].some((s) => s.options.some((o) => coreIds.has(o.exerciseId)))) days[d] = [...days[d], core[d]];
   }
   if (version < 3) for (const d of DAY_TYPES) days[d] = days[d].map(toV3);
-  for (const d of DAY_TYPES) days[d] = days[d].map(toV4);
+  if (version < 4) for (const d of DAY_TYPES) days[d] = days[d].map(toV4);
+  toV5(days);
   return { ...p, version: PROGRAM_VERSION, days };
 }
 
@@ -113,4 +114,39 @@ function toV4(slot: Slot): Slot {
   const rest = slot.options.filter((o) => !(o.exerciseId in V4_DROPPED));
   const options = rest.length ? rest : [{ ...slot.options[0], exerciseId: V4_DROPPED[slot.options[0].exerciseId] }];
   return { role: slot.role === 'rotate' && options.length === 1 ? 'keep' : slot.role, options };
+}
+
+const CURLS = new Set(['biceps-curl', 'incline-db-curl', 'preacher-curl', 'cable-curl', 'hammer-curl']);
+
+/** Version 5, once: the owner's picks from docs/research/nippard-tiers.md (22.12.2026). Targets and other edits stay. */
+function toV5(days: Program['days']): void {
+  const dayHas = (d: keyof Program['days'], id: string) => days[d].some((s) => has(s, new Set([id])));
+
+  // A: one-arm cable lateral raise instead of dumbbells (B keeps dumbbells).
+  if (!dayHas('a', 'cable-lateral-raise'))
+    days.a = days.a.map((s) => ({
+      ...s,
+      options: s.options.map((o) => (o.exerciseId === 'lateral-raise' ? { ...o, exerciseId: 'cable-lateral-raise' } : o)),
+    }));
+
+  // B: machine chest press rotates with incline DB press.
+  if (!dayHas('b', 'machine-chest-press'))
+    days.b = days.b.map((s) => {
+      const incline = s.options.find((o) => o.exerciseId === 'incline-db-press');
+      if (!incline || s.role === 'main') return s;
+      return { role: 'rotate', options: [...s.options, { ...incline, exerciseId: 'machine-chest-press' }] };
+    });
+
+  // C: no step-ups; triceps pushdown after the curls (or before the last position).
+  days.c = days.c.map((s) => {
+    if (!has(s, new Set(['step-up']))) return s;
+    const rest = s.options.filter((o) => o.exerciseId !== 'step-up');
+    const options = rest.length ? rest : [{ ...s.options[0], exerciseId: 'split-squat' }];
+    return { role: s.role === 'rotate' && options.length === 1 ? 'keep' : s.role, options };
+  });
+  if (!dayHas('c', 'triceps-pushdown')) {
+    const curl = days.c.findIndex((s) => has(s, CURLS));
+    const at = curl >= 0 ? curl + 1 : Math.max(days.c.length - 1, 0);
+    days.c = [...days.c.slice(0, at), v5Triceps(), ...days.c.slice(at)];
+  }
 }

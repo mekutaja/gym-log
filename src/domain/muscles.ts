@@ -28,9 +28,11 @@ const SINGLE_LEG: Work = { primary: ['quads', 'glutes'], secondary: ['hamstrings
 export const EXERCISE_MUSCLES: Record<string, Work> = {
   'bench-press': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
   'incline-db-press': { primary: ['chest', 'frontDelt'], secondary: ['triceps'] },
+  'machine-chest-press': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
   'machine-shoulder-press': SHOULDER_PRESS,
   'seated-db-shoulder-press': SHOULDER_PRESS,
   'lateral-raise': { primary: ['sideDelt'] },
+  'cable-lateral-raise': { primary: ['sideDelt'] },
   'cable-fly': FLY,
   'pec-deck': FLY,
   'db-fly': FLY,

@@ -14,9 +14,11 @@ const SMALL = { incrementKg: UPPER_INC }; // lower-body exercise where +5 kg is 
 const CATALOG: Def[] = [
   ['bench-press', 'Bench press', 'upper', { ...C, ...BB }],
   ['incline-db-press', 'Incline DB press', 'upper', { ...C, ...DB }],
+  ['machine-chest-press', 'Machine chest press', 'upper', C],
   ['machine-shoulder-press', 'Machine shoulder press', 'upper', C],
   ['seated-db-shoulder-press', 'Seated DB shoulder press', 'upper', { ...C, ...DB }],
   ['lateral-raise', 'Lateral raises', 'upper', DB],
+  ['cable-lateral-raise', 'One-arm cable lateral raise', 'upper', { perSide: true }],
   ['cable-fly', 'Cable fly', 'upper'],
   ['pec-deck', 'Pec deck', 'upper'],
   ['db-fly', 'DB fly', 'upper', DB],
@@ -94,7 +96,7 @@ const main = (id: string, s: number, a: number, b: number) => slot('main', [id],
 const keep = (id: string, s: number, a: number, b: number) => slot('keep', [id], s, a, b);
 const rotate = (ids: string[], s: number, a: number, b: number) => slot('rotate', ids, s, a, b);
 
-export const PROGRAM_VERSION = 4;
+export const PROGRAM_VERSION = 5;
 
 /**
  * One core position per day: side bend (A), woodchop (B), lower abs + heel taps (C).
@@ -112,6 +114,9 @@ export const v3Slots = () => ({
   rearDelt: rotate(['cable-rear-delt-fly', 'reverse-pec-deck', 'db-reverse-fly'], 3, 12, 15),
 });
 
+/** Version 5 position (docs/research/nippard-tiers.md): extra triceps work on day C. */
+export const v5Triceps = () => keep('triceps-pushdown', 3, 10, 12);
+
 /** Full body A/B/C: every big muscle about twice a week at three workouts a week. */
 export function defaultProgram(): Program {
   const CORE = coreSlots();
@@ -125,14 +130,14 @@ export function defaultProgram(): Program {
         keep('seated-cable-row', 3, 10, 12),
         keep('db-romanian-deadlift', 3, 8, 10),
         rotate(['leg-press', 'hack-squat', 'leg-extension'], 3, 10, 12),
-        keep('lateral-raise', 3, 12, 15),
+        keep('cable-lateral-raise', 3, 12, 15),
         keep('overhead-cable-extension', 3, 10, 12),
         keep('incline-db-curl', 3, 10, 12),
         CORE.a,
       ],
       b: [
         main('squat', 3, 6, 8),
-        keep('incline-db-press', 3, 8, 10),
+        rotate(['incline-db-press', 'machine-chest-press'], 3, 8, 10),
         keep('leg-curl', 3, 10, 12),
         V3.row2,
         V3.rearDelt,
@@ -142,10 +147,11 @@ export function defaultProgram(): Program {
       ],
       c: [
         main('lat-pulldown', 3, 8, 12),
-        rotate(['split-squat', 'walking-lunge', 'step-up'], 3, 10, 10),
+        rotate(['split-squat', 'walking-lunge'], 3, 10, 10),
         rotate(['machine-shoulder-press', 'seated-db-shoulder-press'], 3, 10, 10),
         rotate(['pec-deck', 'db-fly'], 3, 12, 12),
         rotate(['preacher-curl', 'cable-curl', 'hammer-curl'], 3, 12, 12),
+        v5Triceps(),
         keep('calf-raise', 3, 10, 15),
         CORE.c,
       ],

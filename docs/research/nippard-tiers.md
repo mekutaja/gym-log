@@ -1,6 +1,6 @@
 # Jeff Nippard's tiers vs the A/B/C program
 
-Researched 22.12.2026. Discussion only: nothing here is in the app until the owner picks.
+Researched 22.12.2026. The owner's picks went into the app as program version 5 (22.12.2026).
 
 **How reliable:** the videos and full articles could not be opened from here. Tiers come from search summaries of
 articles and fan notes about his videos (2024–2025). "?" = sources disagree or are unclear; check the video first.
@@ -8,7 +8,7 @@ articles and fan notes about his videos (2024–2025). "?" = sources disagree or
 **How he ranks:** (1) high tension, especially in the stretched position, (2) feels good, no pain, smooth resistance,
 (3) easy to progress. The tiers are his judgement using studies, not measured growth per exercise. S vs A is a small gap.
 
-## Program exercises
+## Program exercises (before version 5)
 
 | Day | Exercise | His tier | Good | Bad |
 |---|---|---|---|---|
@@ -41,11 +41,11 @@ Core: no tier list found; see `core.md`.
 - Seated cable pec fly: S, one step above pec deck. Uses the whole cable machine, which the owner already rejected.
 - Pendulum squat, Smith squat: S?, if the gym has them.
 
-## Sets per A+B+C round (counted from the program; indirect = half)
+## Sets per A+B+C round before version 5 (counted from the program; indirect = half)
 Chest 9 · back 9 · quads 9 · hamstrings 6 · side delts 6 · rear delts 3 + rows · calves 6 ·
 biceps 6 direct (~10.5) · triceps 3 direct (~7.5). Triceps get the least direct arm work.
 
-## Suggested changes (awaiting owner)
+## Suggested changes (1, 3, 6 chosen; 4 chosen as cable on A, DB on B; 2 and 5 open)
 1. Drop step-ups from C.
 2. Drop bent-over DB reverse fly from B.
 3. Add machine chest press: rotate with incline DB press on B, or replace a fly on C.
@@ -57,10 +57,10 @@ biceps 6 direct (~10.5) · triceps 3 direct (~7.5). Triceps get the least direct
 Known from earlier: no cable crunch, ab wheel, decline sit-up, DB rows or cable fly. Gym has no T-bar row.
 RDLs with dumbbells.
 - Day A: owner wants to try the one-arm cable lateral raise (22.12.2026). Suggested: cable on A, DB stays on B,
-  so the two can be compared. Not in the app yet. No comments yet on the other Day A exercises.
-- Day B: owner chose machine chest press, rotating with incline DB press (22.12.2026). Not in the app yet.
+  so the two can be compared. In the app. No comments yet on the other Day A exercises.
+- Day B: owner chose machine chest press, rotating with incline DB press (22.12.2026). In the app.
   Dropping the bent-over DB reverse fly was suggested; owner has not answered.
-- Day C: owner chose to drop step-ups and add straight-bar triceps pushdown, 3 sets (22.12.2026). Not in the app yet.
+- Day C: owner chose to drop step-ups and add straight-bar triceps pushdown, 3 sets (22.12.2026). In the app.
   Face-away cable curl instead of cable curl was suggested; owner has not answered.
 
 ## Sources (found through search, not read in full)

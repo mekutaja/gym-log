@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultData, defaultProgram, defaultSettings } from './defaults';
+import { PROGRAM_VERSION, defaultData, defaultProgram, defaultSettings } from './defaults';
 import { normalizeExercises, normalizeProgram, normalizeSettings } from './migrate';
 import type { Program } from './types';
 
@@ -76,15 +76,48 @@ describe('normalizeProgram', () => {
     delete p.version;
     p.days.a[1].options[0].sets = 4; // owner edits survive
     const out = normalizeProgram(p, exercises);
-    expect(out.version).toBe(4);
+    expect(out.version).toBe(PROGRAM_VERSION);
     expect(out.days.a[1].options[0].sets).toBe(4);
     expect(out.days.c.at(-1)).toEqual(defaultProgram().days.c.at(-1));
     expect(normalizeProgram(out, exercises)).toEqual(out);
   });
 
+  /** The default program as version 4 shipped it. */
+  function v4Default(): Program {
+    const p = defaultProgram();
+    p.version = 4;
+    p.days.a[4].options[0].exerciseId = 'lateral-raise';
+    p.days.b[1] = { role: 'keep', options: [p.days.b[1].options[0]] };
+    p.days.c[1].options.push({ ...p.days.c[1].options[0], exerciseId: 'step-up' });
+    p.days.c.splice(5, 1); // no triceps on C
+    return p;
+  }
+
+  it('turns the version-4 default into the current default, once', () => {
+    const out = normalizeProgram(v4Default(), exercises);
+    expect(out).toEqual(defaultProgram());
+    expect(normalizeProgram(structuredClone(out), exercises)).toEqual(out);
+  });
+
+  it('version 5 keeps owner edits and does not repeat version 4', () => {
+    const p = v4Default();
+    p.days.a[4].options[0].sets = 4;
+    p.days.a[7].options[0].exerciseId = 'russian-twist'; // put back by the owner after version 4
+    p.days.b[1].options[0].repMax = 12;
+    p.days.c[1] = { role: 'keep', options: [{ exerciseId: 'step-up', sets: 2, repMin: 8, repMax: 8 }] };
+    p.days.c = p.days.c.filter((s) => s.options[0].exerciseId !== 'preacher-curl');
+    const out = normalizeProgram(p, exercises);
+    expect(out.days.a[4].options[0]).toMatchObject({ exerciseId: 'cable-lateral-raise', sets: 4 });
+    expect(out.days.a[7].options[0].exerciseId).toBe('russian-twist');
+    expect(out.days.b[1].options.map((o) => [o.exerciseId, o.repMax])).toEqual([['incline-db-press', 12], ['machine-chest-press', 12]]);
+    expect(out.days.b.some((s) => s.options[0].exerciseId === 'lateral-raise')).toBe(true);
+    expect(out.days.c[1]).toEqual({ role: 'keep', options: [{ exerciseId: 'split-squat', sets: 2, repMin: 8, repMax: 8 }] });
+    expect(out.days.c.at(-2)?.options[0].exerciseId).toBe('triceps-pushdown');
+  });
+
   /** The default program as version 2 shipped it. */
   function v2Default(): Program {
-    const p = defaultProgram();
+    const p = v4Default();
     const r = (ids: string[], s: number, a: number, b: number) => ({ role: 'rotate' as const, options: ids.map((exerciseId) => ({ exerciseId, sets: s, repMin: a, repMax: b })) });
     p.version = 2;
     p.days.a[2].options[0].exerciseId = 'romanian-deadlift';
@@ -112,7 +145,7 @@ describe('normalizeProgram', () => {
     expect(out.days.a[2].options[0]).toEqual({ exerciseId: 'db-romanian-deadlift', sets: 4, repMin: 8, repMax: 10 });
     expect(out.days.b[3]).toEqual({ role: 'keep', options: [{ exerciseId: 'seated-row-machine', sets: 3, repMin: 10, repMax: 10 }] });
     expect(out.days.c[3].options.map((o) => o.exerciseId)).toEqual(['pec-deck']);
-    expect(out.days.c[6].options.at(-1)).toEqual({ exerciseId: 'heel-taps', sets: 2, repMin: 10, repMax: 15 });
+    expect(out.days.c.at(-1)?.options.at(-1)).toEqual({ exerciseId: 'heel-taps', sets: 2, repMin: 10, repMax: 15 });
   });
 
   it('version 4 trims core A and B, keeping owner targets', () => {

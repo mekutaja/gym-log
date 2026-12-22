@@ -71,6 +71,14 @@ Decided 21.12.2026 from `docs/research/core.md` (owner agreed to my suggestion).
 - Core B: cable woodchop only (Pallof press and dead bug dropped: too easy to build muscle).
 - Core C unchanged, heel taps kept (owner's choice).
 
+## 3e. Picks from Jeff Nippard's tiers (done)
+Decided 22.12.2026 day by day with the owner, from `docs/research/nippard-tiers.md`. Program version 5, applied once.
+- A: lateral raise with one-arm cable instead of dumbbells. B keeps dumbbells, so the two can be compared.
+- B: machine chest press rotates with incline DB press (3×8–10).
+- C: step-ups dropped (weakest of the three for quads); triceps pushdown (straight bar) 3×10–12 added after the
+  curls, because triceps had only 3 direct sets per round.
+- Open: drop bent-over DB reverse fly on B; face-away cable curl instead of cable curl on C.
+
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
