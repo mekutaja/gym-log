@@ -60,7 +60,8 @@ RDLs with dumbbells.
   so the two can be compared. Not in the app yet. No comments yet on the other Day A exercises.
 - Day B: owner chose machine chest press, rotating with incline DB press (22.12.2026). Not in the app yet.
   Dropping the bent-over DB reverse fly was suggested; owner has not answered.
-- Day C: to discuss
+- Day C: owner chose to drop step-ups and add straight-bar triceps pushdown, 3 sets (22.12.2026). Not in the app yet.
+  Face-away cable curl instead of cable curl was suggested; owner has not answered.
 
 ## Sources (found through search, not read in full)
 - [Fan notes of all lists](https://hackmd.io/@dastratman/B1w4jGoDJx)
