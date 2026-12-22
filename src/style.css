@@ -95,13 +95,22 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .panel h2 { margin-bottom: 4px; }
 
 /* ---------- Today ---------- */
-.stats-3 { grid-template-columns: repeat(3, 1fr); }
+.stats.stats-3 { grid-template-columns: repeat(3, 1fr); }
+.stats-3 .stat { align-content: start; }
 .stats-3 .stat { padding: 12px 12px; min-width: 0; }
 .stats-3 .stat-value { font-size: 22px; }
 .stat-btn { display: grid; justify-content: stretch; justify-items: start; align-content: start; gap: 2px; min-height: 0; text-align: left; font-weight: 400; border: 1px solid var(--line); background: var(--surface); }
 .stat-sub { font-size: 12px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .weight { margin-top: -4px; }
 .weight .num { flex: 1; }
+.stat-btn.due { background: var(--accent-soft); border-color: var(--accent); }
+.due .stat-sub { color: var(--accent); }
+.goal { display: grid; justify-content: start; justify-items: start; gap: 0; width: 100%; min-height: 60px; margin-top: 8px; padding: 9px 16px; text-align: left; background: var(--surface-2); border: 1.5px solid transparent; }
+.goal.on { background: var(--accent-soft); border-color: var(--accent); }
+.goal span { font-size: 14px; font-weight: 400; color: var(--text-2); }
+.weight .ghost.wide { margin-top: 8px; }
+.goal-line { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 14px; color: var(--text-2); }
+.goal-line button { padding: 0 4px; }
 .callout-action p { margin: 0; }
 .callout-action .row { margin-top: 10px; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }

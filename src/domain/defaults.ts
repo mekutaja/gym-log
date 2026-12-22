@@ -179,6 +179,7 @@ export function defaultSettings(): Settings {
     deloadWeeks: [],
     deloadDismissedWeek: null,
     trackRir: false,
+    weightGoal: null,
     lastBackupAt: null,
   };
 }

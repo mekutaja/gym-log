@@ -99,6 +99,8 @@ export interface Session {
   exercises: ExerciseLog[];
 }
 
+export type WeightGoal = 'lose' | 'keep' | 'gain';
+
 export interface Settings {
   /** Rest timer length, seconds: compound lifts vs isolation exercises. */
   restSec: { compound: number; isolation: number };
@@ -108,6 +110,8 @@ export interface Settings {
   deloadDismissedWeek: string | null;
   /** Show the optional "reps left" chip on logged sets. */
   trackRir: boolean;
+  /** What bodyweight should do. null = not asked yet, 'none' = skipped the question. */
+  weightGoal: WeightGoal | 'none' | null;
   lastBackupAt: number | null;
 }
 

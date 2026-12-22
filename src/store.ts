@@ -54,7 +54,8 @@ export class Store {
 
   setBodyweight(list: BodyweightEntry[]): Promise<void> {
     this.data.bodyweight = list;
-    return this.write(saveMeta(this.db, 'bodyweight', list));
+    // Settings first: a saved goal (even "not asked yet") tells this log apart from one that predates goals.
+    return this.write(saveMeta(this.db, 'settings', this.data.settings).then(() => saveMeta(this.db, 'bodyweight', list)));
   }
 
   updateExercise(e: Exercise): Promise<void> {

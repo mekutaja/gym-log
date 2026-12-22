@@ -63,7 +63,7 @@ export function parseBackupJson(text: string): AppData {
   const exercises = d.exercises.map(checkExercise);
   const known = new Set(exercises.map((e) => e.id));
 
-  const settings = normalizeSettings(d.settings);
+  const settings = normalizeSettings(d.settings, Array.isArray(d.bodyweight) && d.bodyweight.length > 0);
 
   const bodyweight: BodyweightEntry[] = [];
   if (d.bodyweight !== undefined) {

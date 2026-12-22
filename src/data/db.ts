@@ -48,7 +48,7 @@ export async function loadAll(db: IDBDatabase): Promise<AppData> {
   return {
     exercises: ex,
     program: program ? normalizeProgram(program, ex) : d.program,
-    settings: normalizeSettings(settings),
+    settings: normalizeSettings(settings, Array.isArray(bodyweight) && bodyweight.length > 0),
     sessions: sessions.sort((a, b) => a.startedAt - b.startedAt),
     bodyweight: bodyweight ?? [],
   };

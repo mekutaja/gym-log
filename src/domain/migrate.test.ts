@@ -14,6 +14,15 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings(s)).toEqual({ ...defaultSettings(), ...s });
   });
 
+  it('weight logged before goals existed keeps losing as the goal; a saved answer always wins', () => {
+    const old = { trackRir: false };
+    expect(normalizeSettings(old, true).weightGoal).toBe('lose');
+    expect(normalizeSettings(undefined, true).weightGoal).toBe('lose');
+    expect(normalizeSettings(old).weightGoal).toBeNull();
+    for (const weightGoal of ['gain', 'none', null]) expect(normalizeSettings({ weightGoal }, true).weightGoal).toBe(weightGoal);
+    expect(normalizeSettings({ weightGoal: 'fly' }).weightGoal).toBeNull();
+  });
+
   it('survives garbage', () => {
     expect(normalizeSettings(undefined)).toEqual(defaultSettings());
     expect(normalizeSettings({ restSec: 'x', deloadWeeks: [1, 'a'], trackRir: 'yes' })).toEqual(defaultSettings());

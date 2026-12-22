@@ -100,6 +100,16 @@ Built together on 22.12.2026; the owner picked each design from pictures.
 - With "Track reps left" on, the last set waits for that tap before moving on.
 - Not chosen: progress bar in pieces, finish screen with muscles, muscle picture on the start card.
 
+## 3g. Weight goal and weekly weigh-in (done)
+Decided 22.12.2026, so people other than the owner can use the app.
+- Lose / Keep / Gain, asked once after the first weigh-in (variant C of three: in Settings, under the weight, asked once).
+  Changed later from the Weight box. No goal: the weekly change is shown without judging.
+- After 7 days without a weigh-in the Weight box turns orange (variant A; the other was a box to type it in).
+  Owner's reason: it shouldn't be a chore. So no daily/monthly choice; weighing more or less often is fine.
+- Only shows inside the app: real phone notifications need a server.
+- Gain target 0.25–0.5% of bodyweight a week (Iraki 2019 review, abstract only). "Same" is ±0.25 kg, a rule of thumb.
+- The three boxes on Today are back in one row, as meant.
+
 ## 4. Progress dashboard (next)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

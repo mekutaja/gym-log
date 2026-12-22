@@ -1,23 +1,38 @@
-import { bodyweightTrend, LOSS_MAX, LOSS_MIN, rateVerdict, upsertBodyweight } from '../domain/bodyweight';
+import { bodyweightTrend, rateText, upsertBodyweight, weighInDue } from '../domain/bodyweight';
 import { deloadAdvice, isDeloadWeek, weeksSinceDeload } from '../domain/deload';
 import { weekCount } from '../domain/today';
+import type { WeightGoal } from '../domain/types';
 import { dateKey, weekStartKey } from '../lib/dates';
 import { parseKg } from './format';
 import { h } from './h';
 import type { Ctx } from './today';
 
 let weightOpen = false;
+let goalOpen = false;
 
 const fmtRate = (r: number) => `${r > 0 ? '+' : r < 0 ? '−' : '±'}${Math.abs(r).toFixed(1)} kg/wk`;
 
-function verdictText(rate: number): string {
-  const v = Math.abs(rate).toFixed(1);
-  switch (rateVerdict(rate)) {
-    case 'on-target': return `Losing ${v} kg a week: inside the ${LOSS_MIN}–${LOSS_MAX} kg target that protects muscle.`;
-    case 'fast': return `Losing ${v} kg a week: faster than ${LOSS_MAX} kg. A little more food protects your muscle.`;
-    case 'slow': return `Losing ${v} kg a week: slower than the ${LOSS_MIN}–${LOSS_MAX} kg target.`;
-    case 'gaining': return `Up ${v} kg a week.`;
-  }
+const GOALS: [WeightGoal, string, string][] = [
+  ['lose', 'Lose', 'Slowly, to protect muscle'],
+  ['keep', 'Keep', 'Stay about the same'],
+  ['gain', 'Gain', "Slowly, so it's mostly muscle"],
+];
+
+/** Asked once after the first weigh-in; opened again with Change. One tap answers it. */
+function goalPanel(ctx: Ctx): HTMLElement {
+  const { store } = ctx;
+  const goal = store.data.settings.weightGoal;
+  const pick = (weightGoal: WeightGoal | 'none') => {
+    void store.setSettings({ ...store.data.settings, weightGoal });
+    goalOpen = false;
+    ctx.rerender();
+  };
+  return h('section.panel.weight', null,
+    h('h2', null, "What's your goal?"),
+    GOALS.map(([id, name, how]) =>
+      h(id === goal ? 'button.goal.on' : 'button.goal', { type: 'button', 'aria-pressed': String(id === goal), onclick: () => pick(id) },
+        h('b', null, name), h('span', null, how))),
+    h('button.ghost.wide', { type: 'button', onclick: () => pick('none') }, goal === null ? 'Skip' : 'No goal'));
 }
 
 /** Tiles (week count, weeks since deload, bodyweight), the weight form, and the deload suggestion. */
@@ -29,24 +44,28 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
   const deload = isDeloadWeek(now, data.settings);
   const since = weeksSinceDeload(now, data.settings, data.sessions);
   const trend = bodyweightTrend(data.bodyweight);
+  const due = weighInDue(data.bodyweight, dateKey(now));
+  const goal = data.settings.weightGoal;
 
   const tiles = h('div.stats.stats-3', null,
     h('div.stat', null, h('span.stat-label', null, 'This week'), h('span.stat-value', null, String(count), h('small', null, ' / 3'))),
     h(deload ? 'div.stat.stat-accent' : 'div.stat', null,
       h('span.stat-label', null, deload ? 'This week' : 'Since deload'),
       h('span.stat-value', null, deload ? 'Deload' : since === null ? '—' : `${since}`, !deload && since !== null ? h('small', null, ' wk') : null)),
-    h('button.stat.stat-btn', {
+    h(due ? 'button.stat.stat-btn.due' : 'button.stat.stat-btn', {
       type: 'button',
       'aria-expanded': String(weightOpen),
-      onclick: () => { weightOpen = !weightOpen; ctx.rerender(); },
+      onclick: () => { weightOpen = !weightOpen; goalOpen = false; ctx.rerender(); },
     },
       h('span.stat-label', null, 'Weight'),
       h('span.stat-value', null, trend ? `${trend.latest.kg}` : '+', trend ? h('small', null, ' kg') : null),
-      trend?.ratePerWeek != null ? h('span.stat-sub', null, fmtRate(trend.ratePerWeek)) : null));
+      due ? h('span.stat-sub', null, 'Weigh in')
+        : trend?.ratePerWeek != null ? h('span.stat-sub', null, fmtRate(trend.ratePerWeek)) : null));
 
   const out: HTMLElement[] = [tiles];
 
-  if (weightOpen) {
+  if (goalOpen || (goal === null && trend)) out.push(goalPanel(ctx));
+  else if (weightOpen) {
     const today = dateKey(now);
     const todays = data.bodyweight.find((e) => e.date === today);
     const input = h<HTMLInputElement>('input.num', {
@@ -64,9 +83,12 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
         ctx.rerender();
       },
     },
-    h('p.field-label', null, 'Weigh in once a week, same time of day (e.g. Monday morning).'),
+    h('p.field-label', null, 'Once a week is plenty. Any day is fine.'),
     h('div.row', null, input, h('button.primary', { type: 'submit' }, 'Save')),
-    trend?.ratePerWeek != null ? h('p.muted.small', null, verdictText(trend.ratePerWeek)) : null));
+    trend?.ratePerWeek != null ? h('p.muted.small', null, rateText(trend.ratePerWeek, trend.latest.kg, goal)) : null,
+    trend ? h('div.goal-line', null,
+      h('span', null, `Goal: ${GOALS.find(([id]) => id === goal)?.[1] ?? 'none'}`),
+      h('button.ghost', { type: 'button', onclick: () => { goalOpen = true; ctx.rerender(); } }, 'Change')) : null));
   }
 
   if (deload) {

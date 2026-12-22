@@ -4,9 +4,13 @@ import { DAY_TYPES, type Exercise, type Program, type Settings, type Slot } from
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Settings from any app version (or a backup) into the current shape. */
-export function normalizeSettings(raw: unknown): Settings {
+/**
+ * Settings from any app version (or a backup) into the current shape.
+ * Weight logged before goals existed was judged against losing, so that stays the goal.
+ */
+export function normalizeSettings(raw: unknown, hasWeight = false): Settings {
   const d = defaultSettings();
+  if (hasWeight) d.weightGoal = 'lose';
   if (!isObj(raw)) return d;
   const rest = isObj(raw.restSec) && isNum(raw.restSec.compound) && isNum(raw.restSec.isolation)
     ? { compound: raw.restSec.compound, isolation: raw.restSec.isolation }
@@ -16,6 +20,7 @@ export function normalizeSettings(raw: unknown): Settings {
     deloadWeeks: Array.isArray(raw.deloadWeeks) ? raw.deloadWeeks.filter((w): w is string => typeof w === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w)) : d.deloadWeeks,
     deloadDismissedWeek: typeof raw.deloadDismissedWeek === 'string' ? raw.deloadDismissedWeek : null,
     trackRir: typeof raw.trackRir === 'boolean' ? raw.trackRir : d.trackRir,
+    weightGoal: raw.weightGoal === null || ['lose', 'keep', 'gain', 'none'].includes(raw.weightGoal as string) ? (raw.weightGoal as Settings['weightGoal']) : d.weightGoal,
     lastBackupAt: isNum(raw.lastBackupAt) ? raw.lastBackupAt : null,
   };
 }
