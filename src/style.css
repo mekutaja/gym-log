@@ -165,10 +165,13 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .pill-muted { color: var(--text-3); }
 .last { display: flex; align-items: center; gap: 8px; margin: 6px 2px 12px; font-size: 15px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .last-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
-.up {
-  min-height: 40px; margin: -4px 0 12px; padding: 0 14px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); font-size: 15px; font-weight: 700;
-}
+.next { margin: 10px 0 14px; background: var(--surface-2); border-radius: var(--r-md); padding: 12px 14px; }
+.next-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.next p { margin: 4px 0 0; font-size: 15px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.next .next-date { font-size: 13px; color: var(--text-3); }
+.next .next-kg { font-size: 20px; font-weight: 750; color: var(--accent); line-height: 1.2; }
+.next small { font-size: 14px; font-weight: 600; color: var(--text-2); }
+.next .next-why { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 14px; }
 
 .set-head, .set-row { display: grid; grid-template-columns: 28px 1fr 1fr 56px; gap: 8px; align-items: center; }
 .set-head { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); padding: 0 0 6px; }

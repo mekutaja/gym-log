@@ -1,17 +1,34 @@
 import { doneSets } from '../domain/metrics';
-import { overloadSuggestion } from '../domain/overload';
+import { suggest, withSuggestion, type Suggestion } from '../domain/suggest';
 import { nextUnfinished } from '../domain/today';
-import { addSet, fillForward, formatLastTime, lastLog, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
-import type { ExerciseLog, Region, Session } from '../domain/types';
-import { formatTarget, parseKg, parseReps } from './format';
+import { addSet, fillForward, formatLastTime, lastEntry, lastLog, lastTimeGroups, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
+import type { ExerciseLog, Region, Session, Target } from '../domain/types';
+import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import { spinBox, spinHint } from './spin';
 import type { Ctx } from './today';
 
+/** "Last time | Today" with the reason below. */
+function nextBox(tip: Suggestion, target: Target, last: { at: number; log: ExerciseLog } | null, now: number): HTMLElement {
+  const reps = target.repMin === target.repMax ? `${target.repMax}` : `${target.repMin}–${target.repMax}`;
+  return h('div.next', null,
+    h('div.next-cols', null,
+      h('div', null,
+        h('span.last-label', null, 'Last time'),
+        last ? lastTimeGroups(last.log).map((g) => h('p', null, g)) : h('p', null, 'Not done yet'),
+        last ? h('p.next-date', null, `${dateLine(new Date(last.at))} · ${daysAgo(last.at, now)}`) : null),
+      h('div', null,
+        h('span.last-label', null, 'Today'),
+        h('p.next-kg', null,
+          tip.kg === null ? 'Find your weight' : tip.kg === 0 ? 'Bodyweight' : `${tip.kg} kg`,
+          tip.kg === null ? null : h('small', null, ` × ${reps}`)))),
+    h('p.next-why', null, tip.why));
+}
+
 /**
  * Exercise cards for a workout. live: the workout happening now (rest timer,
- * add-weight hint). Not live: editing a past workout. Every change is saved at once.
+ * suggested weight). Not live: editing a past workout. Every change is saved at once.
  */
 export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; onChange: () => void }) {
   const { store } = ctx;
@@ -30,11 +47,13 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     let log = session.exercises[index];
     const ex = store.exercise(log.exerciseId);
     const name = ex?.name ?? log.exerciseId;
-    const last = lastLog(prior(), log.exerciseId);
+    const lastAt = lastEntry(prior(), log.exerciseId);
+    const last = lastAt?.log ?? null;
     const lastText = last ? formatLastTime(last) : null;
-    const suggested = ex && opts.live && !session.deload ? overloadSuggestion(last, ex) : null;
-    // Hide the hint once every set still to do is at (or above) the suggested weight.
-    const up = suggested !== null && log.sets.some((s) => !s.done && (s.kg ?? 0) < suggested) ? suggested : null;
+    // Live workouts: last time next to today's suggested weight. Otherwise just the "Last" line.
+    const tip = ex && log.target && opts.live && !session.deload
+      ? suggest(ex, log.target, prior(), (id) => store.exercise(id)?.name ?? id)
+      : null;
     const lastDone = last ? doneSets(last) : [];
     let noteOpen = log.note !== '';
     const others = (log.alts ?? []).filter((o) => o.exerciseId !== log.exerciseId);
@@ -48,7 +67,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
               type: 'button',
               onclick: () => {
                 if (doneSets(log).length && !confirm(`Swap ${name} for ${oname}? Its logged sets are dropped.`)) return;
-                update(swapExercise(log, o, lastLog(prior(), o.exerciseId), session.deload), true);
+                const next = swapExercise(log, o, lastLog(prior(), o.exerciseId), session.deload);
+                update(opts.live && !session.deload ? withSuggestion(next, store.exercise(o.exerciseId), prior()) : next, true);
               },
             }, oname);
           }))
@@ -183,17 +203,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         h('h2', null, name),
         h(log.target ? 'span.pill' : 'span.pill.pill-muted', null, log.target ? formatTarget(log.target, ex) : 'Extra'),
       ),
-      h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
+      tip && log.target ? nextBox(tip, log.target, lastAt, session.startedAt) : h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
       swapRow,
-      up
-        ? h('button.up', {
-            type: 'button',
-            onclick: () => {
-              const first = log.sets.findIndex((s) => !s.done && s.reps === null);
-              if (first >= 0) update({ ...log, sets: fillForward(log.sets, first, up) }, true);
-            },
-          }, icon('up', 18), `Add weight · ${up} kg`)
-        : null,
       log.sets.length && log.sets.every((x) => x.secs != null) ? null : h('div.set-head', null, h('span', null, 'Set'), h('span', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'), h('span', null, 'Reps'), h('span')),
       rows,
       note,

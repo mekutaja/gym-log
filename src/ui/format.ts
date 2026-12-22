@@ -1,4 +1,4 @@
-import { formatDayMonth, localDate } from '../lib/dates';
+import { dateKey, daysBetweenKeys, formatDayMonth, localDate } from '../lib/dates';
 import type { DayType, Exercise, SessionDay, Target } from '../domain/types';
 
 export function parseKg(s: string): number | null {
@@ -29,4 +29,10 @@ const WEEKDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** "Fri 18.12", Tallinn time. */
 export function dateLine(d: Date): string {
   return `${WEEKDAY[localDate(d).weekday]} ${formatDayMonth(d)}`;
+}
+
+/** "today", "yesterday" or "3 days ago", by calendar days in Tallinn. */
+export function daysAgo(at: number, now: number): string {
+  const n = daysBetweenKeys(dateKey(new Date(at)), dateKey(new Date(now)));
+  return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
 }

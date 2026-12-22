@@ -116,3 +116,57 @@ Status: `NO (owner not interested, 20.12.2026)`
 - **Lighter pre-fill after a long break:** gaps between gym sessions are rarely long enough to matter, and the deload logic already covers stalls. Would add a message that can read as guilt.
 - **Backup reminder on the finish screen:** Settings already shows backup age; a prompt after workouts is the kind of noise you removed once. Still worth an occasional manual backup, since data lives only on the phone.
 - **Vibration at rest end:** iOS Safari has no Vibration API (already noted in `restTimer.ts`); needs the native wrapper in the backlog.
+
+## Round 3 — 22.12.2026
+
+Asked for: "some more cool changes". Checked against rounds 1–2, `docs/plan.md` and `src/`. Also left out: everything in the
+"Last time | Today" box being built now. More visual than earlier rounds, but no new tabs and nothing to fill in.
+
+Ranked, best first.
+
+### 1. Workout bar split by exercise
+Status: `PROPOSED — awaiting owner`
+- **Idea:** Split the progress bar at the top of the workout into one piece per exercise. Each piece fills as its sets are logged, the current one is brighter, and a tap jumps to that exercise.
+- **Why:** You see at a glance what's done, skipped and left. It is the same look you picked for the interval timer's round bar. If a machine is taken and you go out of order, one tap gets you back.
+- **Effort:** S. Replaces the current bar, adds no space → design variants. The jump can reuse the auto-scroll.
+- **Catch:** The bar sits at the top, so it's off screen once you scroll. Pinning it would make it more useful but takes a strip of screen; show both as variants. With 8–9 exercises the pieces are narrow, so the tap area must be taller than the bar.
+
+### 2. Big rest view
+Status: `PROPOSED — awaiting owner`
+- **Idea:** Tap the rest bar to open a full-screen countdown ring with the next set under it: exercise, set 2 of 3, kg × reps. It closes by itself when rest ends, or on a tap.
+- **Why:** You can read it with the phone on the floor or bench. It answers "how long, and what then?" in one look. Matches the interval timer's ring.
+- **Effort:** S–M. Rest timer + one overlay → design variants. The ring style exists; the rest bar must be told what the next set is.
+- **Catch:** Covers the cards, so it only opens on a tap, never by itself. The small bar may already be enough.
+
+### 3. Fix the weight mid-exercise
+Status: `PROPOSED — awaiting owner`
+- **Idea:** If the first set lands at least 2 reps outside the target range, offer one weight step down or up for the sets left: "Next sets: 20 kg?" One tap accepts, ignoring it changes nothing.
+- **Why:** Many weights are still first guesses. This corrects a wrong guess today instead of next week. It shows nothing when the weight was about right.
+- **Effort:** S–M. Logic + one line on the card → design variants. Off in deload weeks.
+- **Catch:** The 2-rep threshold is my rule of thumb, **unverified**. Evidence for adjusting load by performance is mixed: a 2022 meta-analysis found strength gains similar to preset loads ([Hickmott et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534/)), a 2021 one in athletes favoured adjusting ([Zhang et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC7994759/)). Neither tested this rule, so the case is convenience, not faster growth. Must agree with the Drop / Repeat rules in the plan.
+
+### 4. Finish screen where today's muscles light up (fun)
+Status: `PROPOSED — awaiting owner`
+- **Idea:** After Finish, show the body map with only today's muscles, lighting up one by one in about a second, plus time and sets. One "Done" button.
+- **Why:** Finishing now gives only a small toast. This is a nicer end and shows what you just trained. The planned lifetime milestones need a finish screen anyway.
+- **Effort:** M. New screen, body map reused for one workout → design variants. Best built together with the milestones.
+- **Catch:** One extra tap at the end of every workout, and the effect may wear off. A full-body day lights up most of the body, so A, B and C will look alike. No comparisons or scores on it.
+
+### 5. Finished exercises fold up
+Status: `PROPOSED — awaiting owner`
+- **Idea:** When every set of an exercise is logged, its card shrinks to one line: "✓ Lateral raise · 3 sets". Tap to open it again.
+- **Why:** The page gets shorter as you go, so what's left stands out.
+- **Effort:** M. Live workout only → design variants.
+- **Catch:** Folding moves the page under your thumb and has to work with the auto-scroll. Fixing a typo in the last set takes one more tap. The auto-scroll already solves part of this, and #1 may solve the rest.
+
+### 6. Muscle preview on "Up next"
+Status: `PROPOSED — awaiting owner`
+- **Idea:** A small body figure on the Today start card, with the muscles that workout will train coloured in.
+- **Why:** Shows what's coming faster than two exercise names and "+7 more", and makes the start card look better.
+- **Effort:** S–M. Body map and muscle data exist; needs a small version without labels → design variants.
+- **Catch:** Mostly decoration: all three days are full body, so the figures will look similar. Today already has a big body map further down. Skip it if #4 is chosen.
+
+### Considered and dropped
+- **A small tap you can feel when a set is logged:** the web workaround for iPhone haptics reportedly stopped working in iOS 26.5 ([ios-haptics](https://unpkg.com/ios-haptics@3.1.1/README.md)). Needs the native wrapper in the backlog.
+- **"+2 reps vs last time" after each exercise:** the Last time box already shows both numbers, and a quiet PR badge is planned. A third signal would be noise.
+- **A colour per day (A/B/C):** pretty, but you'd have to learn what the colours mean, and it weakens the orange that marks what to tap.

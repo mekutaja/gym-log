@@ -1,0 +1,109 @@
+import { doneSets, e1rm, bestE1rm } from './metrics';
+import { nextWeight } from './overload';
+import { lastEntry, lastLog } from './sessionBuilder';
+import type { Exercise, ExerciseLog, Session, Target } from './types';
+
+/** What to use today for one exercise, and why. */
+export interface Suggestion {
+  /** up: heavier. same: stay. level: one weight for all sets. down: lighter. start: guess for a new exercise. find: no data. */
+  kind: 'up' | 'same' | 'level' | 'down' | 'start' | 'find';
+  /** 0 is bodyweight, null means there is no number to give. */
+  kg: number | null;
+  why: string;
+}
+
+/**
+ * First weight for an exercise never logged, from the best estimated 1RM of a similar one:
+ * [similar exercise, share of its strength]. Rough, cautious guesses, not measured values.
+ */
+const SIMILAR: Record<string, [string, number][]> = {
+  'machine-chest-press': [['bench-press', 0.7]],
+  'incline-db-press': [['bench-press', 0.3]],
+  'machine-shoulder-press': [['bench-press', 0.5]],
+  'seated-db-shoulder-press': [['incline-db-press', 0.75], ['bench-press', 0.22]],
+  'seated-cable-row': [['lat-pulldown', 0.8]],
+  'wide-grip-cable-row': [['seated-cable-row', 0.85], ['lat-pulldown', 0.7]],
+  'seated-row-machine': [['seated-cable-row', 0.85], ['lat-pulldown', 0.7]],
+  'lat-pulldown': [['seated-cable-row', 1]],
+  'leaning-lateral-raise': [['lateral-raise', 1]],
+  'cable-lateral-raise': [['leaning-lateral-raise', 0.5], ['lateral-raise', 0.5]],
+  'cable-rear-delt-fly': [['cable-lateral-raise', 0.9], ['lateral-raise', 0.45]],
+  'db-reverse-fly': [['leaning-lateral-raise', 0.9], ['lateral-raise', 0.9]],
+  'overhead-cable-extension': [['triceps-pushdown', 0.75], ['bench-press', 0.3]],
+  'triceps-pushdown': [['overhead-cable-extension', 1.2], ['bench-press', 0.4]],
+  'db-fly': [['pec-deck', 0.3], ['incline-db-press', 0.5]],
+  'pec-deck': [['db-fly', 2.5]],
+  'incline-db-curl': [['hammer-curl', 0.8], ['preacher-curl', 0.5]],
+  'hammer-curl': [['incline-db-curl', 1.2], ['preacher-curl', 0.55]],
+  'preacher-curl': [['incline-db-curl', 1.8]],
+  'face-away-cable-curl': [['preacher-curl', 0.4], ['incline-db-curl', 0.7]],
+  'walking-lunge': [['split-squat', 1]],
+  'hack-squat': [['leg-press', 0.6]],
+  'leg-press': [['hack-squat', 1.4]],
+};
+
+/** Down to a weight that exists: dumbbells by 1 kg up to 10 and then by 2, others by the exercise's step. */
+function roundDown(kg: number, ex: Exercise): number {
+  if (ex.equipment === 'dumbbell') return Math.max(1, kg <= 10 ? Math.floor(kg) : Math.floor(kg / 2) * 2);
+  return Math.max(ex.incrementKg, Math.floor(kg / ex.incrementKg + 1e-9) * ex.incrementKg);
+}
+
+/** Weight that should allow `reps` with about two left. */
+const forReps = (max: number, reps: number) => max / (1 + (reps + 2) / 30);
+
+/** The weight held for at least two of the sets (one set: that set). */
+const heldWeight = (kgs: number[]) => [...kgs].sort((a, b) => b - a)[Math.min(1, kgs.length - 1)];
+
+const missed = (log: ExerciseLog, t: Target, kg: number) =>
+  doneSets(log).slice(0, t.sets).some((s) => (s.kg ?? 0) <= kg && s.reps! < t.repMin);
+
+/** `sessions`: only workouts before this one. */
+export function suggest(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id): Suggestion {
+  const entry = lastEntry(sessions, ex.id);
+  if (!entry) return firstTime(ex, target, sessions, names);
+
+  const last = entry.log;
+  const sets = doneSets(last).slice(0, target.sets);
+  const kgs = sets.map((s) => s.kg ?? 0);
+  const held = heldWeight(kgs);
+  const top = Math.max(...kgs);
+  const allTop = sets.length >= target.sets && sets.every((s) => s.reps! >= target.repMax);
+
+  if (top === 0)
+    return { kind: allTop ? 'up' : 'same', kg: 0, why: allTop ? 'All sets done. Go slower or make it harder' : `Get every set to ${target.repMax} reps` };
+  if (allTop && held > 0) return { kind: 'up', kg: nextWeight(held, ex), why: `You got ${target.repMax}+ reps on every set` };
+
+  // Only one set at the top weight: find one weight that fits all sets.
+  if (sets.length > 1 && held < top) {
+    const kg = Math.min(top, Math.max(held, roundDown(forReps(Math.max(...sets.map((s) => e1rm(s.kg ?? 0, s.reps!))), target.repMin), ex)));
+    return { kind: 'level', kg, why: 'Same weight on every set this time' };
+  }
+
+  if (missed(last, target, top)) {
+    const before = lastLog(sessions.filter((s) => s.startedAt < entry.at), ex.id);
+    const twice = before && Math.max(...doneSets(before).map((s) => s.kg ?? 0)) === top && missed(before, target, top);
+    if (twice) {
+      const kg = roundDown(top * 0.95, ex);
+      return { kind: 'down', kg, why: `Under ${target.repMin} reps two times in a row` };
+    }
+    return { kind: 'same', kg: top, why: `Get every set to at least ${target.repMin} reps` };
+  }
+  return { kind: 'same', kg: top, why: `Get every set to ${target.repMax} reps, then go up` };
+}
+
+function firstTime(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string): Suggestion {
+  if (ex.bodyweight) return { kind: 'start', kg: 0, why: 'First time. Start with bodyweight' };
+  for (const [id, share] of SIMILAR[ex.id] ?? []) {
+    const log = lastLog(sessions, id);
+    const max = log ? bestE1rm(log) : 0;
+    if (max > 0) return { kind: 'start', kg: roundDown(forReps(max * share, target.repMax), ex), why: `Guess, based on ${names(id).replace(/ \(.*\)$/, "")}` };
+  }
+  return { kind: 'find', kg: null, why: `Start light, add until ${target.repMax} reps feels hard` };
+}
+
+/** Fill the suggested weight into a fresh log (nothing logged yet). Without a number the log stays as it is. */
+export function withSuggestion(log: ExerciseLog, ex: Exercise | undefined, sessions: Session[]): ExerciseLog {
+  if (!ex || !log.target) return log;
+  const { kg } = suggest(ex, log.target, sessions);
+  return kg === null ? log : { ...log, sets: log.sets.map((s) => ({ ...s, kg })) };
+}

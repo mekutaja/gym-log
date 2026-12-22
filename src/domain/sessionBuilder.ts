@@ -7,19 +7,29 @@ const DEFAULT_ONE_OFF_SETS = 3;
 
 /** The newest log of an exercise with at least one logged set. */
 export function lastLog(sessions: Session[], exerciseId: string, excludeSessionId?: string): ExerciseLog | null {
+  return lastEntry(sessions, exerciseId, excludeSessionId)?.log ?? null;
+}
+
+/** Same, with when that workout started. */
+export function lastEntry(sessions: Session[], exerciseId: string, excludeSessionId?: string): { at: number; log: ExerciseLog } | null {
   let best: { at: number; log: ExerciseLog } | null = null;
   for (const s of sessions) {
     if (s.id === excludeSessionId || (best && s.startedAt <= best.at)) continue;
     const log = s.exercises.find((e) => e.exerciseId === exerciseId && doneSets(e).length > 0);
     if (log) best = { at: s.startedAt, log };
   }
-  return best?.log ?? null;
+  return best;
 }
 
 const fmtKg = (kg: number) => (kg === 0 ? 'BW' : `${kg} kg`);
 
 /** "60 kg × 10 · 9 · 8", or grouped by weight: "60 kg × 10 · 9, 62.5 kg × 8". */
 export function formatLastTime(log: ExerciseLog): string | null {
+  return lastTimeGroups(log).join(', ') || null;
+}
+
+/** The same, one text per weight: ["60 kg × 10 · 9", "62.5 kg × 8"]. */
+export function lastTimeGroups(log: ExerciseLog): string[] {
   const groups: { kg: number; reps: number[] }[] = [];
   for (const s of doneSets(log)) {
     const kg = s.kg ?? 0;
@@ -27,8 +37,7 @@ export function formatLastTime(log: ExerciseLog): string | null {
     if (g && g.kg === kg) g.reps.push(s.reps!);
     else groups.push({ kg, reps: [s.reps!] });
   }
-  if (!groups.length) return null;
-  return groups.map((g) => `${fmtKg(g.kg)} × ${g.reps.join(' · ')}`).join(', ');
+  return groups.map((g) => `${fmtKg(g.kg)} × ${g.reps.join(' · ')}`);
 }
 
 /** A fresh log: target set count (one fewer in deload), kg pre-filled from last time. */

@@ -2,6 +2,7 @@ import { doneSets } from '../domain/metrics';
 import { planDay } from '../domain/program';
 import { nextDay } from '../domain/rotation';
 import { startSession } from '../domain/sessionBuilder';
+import { withSuggestion } from '../domain/suggest';
 import { finishEstimate } from '../domain/eta';
 import { activeSession } from '../domain/today';
 import type { DayType, Session } from '../domain/types';
@@ -68,6 +69,8 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     }
     showPicker = false;
     const s = startSession(data, day, Date.now(), newId());
+    // Deload weeks keep last time's weights: no suggestions.
+    if (!s.deload) s.exercises = s.exercises.map((l) => withSuggestion(l, ctx.store.exercise(l.exerciseId), data.sessions));
     void ctx.store.putSession(s, false);
     ctx.rerender();
     window.scrollTo(0, 0);
