@@ -1,7 +1,9 @@
+import { AREA_LABEL, loadOn, noteJoint } from '../domain/joints';
 import { lastLog } from '../domain/sessionBuilder';
-import { backToPlanned, standInLog, standInsFor, useStandIn } from '../domain/standIn';
-import type { ExerciseLog, Session } from '../domain/types';
+import { applyRefit, backToPlanned, refit, standInLog, standInsFor, useStandIn } from '../domain/standIn';
+import type { Area, ExerciseLog, Session } from '../domain/types';
 import { h } from './h';
+import { openHurts } from './hurts';
 import { icon } from './icons';
 import type { Ctx } from './today';
 
@@ -43,10 +45,45 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
   const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } });
+  const { store } = ctx;
+  /** Put a changed workout in place, with a way back. */
+  const use = (next: Session, text: string, undoToo?: () => void) => {
+    const old = { exercises: session.exercises, sore: session.sore };
+    const at = Math.max(0, next.exercises.findIndex((l) => l.insteadOf === (log.insteadOf ?? log.exerciseId) && l.sets.some((s) => !s.done)));
+    session.exercises = next.exercises;
+    session.sore = next.sore;
+    void store.putSession(session);
+    done(next.exercises.some((l) => l.exerciseId === log.exerciseId && l.sets.some((s) => !s.done)) ? next.exercises.findIndex((l) => l.exerciseId === log.exerciseId) : at);
+    const el = h('div.toast.undo', { role: 'status' }, h('span', null, text), h('button', { type: 'button', onclick: () => {
+      el.remove();
+      session.exercises = old.exercises;
+      session.sore = old.sore;
+      undoToo?.();
+      void store.putSession(session);
+      done(index);
+    } }, 'Undo'));
+    document.body.append(el);
+    setTimeout(() => el.remove(), 6000);
+    // Undo restores the list as it was, so it must go once something new is logged or changed.
+    document.addEventListener('click', (e) => { if (!el.contains(e.target as Node)) el.remove(); }, { once: true, capture: true });
+  };
+  /** Remember that this exercise hurts a spot, and swap it now. */
+  const hurtsToo = (area: Area) => {
+    close();
+    const before = store.data.settings.joints;
+    void store.setSettings({ ...store.data.settings, joints: noteJoint(before, area, log.exerciseId, 'hurts') });
+    const sore = session.sore ?? [];
+    // Only this exercise: the rest was decided when the spot was picked.
+    const items = refit(session, store.data, sore).map((i) => (i.index === index ? i : { ...i, state: 'same' as const }));
+    use(applyRefit(session, store.data, items, sore), 'Remembered and swapped', () => void store.setSettings({ ...store.data.settings, joints: before }));
+  };
+  const spots = (session.sore ?? []).filter((a) => (loadOn(log.exerciseId, a, store.data.settings.joints) ?? 0) < 3);
   wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': 'Do another exercise' },
     h('h2', null, `Instead of ${ctx.store.exercise(log.exerciseId)?.name ?? log.exerciseId}`),
     h('p.muted.small', null, logged ? `Your ${logged} logged ${logged === 1 ? 'set stays' : 'sets stay'}. ${left} to go.` : 'Today only. Your program stays the same.'),
     standInRows(ctx, session, index, (at) => { close(); done(at); }),
+    spots.map((a) => h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => hurtsToo(a) }, `This hurts my ${a === 'back' ? 'lower back' : AREA_LABEL[a].toLowerCase()} too`)),
+    h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => { close(); openHurts(ctx, session, false, (next) => use(next, 'Workout changed')); } }, session.sore?.length ? 'Change what hurts' : 'Something hurts'),
     h('button.ghost.wide', { type: 'button', onclick: close }, 'Cancel')));
   document.addEventListener('keydown', esc);
   document.body.append(wrap);

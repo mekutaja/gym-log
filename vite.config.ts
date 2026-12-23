@@ -16,8 +16,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icons/apple-touch-icon.png', 'icons/favicon.svg'],
       manifest: {
-        name: 'Gym Log',
-        short_name: 'Gym Log',
+        name: 'Simple Gym Log',
+        short_name: 'Simple Gym Log',
         description: 'Fast, offline gym logging.',
         lang: 'en',
         start_url: base,

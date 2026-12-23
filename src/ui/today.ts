@@ -12,6 +12,7 @@ import { DAY_LABEL, dateLine } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
+import { openHurts } from './hurts';
 import { bodyMap } from './bodyMap';
 import { cfgLine, getRun, renderInterval } from './intervalTimer';
 import { todayStats } from './todayStats';
@@ -67,13 +68,19 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
       const q = `Discard the ${DAY_LABEL[active.day]} workout in progress (${n} logged set${n === 1 ? '' : 's'}) and start ${DAY_LABEL[day]}?`;
       if (!discard(ctx, active, q)) return;
     }
+    begin(plan(day));
+  };
+  const begin = (s: Session) => {
     showPicker = false;
-    const s = startSession(data, day, Date.now(), newId());
-    // Deload weeks keep last time's weights: no suggestions.
-    if (!s.deload) s.exercises = s.exercises.map((l) => withSuggestion(l, ctx.store.exercise(l.exerciseId), data.sessions));
     void ctx.store.putSession(s, false);
     ctx.rerender();
     window.scrollTo(0, 0);
+  };
+  const plan = (day: DayType): Session => {
+    const s = startSession(data, day, Date.now(), newId());
+    // Deload weeks keep last time's weights: no suggestions.
+    if (!s.deload) s.exercises = s.exercises.map((l) => withSuggestion(l, ctx.store.exercise(l.exerciseId), data.sessions));
+    return s;
   };
 
   const heroDay = active ? active.day : suggested;
@@ -133,6 +140,11 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
           h('span.hero-title', null, DAY_LABEL[suggested]),
           h('span.hero-sub', null, preview(suggested)),
           h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
+    active || run ? null
+      : h('button.hurt-row', {
+          type: 'button',
+          onclick: () => openHurts(ctx, plan(suggested), true, (s) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() })),
+        }, h('span', null, h('b', null, 'Something hurts?'), h('small', null, `Fit ${DAY_LABEL[suggested]} around it`)), icon('chevron', 20)),
     h('p.section-label', null, active ? 'Or switch to another day' : 'Or pick another day'),
     h('div.list', null,
       others.map((d) =>

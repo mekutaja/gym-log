@@ -1,4 +1,4 @@
-# Gym Log — working rules
+# Simple Gym Log — working rules
 
 - **Design changes:** before changing how anything looks, make 2–3 variants as screenshots
   (iPhone 14 Pro, dark), show them to the owner, and apply only the one they pick or adjust.

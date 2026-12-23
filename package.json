@@ -1,7 +1,7 @@
 {
   "name": "gym-log",
   "version": "1.0.0",
-  "description": "Personal gym log PWA",
+  "description": "Simple Gym Log: a fast, offline workout log (PWA)",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

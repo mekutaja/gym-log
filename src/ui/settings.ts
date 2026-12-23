@@ -103,7 +103,7 @@ export function renderSettings(ctx: Ctx): HTMLElement {
   });
 
   return h('main.screen', null,
-    h('header.page-head', null, h('p.overline', null, 'Gym Log'), h('h1', null, 'Settings')),
+    h('header.page-head', null, h('p.overline', null, 'Simple Gym Log'), h('h1', null, 'Settings')),
     h('section.panel', null,
       h('h2', null, 'Backup'),
       h('p.muted', null, `Last backup: ${backupAge(s.lastBackupAt)} · ${store.data.sessions.length} workout${store.data.sessions.length === 1 ? '' : 's'}`),
@@ -126,5 +126,5 @@ export function renderSettings(ctx: Ctx): HTMLElement {
       h('label.switch-row', null,
         h('span', null, h('h2', null, 'Track reps left'), h('span.muted.small', null, 'After logging a set, tap how many more reps you could have done (0–3+). Optional.')),
         rir)),
-    h('p.muted.small.center', null, `Gym Log · ${__APP_VERSION__}`));
+    h('p.muted.small.center', null, `Simple Gym Log · ${__APP_VERSION__}`));
 }

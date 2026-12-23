@@ -190,6 +190,7 @@ export function defaultSettings(): Settings {
     deloadDismissedWeek: null,
     trackRir: false,
     weightGoal: null,
+    joints: {},
     lastBackupAt: null,
   };
 }

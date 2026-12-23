@@ -1,4 +1,4 @@
-# Gym Log — plan
+# Simple Gym Log — plan
 
 Agreed with the owner on 19.12.2026. Each part ships on its own, in this order.
 
@@ -133,28 +133,58 @@ Happens to the owner, so it goes first.
   Log set that opens a sheet. B was an icon at the top, C opened in place under the name.
 - Still to do: try it on the iPhone at the gym.
 
-### Step 2: Something hurts
-- Separate from step 1: pick the sore spot, and exercises that load it are swapped automatically. The full list is shown
-  before starting, and any original can be put back. Main lifts too.
-- Picked by hand each workout, never remembered: easier to select than to forget to deselect.
-- No exercise for that muscle avoids the spot: a different muscle instead, said plainly, one extra exercise per muscle at most.
-- Tiers rank muscle growth, not joints, so a separate table says what loads a spot. No professional has checked it:
-  check it against published sources, grade it ("loads it a lot" / "a little") instead of yes/no.
-- Owner has bad knees and does leg extensions, so those stay available for a sore knee. The prototype's table was too strict.
-- "This hurts too" takes an exercise out for that spot from then on; needs an opposite for "this one is fine for me".
-- Says "avoids loading your wrist", never "safe". No diagnosis. Always shows: sharp, sudden or lasting pain, stop and
-  see a professional.
+### Step 2: Something hurts (done)
+Built 23.12.2026 on layout A. `src/domain/joints.ts`, `refit()` in `src/domain/standIn.ts`, `src/ui/hurts.ts`.
+- "Something hurts?" under the start card, and inside "Can't do this one" during a workout. Pick the spot, see every change,
+  put any original back, start. Main lifts too. Picked by hand each workout: easier to select than to forget to deselect.
+- No exercise for that muscle avoids the spot: a different muscle instead, said plainly, one extra per muscle at most.
+- Graded table (a lot / some / little): only "a lot" is swapped. Why: `docs/research/joints.md`.
+- "Always fine for me" and "This hurts too" are remembered per spot, and kept in backups.
+- Never says "safe", never diagnoses. Always shows: sharp, sudden or lasting pain, stop and see a professional.
+- Before other people use the app: a physio or trainer checks the table.
 
 ### Step 3: Short on time
 - Before starting and in the middle of a workout, with Undo.
 - From own pace over the last 10 workouts. Sets go first, most exercises stay. The Main lift keeps two sets.
 - Try on real data: the owner exports a backup. Used for testing only, never put in the repo.
 
-### Before shipping steps 2 and 3
+### Before shipping step 3
 - Read the studies in full; so far only search summaries were seen (Spiering 2021 on low volume, PubMed 33629972;
   free weights vs machines, PubMed 37582807).
-- Port the prototype's rule tests: fits every time limit, never leaves an exercise that loads a sore spot, never touches logged sets.
+- Port the prototype's rule tests: fits every time limit, never touches logged sets.
 - Test on the iPhone.
+
+## 3i. Change an exercise for good (planned 23.12.2026)
+Owner: "I cannot do regular squat, but I can smith machine squat", so it should become the Main lift and stay.
+Today the Program screen can only edit or remove a Main or Keep exercise, not replace it. This ends "Main is never swapped".
+
+- **In a workout:** after picking a stand-in, choose "Today only" or "From now on". Today only stays the default.
+- **In Program:** every exercise gets "Replace": the same stand-ins first, then search the whole list, then add your own.
+- What carries over: the place, the role (Main stays Main) and the number of sets. Reps: the new exercise's own if it has
+  them in the program, else the old ones. Weight: its own history, else a guess marked as one.
+- Rotate: only that one exercise is replaced, the others keep taking turns.
+- Nothing is lost: history stays, and the replaced exercise is first in the list, so going back is one tap.
+- Already in that day: not offered. The same exercise on two days: only that day changes.
+- Main lifts decide when a lighter week is suggested (`mainLifts`): a new Main starts from its own history.
+- "Something hurts" swaps stay for today only. A lasting problem is what "From now on" is for.
+- Needs the owner: a look for the "Today only / From now on" choice (2-3 variants), and whether the app asks by itself
+  after the same swap a few times. On 23.12.2026 the owner first agreed to never ask; this wish may change that.
+
+## 3j. An app for anyone (planned 23.12.2026)
+Owner: "I am the user, but another person could make this their app, because it should be." Name: **Simple Gym Log**.
+Each person's data stays on their own phone; no account needed. In this order:
+
+1. **Nothing about the owner in the code.** Rejected exercises and gym equipment (fixed in `standIn.ts`) become a choice per
+   person: "Don't offer this again" and "My gym has". Times are fixed to Tallinn (`src/lib/dates.ts`): use the phone's.
+2. **First start, under a minute:** what your gym has, how many days a week, and one or two lifts you know the weight of
+   (or "I'm new"), so weights are guesses instead of blank. Then the first workout.
+3. **Own exercises count fully:** ask for the muscle and the kind of movement, so stand-ins, the muscle map and
+   "Something hurts" work for them. Now they only get a name and upper/lower.
+4. **More than one program:** A/B/C full body as the start, 2 or 4 days later. kg or lb.
+5. **Feedback button** in Settings, so testers can write with what they were doing. Never sends workouts by itself.
+6. **Before sharing widely:** joint table checked by a professional, short privacy and health notes.
+
+A few friends can test after 1-3; until then they get the owner's gym and program.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
@@ -197,7 +227,6 @@ Happens to the owner, so it goes first.
   not per exercise; the app fills in the lighter weight, changeable. 14+ days about 10% lighter, 28+ 20% and one set fewer,
   56+ 30% and one set fewer (rule of thumb). Not a stall, no deload suggested right after, and climbing back goes faster.
 - No gym today: dumbbells only or nothing (rarely happens to the owner, 23.12.2026).
-- If the app goes public: users set their own rejected exercises and equipment (now fixed in `standIn.ts`).
 - Exercise library: suggest new alternatives per movement/muscle (content needs review).
 - Protein check-in (g/kg target per review).
 - Habit check-in: sweets kept out of the house today, yes/no.

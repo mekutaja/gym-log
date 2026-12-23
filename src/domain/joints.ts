@@ -1,0 +1,69 @@
+import type { Area, Settings } from './types';
+
+export const AREAS: readonly Area[] = ['shoulder', 'elbow', 'wrist', 'back', 'hip', 'knee'];
+export const AREA_LABEL: Record<Area, string> = { shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist', back: 'Lower back', hip: 'Hip', knee: 'Knee' };
+
+/**
+ * How much an exercise loads each spot: 2 a lot, 1 some, 0 little.
+ * Own judgement, guided by docs/research/joints.md. Not checked by a professional, so the app never calls anything safe.
+ * Order: shoulder, elbow, wrist, lower back, hip, knee.
+ */
+const LOAD: Record<string, string> = {
+  'bench-press': '212000', 'incline-db-press': '211000', 'machine-chest-press': '211000',
+  'pec-deck': '200000', 'db-fly': '211000',
+  'machine-shoulder-press': '211000', 'seated-db-shoulder-press': '211100',
+  'lat-pulldown': '110000', 'one-arm-pulldown': '110000',
+  'seated-row-machine': '010000', 'seated-cable-row': '010100', 'wide-grip-cable-row': '010100',
+  'cable-lateral-raise': '200000', 'cable-y-raise': '200000', 'leaning-lateral-raise': '200000', 'lateral-raise': '200000',
+  'cable-rear-delt-fly': '100000', 'db-reverse-fly': '100200',
+  'overhead-cable-extension': '222000', 'triceps-pushdown': '011000', 'db-overhead-extension': '222000',
+  'face-away-cable-curl': '111000', 'preacher-curl': '022000', 'db-preacher-curl': '021000', 'incline-db-curl': '121000',
+  'hammer-curl': '010000', 'cable-curl': '022000', 'biceps-curl': '021000',
+  squat: '101222', 'smith-squat': '100222', 'hack-squat': '000122', 'leg-press': '000121', 'leg-extension': '000001',
+  'walking-lunge': '000122',
+  'db-romanian-deadlift': '011220', 'romanian-deadlift': '011220', 'back-extension': '000210',
+  'leg-curl': '000001', 'hip-abduction': '000020',
+  'calf-raise': '000100', 'leg-press-calf-raise': '000000', 'one-leg-calf-raise': '000000',
+  'side-bend': '011200', 'cable-woodchop': '111210', 'hanging-knee-raise': '221120', 'lying-leg-raise': '000220',
+  'reverse-crunch': '000110', 'heel-taps': '000000',
+};
+
+/** What the owner said about one exercise and one spot; beats the table. */
+export type JointNotes = Settings['joints'];
+
+/** 3: the owner said it hurts. 0–2: the table. -1: the owner said it is fine. null: not known. */
+export function loadOn(id: string, area: Area, notes: JointNotes): number | null {
+  const own = notes[area]?.[id];
+  if (own) return own === 'hurts' ? 3 : -1;
+  return LOAD[id] ? Number(LOAD[id][AREAS.indexOf(area)]) : null;
+}
+
+/** The highest load on any of the sore spots, and where. null: not in the table. */
+export function worst(id: string, sore: Area[], notes: JointNotes): { area: Area; load: number } | null {
+  let out: { area: Area; load: number } | null = null;
+  for (const area of sore) {
+    const load = loadOn(id, area, notes);
+    if (load !== null && (!out || load > out.load)) out = { area, load };
+  }
+  return out;
+}
+
+/** Loads a sore spot a lot: swapped, and never offered. */
+export const tooMuch = (id: string, sore: Area[], notes: JointNotes) => (worst(id, sore, notes)?.load ?? 0) >= 2;
+
+export function noteJoint(notes: JointNotes, area: Area, id: string, say: 'hurts' | 'fine'): JointNotes {
+  return { ...notes, [area]: { ...notes[area], [id]: say } };
+}
+
+/** Joint notes from saved settings or a backup; anything malformed is dropped. */
+export function normalizeJoints(raw: unknown): JointNotes {
+  const out: JointNotes = {};
+  if (typeof raw !== 'object' || raw === null) return out;
+  for (const area of AREAS) {
+    const list = (raw as Record<string, unknown>)[area];
+    if (typeof list !== 'object' || list === null) continue;
+    const good = Object.entries(list).filter((e): e is [string, 'hurts' | 'fine'] => e[1] === 'hurts' || e[1] === 'fine');
+    if (good.length) out[area] = Object.fromEntries(good);
+  }
+  return out;
+}

@@ -45,7 +45,7 @@ async function boot() {
     });
   } catch (e) {
     console.error(e);
-    root.replaceChildren(h('main.screen', null, h('h1', null, 'Gym Log'), h('p', null, 'Storage could not be opened. Close and reopen the app.')));
+    root.replaceChildren(h('main.screen', null, h('h1', null, 'Simple Gym Log'), h('p', null, 'Storage could not be opened. Close and reopen the app.')));
     return;
   }
 

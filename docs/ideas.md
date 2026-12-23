@@ -195,3 +195,17 @@ Status: `PROPOSED — awaiting owner`
 - **Why:** Training together now means two apps, or one person not logging.
 - **Effort:** L.
 - **Catch:** Storage assumes one person. No use if you train alone.
+
+## Round 5: simpler and more satisfying (23.12.2026)
+Asked for by the owner: easier to use, visibly satisfying. All PROPOSED.
+
+1. **A finish worth reaching.** Now finishing shows one line of text. Instead: a short summary with sets, time, muscles lit up on
+   the body, and what went up since last time. Small. *Recommended first.*
+2. **A new best, seen at once.** The quiet PR badge planned with the Progress page, built earlier: the set's tile lights up only on
+   a real new best. Not "+2 reps" on every set, which was dropped before as noise. Small.
+3. **Plain words.** "Deload" -> "Lighter week", "Compound / Isolation" -> "Big lift / Small lift", "Rotate" -> "Takes turns". Small,
+   and it matters most for new people.
+4. **Open straight into the exercise.** Start goes to the first exercise shown big, the list one tap away. Fewer taps, one thing
+   on screen. Small, but changes a habit.
+5. **Quieter cards.** Set +/-, Note, Swap and Remove sit under every exercise and are rarely used. Move them behind one "..."
+   button. Medium.

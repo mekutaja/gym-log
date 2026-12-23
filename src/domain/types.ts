@@ -99,7 +99,12 @@ export interface Session {
   /** Set when the workout is finished; unset while in progress. */
   finishedAt?: number;
   exercises: ExerciseLog[];
+  /** Spots that hurt that day, so swaps during the workout avoid them too. */
+  sore?: Area[];
 }
+
+/** A spot that can hurt. */
+export type Area = 'shoulder' | 'elbow' | 'wrist' | 'back' | 'hip' | 'knee';
 
 export type WeightGoal = 'lose' | 'keep' | 'gain';
 
@@ -114,6 +119,8 @@ export interface Settings {
   trackRir: boolean;
   /** What bodyweight should do. null = not asked yet, 'none' = skipped the question. */
   weightGoal: WeightGoal | 'none' | null;
+  /** Per spot: exercises the owner said hurt it, or are fine for it. */
+  joints: Partial<Record<Area, Record<string, 'hurts' | 'fine'>>>;
   lastBackupAt: number | null;
 }
 
