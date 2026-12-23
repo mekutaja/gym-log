@@ -110,7 +110,50 @@ Decided 22.12.2026, so people other than the owner can use the app.
 - Gain target 0.25–0.5% of bodyweight a week (Iraki 2019 review, abstract only). "Same" is ±0.25 kg, a rule of thumb.
 - The three boxes on Today are back in one row, as meant.
 
-## 4. Progress dashboard (next)
+## 3h. Not a normal day (chosen 23.12.2026, next)
+Owner, after playing the prototype: "these are really cool". Layout A of two (every change shown with its reason;
+B was one quick sheet with the result as a sentence). Changes one workout, never the program.
+Prototype code: branch `claude/inspiring-einstein-ntn4c0`. It runs on made-up data and saves nothing, so it is a
+reference, not something to merge. Built in this order, each part shipped on its own.
+
+### Step 1: Comeback weights (small)
+- Gap today: `suggest()` ignores how long ago the last workout was, so after weeks off it gives the old weight or more.
+- 14+ days since any workout: about 10% lighter. 28+: 20% and one set fewer. 56+: 30% and one set fewer.
+  Rule of thumb: no study found that tested such steps.
+- "Welcome back" line on Today, and the reason in the Last time / Today box.
+- Still to solve, the prototype doesn't:
+  - Climbing back: the normal rule adds one step per workout, too slow after a 20–30% cut. Proposal: if every set reaches the
+    bottom of the range, go halfway back to the old weight; never above it until it has been matched.
+  - Mark the workout as a comeback, so it doesn't count as a stall.
+  - A break of 14+ days counts as the lighter week, so no deload is suggested right after it.
+
+### Step 2: Can't do this one (medium)
+- Button on the big exercise screen: up to three stand-ins, weight filled in from own history, else a guess marked as one.
+- Logged sets stay; the stand-in gets the sets left. Respects a sore spot or missing equipment chosen that day.
+- No good stand-in: say so, offer nothing.
+- Changes a rule: a Main lift may be swapped for one day. The program still never swaps it.
+- Postponing a busy machine stays out (owner's NO, 20.12.2026).
+
+### Step 3: Fit to today, time and equipment (large)
+- "Not a normal day?" under the start card; "Something changed?" in the workout, for the sets left only, with Undo.
+- Time: 10 minutes up to the whole workout, from own pace over the last 10 workouts. Weights stay, sets go.
+  Cut first: later sets, and muscles that already had work this week. The Main lift keeps two sets. Cutting order is our own rule.
+- Equipment: my gym / dumbbells / nothing. Needs new exercises (push-ups, pike push-ups, backpack row, reverse lunge,
+  single-leg glute bridge, one-leg calf raise) added once to saved data.
+- Backup, import and CSV must keep the new fields.
+
+### Step 4: Something hurts (medium, ships last)
+- Shoulder, elbow, wrist, lower back, hip, knee. What loads the spot most is swapped or left out.
+- Gate: the table of which exercise loads which joint is our own judgement. A physio or trainer checks it before this ships.
+- Never diagnoses, never suggests training through pain. Always shows: sharp, sudden or lasting pain, stop and see a professional.
+
+### Before shipping
+- Read the studies in full; so far only search summaries were seen (Spiering 2021 on low volume, PubMed 33629972;
+  free weights vs machines, PubMed 37582807).
+- Port the prototype's rule tests: fits every time limit, never leaves an exercise that loads a sore spot, never touches logged sets.
+- Test on the iPhone: the time slider and the sheets.
+
+## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
 - Ranges: 3 months (default) / 6 months / 1 year / All.

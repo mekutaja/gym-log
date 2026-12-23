@@ -24,7 +24,7 @@ Status: `PROPOSED — awaiting owner`
 - **Catch:** Wrong if the gym's plates differ from the defaults. Only covers `equipment: 'barbell'`.
 
 ### 3. "Short on time" trim
-Status: `PROPOSED — awaiting owner`
+Status: `CHOSEN → plan` (23.12.2026, as part of "Not a normal day", round 4)
 - **Idea:** One tap at the start: keep the Main lift as is, cut every other exercise to 2 sets (or drop the last 1–2 positions). Skipped positions come up first next time through the normal rotation.
 - **Why:** On a busy day a 35-minute workout beats a skipped one, and the app decides what to cut instead of you deciding mid-gym.
 - **Effort:** M. Logic (session builder) + one button → design variants.
@@ -169,3 +169,29 @@ Status: `NO (owner, 22.12.2026)`
 - **A small tap you can feel when a set is logged:** the web workaround for iPhone haptics reportedly stopped working in iOS 26.5 ([ios-haptics](https://unpkg.com/ios-haptics@3.1.1/README.md)). Needs the native wrapper in the backlog.
 - **"+2 reps vs last time" after each exercise:** the Last time box already shows both numbers, and a quiet PR badge is planned. A third signal would be noise.
 - **A colour per day (A/B/C):** pretty, but you'd have to learn what the colours mean, and it weakens the orange that marks what to tap.
+
+## Round 4 — 23.12.2026
+
+Asked for: exciting ideas that solve real problems for people. Before this, five themed logging screens (3D barbell, thermal body,
+marble jar, giant type, cash register) were prototyped and all declined ("this sucks"): themes around logging don't help.
+
+### 1. Not a normal day
+Status: `CHOSEN → plan` (23.12.2026: "these are really cool", layout A; plan 3h)
+- **Idea:** Refit today's workout when time is short, something hurts, equipment is missing or taken, or after weeks off.
+- **Why:** The plan is fine, but the day often isn't. The app decides what to change and shows why.
+- **Effort:** L in total, in four steps.
+- **Catch:** Comeback percentages, cutting order and the joint table are own rules, not measured.
+
+### 2. "Why am I stuck?"
+Status: `PROPOSED — awaiting owner`
+- **Idea:** A stalled lift shows one likely reason from the log (such as shorter rests) and one thing to try for 3 workouts.
+- **Why:** The app can already tell that a lift stalled, but not what to do about it. Fits the Progress page.
+- **Effort:** M–L.
+- **Catch:** Patterns, not proof. With little history it must say it doesn't know.
+
+### 3. Two people, one phone
+Status: `PROPOSED — awaiting owner`
+- **Idea:** The big exercise screen takes turns between you and a friend, each with their own weights.
+- **Why:** Training together now means two apps, or one person not logging.
+- **Effort:** L.
+- **Catch:** Storage assumes one person. No use if you train alone.
