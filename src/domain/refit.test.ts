@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackupJson, toBackupJson } from '../data/backup';
 import { defaultExercises, defaultProgram, defaultSettings } from './defaults';
-import { AREAS, loadOn, noteJoint, normalizeJoints, tooMuch } from './joints';
+import { AREAS, forgetJoint, loadOn, noteJoint, normalizeJoints, tooMuch } from './joints';
 import { startSession } from './sessionBuilder';
 import { applyRefit, refit, standInsFor } from './standIn';
 import { log, session, sets } from './testkit';
@@ -57,6 +57,14 @@ describe('refit', () => {
     expect(items[0].state).toBe('same');
     expect(items[s.exercises.findIndex((l) => l.exerciseId === 'leg-curl')].state).not.toBe('same');
     expect(items.some((i) => i.ex?.id === 'leg-curl')).toBe(false);
+  });
+
+  it('forgets a note, and only that one', () => {
+    const two = noteJoint(noteJoint(noteJoint({}, 'knee', 'squat', 'fine'), 'knee', 'leg-curl', 'hurts'), 'hip', 'squat', 'hurts');
+    const one = forgetJoint(two, 'knee', 'leg-curl');
+    expect(one).toEqual({ knee: { squat: 'fine' }, hip: { squat: 'hurts' } });
+    expect(forgetJoint(one, 'knee', 'squat')).toEqual({ hip: { squat: 'hurts' } });
+    expect(loadOn('leg-curl', 'knee', one)).toBe(1);
   });
 
   it('a swap during the workout still avoids the sore spot', () => {

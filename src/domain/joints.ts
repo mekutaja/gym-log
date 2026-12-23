@@ -55,6 +55,13 @@ export function noteJoint(notes: JointNotes, area: Area, id: string, say: 'hurts
   return { ...notes, [area]: { ...notes[area], [id]: say } };
 }
 
+/** Forget what was said about one exercise and one spot: the table decides again. */
+export function forgetJoint(notes: JointNotes, area: Area, id: string): JointNotes {
+  const { [id]: _gone, ...rest } = notes[area] ?? {};
+  const { [area]: _old, ...others } = notes;
+  return Object.keys(rest).length ? { ...others, [area]: rest } : others;
+}
+
 /** Joint notes from saved settings or a backup; anything malformed is dropped. */
 export function normalizeJoints(raw: unknown): JointNotes {
   const out: JointNotes = {};

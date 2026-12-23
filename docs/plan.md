@@ -139,6 +139,8 @@ Built 23.12.2026 on layout A. `src/domain/joints.ts`, `refit()` in `src/domain/s
   put any original back, start. Main lifts too. Picked by hand each workout: easier to select than to forget to deselect.
 - No exercise for that muscle avoids the spot: a different muscle instead, said plainly, one extra per muscle at most.
 - Missing: before a workout it only fits the day that is up next, not the other days (owner, 23.12.2026). Fix waits for the look.
+- Missing: "This hurts too" and "Always fine for me" can be undone for 6 seconds only (owner, 23.12.2026). A list with "Forget"
+  is needed. Logic done (`forgetJoint`), the look waits for a pick.
 - Graded table (a lot / some / little): only "a lot" is swapped. Why: `docs/research/joints.md`.
 - "Always fine for me" and "This hurts too" are remembered per spot, and kept in backups.
 - Never says "safe", never diagnoses. Always shows: sharp, sudden or lasting pain, stop and see a professional.
