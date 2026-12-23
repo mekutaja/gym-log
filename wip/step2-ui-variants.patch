@@ -1,0 +1,308 @@
+diff --git a/src/style.css b/src/style.css
+index bbade6e..5b9869e 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -484,3 +484,14 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
+ .hurt-cta .fx-cta { max-width: 520px; margin: 0 auto; }
+ .toast.undo { display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 16px; }
+ .toast.undo button { min-height: 44px; background: transparent; color: var(--accent); }
++
++.seg-when { grid-template-columns: 1fr 1fr; margin: 12px 0 4px; background: var(--surface-2); }
++.taken { min-height: 44px; margin: 10px 0 6px; padding: 0 16px; font-size: 15px; border-radius: 22px; }
++.hurt-days { margin: 16px 0 0; }
++.hurts .hurt-pick { margin-top: 12px; }
++.hv-day { display: flex; align-items: center; }
++.hv-day + .hv-day { border-top: 1px solid var(--line); }
++.hv-day .list-row { flex: 1; min-width: 0; }
++.hv-btn { flex: none; margin-right: 12px; min-height: 44px; padding: 0 14px; font-size: 14px; }
++.hv-under { display: flex; margin: 8px auto 0; background: transparent; color: var(--text-2); }
++.hv-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+diff --git a/src/ui/hurts.ts b/src/ui/hurts.ts
+index 5e1c649..1fa5b0c 100644
+--- a/src/ui/hurts.ts
++++ b/src/ui/hurts.ts
+@@ -1,7 +1,8 @@
+-import { AREA_LABEL, AREAS, loadOn, noteJoint, worst } from '../domain/joints';
++import { AREA_LABEL, AREAS, forgetJoint, loadOn, noteJoint, worst } from '../domain/joints';
+ import { applyRefit, refit, type RefitItem } from '../domain/standIn';
+-import type { Area, ExerciseLog, Session } from '../domain/types';
++import type { Area, DayType, ExerciseLog, Session } from '../domain/types';
+ import { FRONT, OUTLINE } from './anatomy';
++import { DAY_LABEL, DAY_SHORT } from './format';
+ import { h } from './h';
+ import { icon } from './icons';
+ import type { Ctx } from './today';
+@@ -38,10 +39,29 @@ function body(sore: Area[], toggle: (a: Area) => void): SVGSVGElement {
+   return svg;
+ }
+ 
++const NV = new URLSearchParams(location.search).get('n') ?? 'a'; // VARIANT
++export const NOTES_IN_SETTINGS = NV === 'a'; // VARIANT
++
++/** Everything remembered about these spots, each with a way to forget it. */
++export function jointNotes(ctx: Ctx, areas: readonly Area[], changed: () => void): HTMLElement[] {
++  const { store } = ctx;
++  const notes = store.data.settings.joints;
++  return areas.flatMap((a) => Object.entries(notes[a] ?? {}).map(([id, say]) => {
++    const name = store.exercise(id)?.name ?? id;
++    return h('li', null,
++      h('span.hurt-name', null, h('b', null, name), h('small', null, `${AREA_LABEL[a]}: ${say === 'hurts' ? 'hurts' : 'always fine'}`)),
++      h('button.hurt-act', { type: 'button', 'aria-label': `Forget ${name}, ${AREA_LABEL[a]}`, onclick: () => {
++        void store.setSettings({ ...store.data.settings, joints: forgetJoint(store.data.settings.joints, a, id) });
++        changed();
++      } }, 'Forget'));
++  }));
++}
++
+ /** Pick what hurts, see every change, then start (fresh) or go on with the workout. */
+-export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (next: Session) => void): void {
++export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (next: Session) => void, days?: { all: DayType[]; plan: (d: DayType) => Session }, start: Area[] = []): void {
+   const { store } = ctx;
+-  let sore: Area[] = [...(session.sore ?? [])];
++  let sore: Area[] = [...(session.sore ?? start)];
++  const dayRow = h('div');
+   const keep = new Set<string>();
+   const name = (id: string) => store.exercise(id)?.name ?? id;
+   const root = h('div.focus.hurts', { role: 'dialog', 'aria-label': 'Something hurts' });
+@@ -49,6 +69,7 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
+   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+   const pick = h('div.panel.hurt-pick');
+   const list = h('ul.hurt-list');
++  const remembered = h('div');
+   const sum = h('p.hurt-sum', { 'aria-live': 'polite' });
+   const cta = h<HTMLButtonElement>('button.primary.fx-cta', { type: 'button', onclick: () => {
+     const next = applyRefit(session, store.data, items, sore);
+@@ -93,6 +114,10 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
+   };
+ 
+   const draw = () => {
++    if (days) dayRow.replaceChildren(h('div.seg.hurt-days', { role: 'tablist', 'aria-label': 'Workout' }, days.all.map((d) => h(d === session.day ? 'button.seg-btn.on' : 'button.seg-btn', {
++      type: 'button', role: 'tab', 'aria-selected': String(d === session.day),
++      onclick: () => { session = days.plan(d); keep.clear(); draw(); },
++    }, `Day ${DAY_SHORT[d]}`))));
+     items = refit(session, store.data, sore, keep);
+     after = applyRefit(session, store.data, items, sore).exercises;
+     const toggle = (a: Area) => { sore = sore.includes(a) ? sore.filter((x) => x !== a) : [...sore, a]; keep.clear(); draw(); };
+@@ -105,13 +130,15 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
+     // Changes first; finished exercises have nothing left to decide.
+     const open = items.filter((i) => session.exercises[i.index].sets.some((s) => !s.done));
+     list.replaceChildren(...(sore.length ? [...open.filter((i) => i.state !== 'same'), ...open.filter((i) => i.state === 'same')].map(row) : []));
+-    cta.textContent = fresh ? 'Start workout' : 'Use this';
++    const known = NV === 'b' ? jointNotes(ctx, sore, draw) : [];
++    remembered.replaceChildren(...(known.length ? [h('p.section-label', null, 'You told me'), h('ul.hurt-list', null, known)] : []));
++    cta.textContent = fresh ? `Start ${DAY_LABEL[session.day]}` : 'Use this';
+     cta.disabled = !sore.length && !session.sore?.length;
+   };
+ 
+   root.append(
+     h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Close', onclick: close }, icon('x', 22))),
+-    h('h1', null, 'What hurts?'), pick, sum, list, h('div.hurt-cta', null, cta));
++    h('h1', null, 'What hurts?'), dayRow, pick, sum, list, remembered, h('div.hurt-cta', null, cta));
+   document.addEventListener('keydown', esc);
+   document.body.append(root);
+   draw();
+diff --git a/src/ui/settings.ts b/src/ui/settings.ts
+index 44d8b60..388abbc 100644
+--- a/src/ui/settings.ts
++++ b/src/ui/settings.ts
+@@ -3,7 +3,9 @@ import { fromCsv, toCsv } from '../data/csv';
+ import { weeksSinceDeload } from '../domain/deload';
+ import { dateKey, weekStartKey } from '../lib/dates';
+ import { requestPersistentStorage } from '../storage';
++import { AREAS } from '../domain/joints';
+ import { h } from './h';
++import { jointNotes, NOTES_IN_SETTINGS } from './hurts';
+ import type { Ctx } from './today';
+ 
+ /** Share sheet where it can take files (iOS: Save to Files), else a download. */
+@@ -122,6 +124,11 @@ export function renderSettings(ctx: Ctx): HTMLElement {
+       h('p.muted.small', null, 'One set fewer per exercise. Suggested on Today when your key lifts stop going up, at most every 6 weeks and at the latest every 8.'),
+       h('p.muted', null, inDeload ? 'This week is a lighter week.' : since === null ? 'No workouts yet.' : `${since} week${since === 1 ? '' : 's'} since the last lighter week.`),
+       h('button.secondary.wide', { type: 'button', onclick: toggleDeload }, inDeload ? 'Cancel this lighter week' : 'Make this week lighter')),
++    NOTES_IN_SETTINGS && Object.keys(s.joints).length
++      ? h('section.panel', null, h('h2', null, 'What hurts me'),
++          h('p.muted.small', null, 'What you told the app. Forget one, and it goes back to its own guess.'),
++          h('ul.hurt-list', null, jointNotes(ctx, AREAS, ctx.rerender)))
++      : null,
+     h('section.panel', null,
+       h('label.switch-row', null,
+         h('span', null, h('h2', null, 'Track reps left'), h('span.muted.small', null, 'After logging a set, tap how many more reps you could have done (0–3+). Optional.')),
+diff --git a/src/ui/standIn.ts b/src/ui/standIn.ts
+index 482a076..47b0efd 100644
+--- a/src/ui/standIn.ts
++++ b/src/ui/standIn.ts
+@@ -1,12 +1,17 @@
+ import { AREA_LABEL, loadOn, noteJoint } from '../domain/joints';
+ import { lastLog } from '../domain/sessionBuilder';
++import { canReplace, replaceInProgram, settleInSession, shouldAsk, swapKey } from '../domain/replace';
+ import { applyRefit, backToPlanned, refit, standInLog, standInsFor, useStandIn } from '../domain/standIn';
+-import type { Area, ExerciseLog, Session } from '../domain/types';
++import type { Area, DayType, Exercise, ExerciseLog, Session } from '../domain/types';
++import { DAY_LABEL } from './format';
+ import { h } from './h';
+ import { openHurts } from './hurts';
+ import { icon } from './icons';
+ import type { Ctx } from './today';
+ 
++const V = new URLSearchParams(location.search).get('v') ?? 'b'; // VARIANT
++let forGood = false; // VARIANT
++
+ export const canSwap = (session: Session, log: ExerciseLog) =>
+   session.day !== 'fun' && log.sets.some((s) => !s.done) && log.sets.every((s) => s.secs == null);
+ 
+@@ -20,13 +25,27 @@ function standInRows(ctx: Ctx, session: Session, index: number, done: (at: numbe
+     void ctx.store.putSession(session);
+     done(r.at);
+   };
++  const from = log.insteadOf ?? log.exerciseId;
++  const pick = (ex: Exercise) => {
++    const swap = () => go(useStandIn(index, ex, session, data));
++    const able = canReplace(data.program, session.day, from, ex.id);
++    if (V === 'a' && able) return askSheet(`${name(ex.id)} instead of ${name(from)}`, `From now on puts it in ${DAY_LABEL[session.day]} for good. You can change it back in Program.`, 'Today only', 'From now on', swap, () => { swap(); makePermanent(ctx, session, from, ex.id); }, true);
++    const ask = shouldAsk(data, session, from, ex.id);
++    swap();
++    if (V === 'b' && able && forGood) makePermanent(ctx, session, from, ex.id);
++    else if (ask) {
++      void ctx.store.setSettings({ ...data.settings, askedSwaps: [...data.settings.askedSwaps, swapKey(session.day as DayType, from, ex.id)] });
++      askSheet(`Third time instead of ${name(from)}`, `Put ${name(ex.id)} in ${DAY_LABEL[session.day]} for good? I only ask once.`, 'Keep it to today', 'From now on', () => {}, () => makePermanent(ctx, session, from, ex.id), false);
++    }
++    done(session.exercises.findIndex((l) => l.exerciseId === ex.id));
++  };
+   const back = log.insteadOf ? backToPlanned(index, session, data) : null;
+   const rows = standInsFor(log.exerciseId, session, data).map((ex) => {
+     const o = standInLog(index, ex, session, data);
+     const kg = o.sets[0]?.kg ?? null;
+     const t = o.target;
+     const known = lastLog(data.sessions, ex.id, session.id);
+-    return h('button.stand', { type: 'button', onclick: () => go(useStandIn(index, ex, session, data)) },
++    return h('button.stand', { type: 'button', onclick: () => pick(ex) },
+       h('span', null, h('b', null, name(ex.id)), h('small', null, known ? 'Done before' : kg ? 'New, weight is a guess' : 'New')),
+       h('span.stand-kg', null, kg === null ? 'Find weight' : kg === 0 ? 'Bodyweight' : `${kg} kg`,
+         h('small', null, `${o.sets.length}${t ? ` × ${t.repMin === t.repMax ? t.repMax : `${t.repMin}–${t.repMax}`}` : ' sets'}`)));
+@@ -38,6 +57,29 @@ function standInRows(ctx: Ctx, session: Session, index: number, done: (at: numbe
+   ];
+ }
+ 
++/** Put a stand-in in the program for good. The workout already has it. */
++export function makePermanent(ctx: Ctx, session: Session, from: string, to: string): void {
++  const { store } = ctx;
++  if (!canReplace(store.data.program, session.day, from, to)) return;
++  const old = { program: store.data.program, exercises: session.exercises };
++  const log = session.exercises.find((l) => l.exerciseId === to);
++  const t = log?.target ?? { repMin: 8, repMax: 12 };
++  const program = replaceInProgram(old.program, session.day, from, to, t);
++  void store.setProgram(program);
++  session.exercises = settleInSession(session, program, from, to);
++  void store.putSession(session);
++  ctx.toast(`${store.exercise(to)?.name ?? to} is now in ${DAY_LABEL[session.day]}`);
++}
++
++function askSheet(title: string, text: string, no: string, yes: string, onNo: () => void, onYes: () => void, noFirst: boolean): void {
++  const wrap = h('div.sheet-back');
++  const go = (f: () => void) => () => { wrap.remove(); f(); };
++  const a = h(noFirst ? 'button.primary.wide' : 'button.secondary.wide', { type: 'button', onclick: go(onNo) }, no);
++  const b = h(noFirst ? 'button.secondary.wide' : 'button.primary.wide', { type: 'button', onclick: go(onYes) }, yes);
++  wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': title }, h('h2', null, title), h('p.muted.small', null, text), h('div.stack', null, noFirst ? [a, b] : [b, a])));
++  document.body.append(wrap);
++}
++
+ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (at: number) => void): void {
+   const log = session.exercises[index];
+   const logged = log.sets.filter((s) => s.done).length;
+@@ -80,7 +122,8 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
+   const spots = (session.sore ?? []).filter((a) => (loadOn(log.exerciseId, a, store.data.settings.joints) ?? 0) < 3);
+   wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': 'Do another exercise' },
+     h('h2', null, `Instead of ${ctx.store.exercise(log.exerciseId)?.name ?? log.exerciseId}`),
+-    h('p.muted.small', null, logged ? `Your ${logged} logged ${logged === 1 ? 'set stays' : 'sets stay'}. ${left} to go.` : 'Today only. Your program stays the same.'),
++    h('p.muted.small', null, logged ? `Your ${logged} logged ${logged === 1 ? 'set stays' : 'sets stay'}. ${left} to go.` : V === 'b' && forGood ? `Changes ${DAY_LABEL[session.day]} for good. You can change it back in Program.` : 'Today only. Your program stays the same.'),
++    V === 'b' ? h('div.seg.seg-when', null, ['Today only', 'From now on'].map((t, i) => h(!!i === forGood ? 'button.seg-btn.on' : 'button.seg-btn', { type: 'button', onclick: () => { forGood = !!i; close(); openStandIns(ctx, session, index, done); } }, t))) : null,
+     standInRows(ctx, session, index, (at) => { close(); done(at); }),
+     spots.map((a) => h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => hurtsToo(a) }, `This hurts my ${a === 'back' ? 'lower back' : AREA_LABEL[a].toLowerCase()} too`)),
+     h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => { close(); openHurts(ctx, session, false, (next) => use(next, 'Workout changed')); } }, session.sore?.length ? 'Change what hurts' : 'Something hurts'),
+@@ -88,3 +131,4 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
+   document.addEventListener('keydown', esc);
+   document.body.append(wrap);
+ }
++export const VC = V === 'c'; // VARIANT
+diff --git a/src/ui/today.ts b/src/ui/today.ts
+index be4b564..ef17040 100644
+--- a/src/ui/today.ts
++++ b/src/ui/today.ts
+@@ -5,7 +5,8 @@ import { startSession } from '../domain/sessionBuilder';
+ import { withSuggestion } from '../domain/suggest';
+ import { finishEstimate } from '../domain/eta';
+ import { activeSession } from '../domain/today';
+-import type { DayType, Session } from '../domain/types';
++import { AREAS, AREA_LABEL } from '../domain/joints';
++import type { Area, DayType, Session } from '../domain/types';
+ import { formatTime } from '../lib/dates';
+ import { newId, type Store } from '../store';
+ import { DAY_LABEL, dateLine } from './format';
+@@ -25,6 +26,10 @@ export interface Ctx {
+   toast: (msg: string) => void;
+ }
+ 
++const HV = new URLSearchParams(location.search).get('h') ?? 'a'; // VARIANT
++let hv: Area[] = []; // VARIANT
++let hvOpen = false; // VARIANT
++
+ /** Back was tapped: show the day picker while the workout stays in progress. */
+ let showPicker = false;
+ /** The interval timer screen is open (setup or running). */
+@@ -97,6 +102,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
+     return n.slice(0, 2).join(' · ') + (n.length > 2 ? ` · +${n.length - 2} more` : '');
+   };
+ 
++  const hurt = (d: DayType, spots: Area[] = []) => openHurts(ctx, plan(d), true, (s) => begin(s), undefined, spots);
+   return h(
+     'main.screen',
+     null,
+@@ -140,17 +146,22 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
+           h('span.hero-title', null, DAY_LABEL[suggested]),
+           h('span.hero-sub', null, preview(suggested)),
+           h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
+-    active || run ? null
++    HV === 'b' && !active && !run ? h('button.hv-under', { type: 'button', onclick: () => hurt(suggested) }, 'Something hurts?') : null,
++    active || run || HV === 'b' ? null
++      : HV === 'c' ? h('div.hv-box', null,
++          h('button.hurt-row', { type: 'button', 'aria-expanded': String(hvOpen), onclick: () => { hvOpen = !hvOpen; ctx.rerender(); } },
++            h('span', null, h('b', null, hv.length ? `${hv.map((a) => AREA_LABEL[a]).join(', ')} hurts` : 'Something hurts?'), h('small', null, hv.length ? 'The day you start is fitted around it' : 'Pick it here, then pick any day')), icon('chevron', 20)),
++          hvOpen ? h('div.hv-chips', null, AREAS.map((a) => h(hv.includes(a) ? 'button.hurt-chip.on' : 'button.hurt-chip', { type: 'button', onclick: () => { hv = hv.includes(a) ? hv.filter((x) => x !== a) : [...hv, a]; ctx.rerender(); } }, AREA_LABEL[a]))) : null)
+       : h('button.hurt-row', {
+           type: 'button',
+-          onclick: () => openHurts(ctx, plan(suggested), true, (s) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() })),
+-        }, h('span', null, h('b', null, 'Something hurts?'), h('small', null, `Fit ${DAY_LABEL[suggested]} around it`)), icon('chevron', 20)),
++          onclick: () => openHurts(ctx, plan(suggested), true, (s) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() }), { all: data.program.order, plan }),
++        }, h('span', null, h('b', null, 'Something hurts?'), h('small', null, 'Fit any day around it')), icon('chevron', 20)),
+     h('p.section-label', null, active ? 'Or switch to another day' : 'Or pick another day'),
+     h('div.list', null,
+       others.map((d) =>
+-        h('button.list-row', { type: 'button', onclick: () => start(d) },
++        h('div.hv-day', null, h('button.list-row', { type: 'button', onclick: () => (HV === 'c' && hv.length ? hurt(d, hv) : start(d)) },
+           h('span.list-main', null, h('span.list-title', null, DAY_LABEL[d]), h('span.list-sub', null, preview(d))),
+-          icon('chevron', 20)))),
++          HV === 'b' ? null : icon('chevron', 20)), HV === 'b' ? h('button.hv-btn', { type: 'button', onclick: () => hurt(d) }, 'Hurts?') : null))),
+     bodyMap(ctx),
+   );
+ }
+diff --git a/src/ui/workoutCards.ts b/src/ui/workoutCards.ts
+index 84fbd5d..8005050 100644
+--- a/src/ui/workoutCards.ts
++++ b/src/ui/workoutCards.ts
+@@ -7,7 +7,7 @@ import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
+ import { h } from './h';
+ import { icon } from './icons';
+ import { spinBox, spinHint } from './spin';
+-import { canSwap, openStandIns } from './standIn';
++import { canSwap, makePermanent, openStandIns, VC } from './standIn';
+ import type { Ctx } from './today';
+ 
+ /** "Last time | Today" with the reason below. */
+@@ -257,6 +257,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean;
+         h('button.round', { type: 'button', 'aria-label': 'Note', onclick: () => { note.hidden = !note.hidden; if (!note.hidden) note.focus(); } }, icon('note', 20))),
+       h('h1', null, nameOf(log)),
+       log.insteadOf ? h('p.instead', null, `Instead of ${store.exercise(log.insteadOf)?.name ?? log.insteadOf}`) : null,
++      VC && swap && log.insteadOf ? h('button.taken', { type: 'button', onclick: () => { makePermanent(ctx, session, log.insteadOf!, log.exerciseId); renderCards(); } }, 'Make it permanent') : null,
+       h('p.fx-last', null, last ? `Last ${formatLastTime(last.log)} · ${daysAgo(last.at, session.startedAt)}` : 'First time'),
+       tip && tip.kg === null ? h('p.fx-last', null, tip.why) : null,
+       note,
