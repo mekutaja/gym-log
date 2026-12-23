@@ -84,6 +84,8 @@ export interface ExerciseLog {
   note: string;
   /** For a Rotate position: its options, so the exercise can be swapped in the workout. */
   alts?: SlotOption[];
+  /** Changed for today only: the weight shown and why. */
+  tip?: { kg: number | null; why: string };
 }
 
 export interface Session {
@@ -97,6 +99,8 @@ export interface Session {
   /** Set when the workout is finished; unset while in progress. */
   finishedAt?: number;
   exercises: ExerciseLog[];
+  /** What was different that day, so later swaps respect it. */
+  fit?: { sore: string[]; gear: string };
 }
 
 export type WeightGoal = 'lose' | 'keep' | 'gain';

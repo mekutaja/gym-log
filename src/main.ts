@@ -1,6 +1,4 @@
 import './style.css';
-import { setupPwa } from './pwa';
-import { requestPersistentStorage } from './storage';
 import { activeSession } from './domain/today';
 import { ScreenAwake, type WakeLockApi } from './lib/wakeLock';
 import { Store } from './store';
@@ -11,6 +9,8 @@ import { renderProgram } from './ui/program';
 import { RestTimerBar } from './ui/restTimer';
 import { renderSettings } from './ui/settings';
 import { renderToday, type Ctx } from './ui/today';
+import { runScene } from './scene';
+window.confirm = () => true; // the artifact frame blocks dialogs
 
 type Route = 'today' | 'history' | 'program' | 'settings';
 const ROUTES: { id: Route; label: string }[] = [
@@ -51,7 +51,7 @@ async function boot() {
 
   const timer = new RestTimerBar();
   const view = h('div.view');
-  const tabs = h('nav.tabbar', null, ROUTES.map((r) => h('a.tab', { href: `#/${r.id === 'today' ? '' : r.id}`, 'data-route': r.id }, icon(r.id, 22), h('span', null, r.label))));
+  const tabs = h('nav.tabbar', null, ROUTES.map((r) => h('a.tab', { href: `#${r.id}`, 'data-route': r.id }, icon(r.id, 22), h('span', null, r.label))));
   // iOS allows audio only from a tap: unlock on the first touch anywhere.
   document.addEventListener('pointerdown', () => timer.unlockAudio(), { once: true });
 
@@ -88,8 +88,7 @@ async function boot() {
 
   root.replaceChildren(view, h('div.bottom', null, timer.el, tabs), toastEl);
   render();
-  setupPwa(() => {});
-  void requestPersistentStorage();
+  void runScene(ctx);
 }
 
 void boot();

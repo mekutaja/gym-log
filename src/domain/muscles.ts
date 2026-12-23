@@ -71,6 +71,9 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'cable-crunch': ABS, 'ab-wheel': { primary: ['abs'], secondary: ['lats'] }, 'decline-situp': ABS,
   'pallof-press': ABS, 'cable-woodchop': ABS, 'dead-bug': ABS,
   'hanging-knee-raise': { primary: ['abs'], secondary: ['forearms'] }, 'lying-leg-raise': ABS, 'reverse-crunch': ABS,
+  'push-up': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
+  'pike-push-up': SHOULDER_PRESS, 'backpack-row': ROW, 'reverse-lunge': SINGLE_LEG,
+  'glute-bridge': { primary: ['glutes'], secondary: ['hamstrings'] }, 'one-leg-calf-raise': { primary: ['calves'] },
   'russian-twist': ABS, 'side-bend': ABS, 'heel-taps': ABS,
 };
 

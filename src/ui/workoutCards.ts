@@ -8,6 +8,7 @@ import { h } from './h';
 import { icon } from './icons';
 import { spinBox, spinHint } from './spin';
 import type { Ctx } from './today';
+import { openStandIn } from './fit';
 
 /** "Last time | Today" with the reason below. */
 function nextBox(tip: Suggestion, target: Target, last: { at: number; log: ExerciseLog } | null, now: number, onTap: () => void): HTMLElement {
@@ -205,7 +206,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const log = session.exercises[index];
     const ex = store.exercise(log.exerciseId);
     const last = lastEntry(prior(), log.exerciseId);
-    const tip = ex && log.target && !session.deload ? suggest(ex, log.target, prior()) : null;
+    const tip: Suggestion | null = log.tip ? { kind: 'same', ...log.tip } : ex && log.target && !session.deload ? suggest(ex, log.target, prior()) : null;
     const openAt = log.sets.findIndex((s) => !s.done);
     const at = focusSet !== null && log.sets[focusSet] ? focusSet : openAt >= 0 ? openAt : log.sets.length - 1;
     const s = log.sets[at];
@@ -254,7 +255,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         h('button.round', { type: 'button', 'aria-label': 'Note', onclick: () => { note.hidden = !note.hidden; if (!note.hidden) note.focus(); } }, icon('note', 20))),
       h('h1', null, nameOf(log)),
       h('p.fx-last', null, last ? `Last ${formatLastTime(last.log)} · ${daysAgo(last.at, session.startedAt)}` : 'First time'),
-      tip && tip.kg === null ? h('p.fx-last', null, tip.why) : null,
+      log.tip ? h('p.fx-last.fx-tip', null, log.tip.why) : null,
+      !log.tip && tip && tip.kg === null ? h('p.fx-last', null, tip.why) : null,
       note,
       h('div.fx-sets', null, tiles),
       fixOffer(index),
@@ -274,6 +276,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
           : s.done
             ? h('button.fx-cta', { type: 'button', onclick: () => undoAt(index, at) }, `Undo set ${at + 1}`)
             : h('button.primary.fx-cta', { type: 'button', onclick: () => logAt(index, at, kg, reps) }, icon('check', 24), `Log set ${at + 1}`),
+      opts.live && log.sets.some((x) => !x.done) ? h('button.ghost.wide.cant', { type: 'button', onclick: () => openStandIn(ctx, session, index, (at) => { if (at !== null) focus = at; focusSet = null; renderCards(); }) }, icon('swap', 18), "Can't do this one") : null,
       store.data.settings.trackRir && lastDoneSet >= 0 ? rirRow(index, lastDoneSet, `Set ${lastDoneSet + 1}: reps left`) : null);
   };
 
@@ -285,7 +288,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const last = lastAt?.log ?? null;
     const lastText = last ? formatLastTime(last) : null;
     // Live workouts: last time next to today's suggested weight. Otherwise just the "Last" line.
-    const tip = ex && log.target && opts.live && !session.deload
+    const tip: Suggestion | null = log.tip && opts.live ? { kind: 'same', ...log.tip } : ex && log.target && opts.live && !session.deload
       ? suggest(ex, log.target, prior(), (id) => store.exercise(id)?.name ?? id)
       : null;
     const lastDone = last ? doneSets(last) : [];

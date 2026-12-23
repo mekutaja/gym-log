@@ -16,6 +16,8 @@ import { bodyMap } from './bodyMap';
 import { cfgLine, getRun, renderInterval } from './intervalTimer';
 import { todayStats } from './todayStats';
 import { workoutCards } from './workoutCards';
+import { adapt, daysAway, easeFor } from '../domain/adapt';
+import { fitRow, openFit, withTips } from './fit';
 
 export interface Ctx {
   store: Store;
@@ -71,10 +73,20 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     const s = startSession(data, day, Date.now(), newId());
     // Deload weeks keep last time's weights: no suggestions.
     if (!s.deload) s.exercises = s.exercises.map((l) => withSuggestion(l, ctx.store.exercise(l.exerciseId), data.sessions));
+    const ease = s.deload ? null : easeFor(daysAway(data.sessions, s.startedAt));
+    if (ease) s.exercises = withTips(ctx, adapt(s, data, { mins: null, sore: [], gear: 'gym', ease }), ease);
     void ctx.store.putSession(s, false);
     ctx.rerender();
     window.scrollTo(0, 0);
   };
+
+  const plan = (day: DayType): Session => {
+    const s = startSession(data, day, Date.now(), newId());
+    if (!s.deload) s.exercises = s.exercises.map((l) => withSuggestion(l, ctx.store.exercise(l.exerciseId), data.sessions));
+    return s;
+  };
+  const away = daysAway(data.sessions, Date.now());
+  const ease = easeFor(away);
 
   const heroDay = active ? active.day : suggested;
   const others = data.program.order.filter((d) => d !== heroDay);
@@ -106,6 +118,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
         },
       }, icon('timer', 16), 'Timer')),
     todayStats(ctx),
+    ease && !active ? h('p.callout', null, h('strong', null, `Welcome back. ${away} days off.`), ` Weights start about ${Math.round((1 - ease.share) * 100)}% lighter today${ease.dropSet ? ', with one set fewer' : ''}. Reps decide how fast you climb back.`) : null,
     run
       ? [
           h('button.hero', { type: 'button', onclick: resume },
@@ -133,6 +146,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
           h('span.hero-title', null, DAY_LABEL[suggested]),
           h('span.hero-sub', null, preview(suggested)),
           h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
+    active || run ? null : fitRow('Not a normal day?', 'Less time, something hurts, another gym', () => openFit(ctx, plan(suggested), true, () => { showPicker = false; ctx.rerender(); window.scrollTo(0, 0); })),
     h('p.section-label', null, active ? 'Or switch to another day' : 'Or pick another day'),
     h('div.list', null,
       others.map((d) =>
@@ -200,6 +214,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
       h('button.btn-outline', { type: 'button', onclick: finish }, 'Finish')),
     h('div.progress', null, h('div.progress-track', null, progressFill), progressText),
     eta,
+    fitRow('Something changed?', 'Fit the rest to your time, body or gym', () => openFit(ctx, session, false, () => ctx.rerender())),
     cards,
     add,
     h('button.primary.wide.finish', { type: 'button', onclick: finish }, 'Finish workout'),

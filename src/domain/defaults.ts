@@ -67,6 +67,13 @@ const CATALOG: Def[] = [
   ['russian-twist', 'Russian twist', 'upper', { perSide: true }],
   ['side-bend', 'Side bend', 'upper', { perSide: true }],
   ['heel-taps', 'Heel taps', 'upper', { ...BW, perSide: true }],
+  // No equipment (used by Adapt)
+  ['push-up', 'Push-ups', 'upper', { ...C, ...BW }],
+  ['pike-push-up', 'Pike push-ups', 'upper', { ...C, ...BW }],
+  ['backpack-row', 'Backpack row', 'upper', { ...C, perSide: true }],
+  ['reverse-lunge', 'Reverse lunges', 'lower', { ...C, ...BW, perSide: true }],
+  ['glute-bridge', 'Single-leg glute bridge', 'lower', { ...BW, perSide: true }],
+  ['one-leg-calf-raise', 'One-leg calf raise', 'lower', { ...BW, perSide: true }],
 ];
 
 /** Multi-joint lifts get the longer rest. */
