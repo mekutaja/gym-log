@@ -50,7 +50,7 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
   const tiles = h('div.stats.stats-3', null,
     h('div.stat', null, h('span.stat-label', null, 'This week'), h('span.stat-value', null, String(count), h('small', null, ' / 3'))),
     h(deload ? 'div.stat.stat-accent' : 'div.stat', null,
-      h('span.stat-label', null, deload ? 'This week' : 'Normal weeks'),
+      h('span.stat-label', null, deload ? 'This week' : 'Full weeks'),
       h('span.stat-value', null, deload ? 'Lighter' : since === null ? '—' : `${since}`)),
     h(due ? 'button.stat.stat-btn.due' : 'button.stat.stat-btn', {
       type: 'button',
