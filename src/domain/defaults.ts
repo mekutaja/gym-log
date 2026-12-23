@@ -54,6 +54,16 @@ const CATALOG: Def[] = [
   ['leg-curl', 'Seated leg curl', 'lower', SMALL],
   ['back-extension', 'Back extension (45°)', 'lower', { ...BW, ...SMALL }],
   ['calf-raise', 'Standing calf raise', 'lower', SMALL],
+  // Stand-ins, not in the program (docs/plan.md 3h)
+  ['one-arm-pulldown', 'One-arm pulldown', 'upper', { ...C, perSide: true }],
+  ['cable-y-raise', 'Cable Y-raise', 'upper'],
+  ['db-overhead-extension', 'Overhead DB extension', 'upper', DB],
+  ['skull-crusher', 'Skull crusher (EZ bar)', 'upper'],
+  ['db-preacher-curl', 'DB preacher curl', 'upper', { ...DB, perSide: true }],
+  ['smith-squat', 'Smith machine squat', 'lower', { ...C, ...SMALL }],
+  ['hip-abduction', 'Hip abduction machine', 'lower', SMALL],
+  ['leg-press-calf-raise', 'Calf raise on leg press', 'lower'],
+  ['one-leg-calf-raise', 'One-leg DB calf raise', 'lower', { ...DB, perSide: true }],
   // Core
   ['cable-crunch', 'Cable crunch', 'upper'],
   ['ab-wheel', 'Ab wheel rollout', 'upper', BW],

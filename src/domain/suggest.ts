@@ -40,6 +40,15 @@ const SIMILAR: Record<string, [string, number][]> = {
   'walking-lunge': [['split-squat', 1]],
   'hack-squat': [['leg-press', 0.6]],
   'leg-press': [['hack-squat', 1.4]],
+  'smith-squat': [['squat', 0.8]],
+  'romanian-deadlift': [['db-romanian-deadlift', 1.7]], // both dumbbells together, a bit less
+  'one-arm-pulldown': [['lat-pulldown', 0.4]],
+  'cable-y-raise': [['cable-lateral-raise', 0.7]],
+  'lateral-raise': [['leaning-lateral-raise', 0.9]],
+  'db-overhead-extension': [['overhead-cable-extension', 0.5]],
+  'db-preacher-curl': [['incline-db-curl', 0.9]],
+  'biceps-curl': [['incline-db-curl', 1]],
+  'cable-curl': [['preacher-curl', 0.8]],
 };
 
 /** Down to a weight that exists: dumbbells by 1 kg up to 10 and then by 2, others by the exercise's step. */

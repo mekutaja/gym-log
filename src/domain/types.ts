@@ -84,6 +84,8 @@ export interface ExerciseLog {
   note: string;
   /** For a Rotate position: its options, so the exercise can be swapped in the workout. */
   alts?: SlotOption[];
+  /** A stand-in for today: the planned exercise it replaces. */
+  insteadOf?: string;
 }
 
 export interface Session {
