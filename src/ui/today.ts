@@ -12,6 +12,7 @@ import { DAY_LABEL, dateLine } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
+import { openFinished } from './finish';
 import { openHurts } from './hurts';
 import { bodyMap } from './bodyMap';
 import { cfgLine, getRun, renderInterval } from './intervalTimer';
@@ -184,10 +185,10 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
     } else {
       session.finishedAt = Date.now();
       void save();
-      ctx.toast(`Workout saved · ${sets} sets`);
     }
     ctx.rerender();
     window.scrollTo(0, 0);
+    if (sets > 0) openFinished(ctx, session);
   };
 
   // Back only leaves the screen: the workout stays in progress (and saved).

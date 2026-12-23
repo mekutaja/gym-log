@@ -488,3 +488,28 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .seg-when { grid-template-columns: 1fr 1fr; margin: 12px 0 4px; background: var(--surface-2); }
 .hurt-days { margin: 16px 0 0; }
 .hurts .hurt-pick { margin-top: 12px; }
+
+/* ---------- New best, finished, card buttons ---------- */
+.fx-set.best { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.fx-set.best small, .fx-set.best span { color: var(--accent); }
+.set-row.done.best .idx { justify-self: start; min-width: 24px; padding: 2px 0; border-radius: 7px; text-align: center; background: var(--accent); color: var(--accent-ink); }
+.fx-set.pop { animation: best-pop .7s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes best-pop {
+  0% { transform: scale(.94); box-shadow: 0 0 0 0 var(--accent); }
+  45% { transform: scale(1.06); box-shadow: 0 0 26px 2px rgba(255, 122, 26, .55); }
+  100% { transform: none; }
+}
+.more { flex: none; width: 44px; min-height: 44px; margin: -10px -10px -10px 0; padding: 0; background: transparent; color: var(--text-2); }
+.more[aria-expanded='true'] { color: var(--accent); }
+.finished { z-index: 41; padding-top: calc(env(safe-area-inset-top) + 28px); padding-bottom: calc(env(safe-area-inset-bottom) + 160px); }
+.finished h1 { font-size: 46px; }
+.fin-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 20px 0 8px; font-variant-numeric: tabular-nums; }
+.fin-nums b { display: block; font-size: 36px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.fin-nums b small { font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
+.fin-nums span { font-size: 14px; color: var(--text-2); }
+.fin-body .bm-svg { display: block; width: min(78%, 300px); height: auto; margin: 14px auto; }
+.fin-list { list-style: none; margin: 0; padding: 0; }
+.fin-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 50px; padding: 8px 2px; border-top: 1px solid var(--line); }
+.fin-list b { flex: none; color: var(--accent); font-variant-numeric: tabular-nums; }
+.best-tag { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.card-head .pill { margin-left: auto; }

@@ -93,6 +93,19 @@ function labels(list: [Muscle, number, number, number][], side: 'left' | 'right'
   return g;
 }
 
+const makeDefs = () => s('defs', {},
+  ...LEVELS.map(([c, e], i) => s('radialGradient', { id: `bm-l${i}`, cx: '50%', cy: '42%', r: '70%' },
+    s('stop', { offset: 0, 'stop-color': c }), s('stop', { offset: 1, 'stop-color': e }))),
+  s('filter', { id: 'bm-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' },
+    s('feGaussianBlur', { stdDeviation: 3.5, result: 'b' }),
+    s('feMerge', {}, s('feMergeNode', { in: 'b' }), s('feMergeNode', { in: 'SourceGraphic' }))));
+
+/** Front and back without labels, each muscle at the given level (0–4). */
+export function bodyFigures(level: (m: Muscle) => number, label: string): SVGElement {
+  return s('svg', { viewBox: `0 0 ${FIG_W * 2} ${VIEW_H}`, class: 'bm-svg', role: 'img', 'aria-label': label },
+    makeDefs(), figure(-26 * SCALE, FRONT, level), figure(FIG_W - 26 * SCALE, BACK, level));
+}
+
 let lastWeek = false;
 
 /** Front and back body, each muscle coloured by its logged sets this week (or last). */
@@ -105,13 +118,7 @@ export function bodyMap(ctx: Ctx): HTMLElement {
   const sunday = new Date(Date.parse(`${monday}T12:00:00Z`) + 6 * 86_400_000);
   const range = `${formatDayMonth(new Date(`${monday}T12:00:00Z`))} – ${formatDayMonth(sunday)}`;
 
-  const defs = s('defs', {},
-    ...LEVELS.map(([c, e], i) => s('radialGradient', { id: `bm-l${i}`, cx: '50%', cy: '42%', r: '70%' },
-      s('stop', { offset: 0, 'stop-color': c }), s('stop', { offset: 1, 'stop-color': e }))),
-    s('filter', { id: 'bm-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' },
-      s('feGaussianBlur', { stdDeviation: 3.5, result: 'b' }),
-      s('feMerge', {}, s('feMergeNode', { in: 'b' }), s('feMergeNode', { in: 'SourceGraphic' }))));
-
+  const defs = makeDefs();
   const svg = s('svg', { viewBox: `0 0 ${VIEW_W} ${VIEW_H}`, class: 'bm-svg', role: 'img', 'aria-label': 'Muscles trained, front and back' },
     defs,
     s('text', { x: FRONT_X + 100 * SCALE, y: 0, 'text-anchor': 'middle', class: 'bm-fig' }, 'FRONT'),

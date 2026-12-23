@@ -1,4 +1,5 @@
 import { doneSets } from '../domain/metrics';
+import { newBests } from '../domain/records';
 import { firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
 import { isFinished, nextUnfinished, upNext } from '../domain/today';
 import { addSet, fillForward, formatLastTime, lastEntry, lastLog, lastTimeGroups, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
@@ -42,6 +43,10 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
   const opened = new Set<string>();
   /** Just finished but waiting for its "reps left" tap, so it isn't folded yet. */
   let held: string | null = null;
+  /** Cards whose buttons (set, note, swap, remove) are shown, by exercise id. */
+  const moreOpen = new Set<string>();
+  /** The set logged just now, so a new best lights up once. */
+  let justLogged: { id: string; set: number } | null = null;
   /** "Keep" was tapped on the weight offer. */
   const keptWeight = new Set<string>();
   /** The exercise shown big, and the set picked there (null: the next open one). */
@@ -131,6 +136,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       return;
     }
     (document.activeElement as HTMLElement | null)?.blur();
+    justLogged = opts.live ? { id: log.exerciseId, set: i } : null;
     if (opts.live) {
       const { restSec: rest, trackRir } = store.data.settings;
       ctx.timer.start(store.exercise(log.exerciseId)?.compound ? rest.compound : rest.isolation);
@@ -144,6 +150,12 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       }
     }
     change(index, next, true);
+    // The big view may have moved on, or the card was used: say it in words then.
+    if (justLogged && newBests(next, session, store.data.sessions)[i] && !focusHost.querySelector('.fx-set.pop')) {
+      const { kg: k, reps: r } = next.sets[i];
+      ctx.toast(`New best: ${nameOf(next)} ${k ? `${k} kg × ${r}` : `${r} reps`}`);
+    }
+    justLogged = null;
     // Keep the weight offer clear of the rest bar.
     if (focus === null) cardEls.get(index)?.querySelector('.fix')?.scrollIntoView({ block: 'center' });
     if (opts.live) jumpFrom(index);
@@ -210,13 +222,14 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const openAt = log.sets.findIndex((s) => !s.done);
     const at = focusSet !== null && log.sets[focusSet] ? focusSet : openAt >= 0 ? openAt : log.sets.length - 1;
     const s = log.sets[at];
+    const bests = newBests(log, session, store.data.sessions);
     const tiles = log.sets.map((x, i) =>
-      h(`button.fx-set${x.done ? '.done' : ''}${i === at ? '.on' : ''}`, {
+      h(`button.fx-set${x.done ? '.done' : ''}${i === at ? '.on' : ''}${bests[i] ? '.best' : ''}${bests[i] && justLogged?.id === log.exerciseId && justLogged.set === i ? '.pop' : ''}`, {
         type: 'button',
-        'aria-label': `Set ${i + 1}`,
+        'aria-label': `Set ${i + 1}${bests[i] ? ', new best' : ''}`,
         'aria-pressed': String(i === at),
         onclick: () => { focusSet = i; renderCards(); },
-      }, h('small', null, `Set ${i + 1}`), h('span', null, x.done ? `${x.kg === 0 ? 'BW' : x.kg} × ${x.reps}` : i === openAt ? 'Now' : '–')));
+      }, h('small', null, bests[i] ? 'Best' : `Set ${i + 1}`), h('span', null, x.done ? `${x.kg === 0 ? 'BW' : x.kg} × ${x.reps}` : i === openAt ? 'Now' : '–')));
     const hint = s ? repsHint(index, at) : '';
     const typed = (next: ExerciseLog) => {
       change(index, next);
@@ -318,6 +331,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       change(index, next, redraw);
     };
 
+    const bests = newBests(log, session, store.data.sessions);
     const kgInputs: HTMLInputElement[] = [];
     // The next set to do gets swipe boxes (live workouts only).
     const spinAt = opts.live ? log.sets.findIndex((s) => !s.done && s.secs == null) : -1;
@@ -369,8 +383,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         for (let j = i - 1; j >= 0; j--) if (log.sets[j].kg !== null) return log.sets[j].kg;
         return lastDone[i]?.kg ?? lastDone.at(-1)?.kg ?? null;
       };
-      const row = h(s.done ? 'div.set-row.done' : spin ? 'div.set-row.spin-row' : 'div.set-row', null,
-        h('span.idx', null, i + 1),
+      const row = h(s.done ? `div.set-row.done${bests[i] ? '.best' : ''}` : spin ? 'div.set-row.spin-row' : 'div.set-row', null,
+        h('span.idx', bests[i] ? { title: 'New best' } : null, i + 1),
         spin ? spinBox(kg, { step: ex?.incrementKg ?? 2.5, min: 0, parse: parseKg, from: kgFrom }) : kg,
         spin ? spinBox(reps, { step: 1, min: 1, parse: parseReps, from: () => (placeholder === '' ? null : Number(placeholder)) }) : reps,
         check);
@@ -391,6 +405,46 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       oninput: () => update({ ...log, note: note.value }),
     });
 
+    const foot = h(
+      'div.card-foot',
+      { hidden: opts.live && !moreOpen.has(log.exerciseId) },
+      h('button.foot-btn', { type: 'button', 'aria-label': 'Add set', onclick: () => update(addSet(log), true) }, icon('plus', 18), 'Set'),
+      h('button.foot-btn', {
+        type: 'button',
+        'aria-label': 'Remove last set',
+        disabled: log.sets.length === 0,
+        onclick: () => update(removeSet(log, log.sets.length - 1), true),
+      }, icon('minus', 18), 'Set'),
+      h(noteOpen ? 'button.foot-btn.on' : 'button.foot-btn', {
+        type: 'button',
+        onclick: (e: Event) => {
+          (e.currentTarget as HTMLElement).classList.toggle('on');
+          noteOpen = !noteOpen;
+          note.hidden = !noteOpen;
+          if (noteOpen) note.focus();
+        },
+      }, icon('note', 18), 'Note'),
+      swapRow
+        ? h('button.foot-btn', {
+            type: 'button',
+            'aria-label': `Swap ${name}`,
+            onclick: (e: Event) => {
+              (e.currentTarget as HTMLElement).classList.toggle('on');
+              swapRow.hidden = !swapRow.hidden;
+            },
+          }, icon('swap', 18), 'Swap')
+        : null,
+      h('button.foot-btn.danger', {
+        type: 'button',
+        onclick: () => {
+          if (doneSets(log).length && !confirm(`Remove ${name} and its logged sets from this workout?`)) return;
+          session.exercises.splice(index, 1);
+          void save();
+          renderCards();
+        },
+      }, icon('trash', 18), 'Remove'),
+    );
+
     const el = h(
       'section.card',
       null,
@@ -399,51 +453,24 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         opts.live ? { onclick: () => openFocus(index) } : null,
         h('h2', null, opts.live ? h('button.name-btn', { type: 'button', 'aria-label': `Open ${name} big` }, name) : name),
         h(log.target ? 'span.pill' : 'span.pill.pill-muted', null, log.target ? formatTarget(log.target, ex) : 'Extra'),
+        opts.live ? h('button.more', {
+          type: 'button', 'aria-label': `More for ${name}`, 'aria-expanded': String(moreOpen.has(log.exerciseId)),
+          onclick: (e: Event) => {
+            e.stopPropagation();
+            const show = !moreOpen.has(log.exerciseId);
+            if (show) moreOpen.add(log.exerciseId);
+            else moreOpen.delete(log.exerciseId);
+            foot.hidden = !show;
+            (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(show));
+          },
+        }, icon('more', 22)) : null,
       ),
       tip && log.target ? nextBox(tip, log.target, lastAt, session.startedAt, () => openFocus(index)) : h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
       swapRow,
       log.sets.length && log.sets.every((x) => x.secs != null) ? null : h('div.set-head', null, h('span', null, 'Set'), h('span', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'), h('span', null, 'Reps'), h('span')),
       rows,
       note,
-      h(
-        'div.card-foot',
-        null,
-        h('button.foot-btn', { type: 'button', 'aria-label': 'Add set', onclick: () => update(addSet(log), true) }, icon('plus', 18), 'Set'),
-        h('button.foot-btn', {
-          type: 'button',
-          'aria-label': 'Remove last set',
-          disabled: log.sets.length === 0,
-          onclick: () => update(removeSet(log, log.sets.length - 1), true),
-        }, icon('minus', 18), 'Set'),
-        h(noteOpen ? 'button.foot-btn.on' : 'button.foot-btn', {
-          type: 'button',
-          onclick: (e: Event) => {
-            (e.currentTarget as HTMLElement).classList.toggle('on');
-            noteOpen = !noteOpen;
-            note.hidden = !noteOpen;
-            if (noteOpen) note.focus();
-          },
-        }, icon('note', 18), 'Note'),
-        swapRow
-          ? h('button.foot-btn', {
-              type: 'button',
-              'aria-label': `Swap ${name}`,
-              onclick: (e: Event) => {
-                (e.currentTarget as HTMLElement).classList.toggle('on');
-                swapRow.hidden = !swapRow.hidden;
-              },
-            }, icon('swap', 18), 'Swap')
-          : null,
-        h('button.foot-btn.danger', {
-          type: 'button',
-          onclick: () => {
-            if (doneSets(log).length && !confirm(`Remove ${name} and its logged sets from this workout?`)) return;
-            session.exercises.splice(index, 1);
-            void save();
-            renderCards();
-          },
-        }, icon('trash', 18), 'Remove'),
-      ),
+      foot,
     );
     return el;
   };

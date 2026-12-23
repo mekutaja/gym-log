@@ -192,10 +192,12 @@ A few friends can test after 1-3; until then they get the owner's gym and progra
 
 ## 3k. Simpler and more satisfying (chosen 23.12.2026, ideas round 5)
 Owner likes all but one. For the night of 23.-24.12.2026 the owner let me pick the looks myself.
-1. Finish screen: sets, time, muscles worked, what went up. Next after 3i.
-2. A set lights up on a real new best (the quiet PR badge from section 4, earlier).
+1. Finish screen (done): sets, minutes, what went up since last time, and the muscles of that workout lit on the body.
+   Minutes run to the last set, so a late Finish doesn't count. `src/domain/records.ts`, `src/ui/finish.ts`.
+2. New best (done): the set lights up only when it beats every set before it: a higher estimated max, or a heavier weight for the
+   planned reps; bodyweight by reps. Never on the first workout with an exercise.
 3. Plain words (done): lighter week, big lift / small lift. Rotate stays Rotate (owner put it back).
-4. Rarely used card buttons behind "...".
+4. Set +/-, Note, Swap and Remove are behind "..." on the card (done). Past workouts still show them, there you came to edit.
 - Declined: Start opening straight into the first exercise.
 
 ## 4. Progress dashboard (after 3h)
