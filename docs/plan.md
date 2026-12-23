@@ -117,7 +117,7 @@ Prototype code: branch `claude/inspiring-einstein-ntn4c0`. It runs on made-up da
 reference, not something to merge. Scope and rules below: owner's answers, 23.12.2026.
 Each step ships on its own, so the owner can try it at the gym while the next is built. Goes before Progress.
 
-### Step 1: Can't do this one, e.g. machine taken (in progress)
+### Step 1: Can't do this one, e.g. machine taken (done)
 Happens to the owner, so it goes first.
 - Up to three stand-ins, weight filled in from own history, else a guess marked as one. Today only.
 - A Main lift may be swapped too, but only when the owner taps it. Next time it is back.
@@ -129,7 +129,9 @@ Happens to the owner, so it goes first.
 - Logged sets stay; the stand-in gets the sets left. Can be switched back. Owner will mostly finish what they started.
 - Swapping often doesn't change the program, and the app doesn't ask (maybe later).
 - Fewer sets than planned never earn a heavier weight.
-- Logic: `src/domain/standIn.ts`, done. Look: waiting for the owner's pick of three variants.
+- Logic: `src/domain/standIn.ts`, look: `src/ui/standIn.ts`. Owner picked A of three (23.12.2026): a quiet button under
+  Log set that opens a sheet. B was an icon at the top, C opened in place under the name.
+- Still to do: try it on the iPhone at the gym.
 
 ### Step 2: Something hurts
 - Separate from step 1: pick the sore spot, and exercises that load it are swapped automatically. The full list is shown

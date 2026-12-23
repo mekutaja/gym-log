@@ -7,6 +7,7 @@ import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import { spinBox, spinHint } from './spin';
+import { canSwap, openStandIns } from './standIn';
 import type { Ctx } from './today';
 
 /** "Last time | Today" with the reason below. */
@@ -247,12 +248,15 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const lastDoneSet = log.sets.findLastIndex((x) => x.done);
     const waiting = held === log.exerciseId;
     const nextUp = waiting ? nextUnfinished(session.exercises, index) : null;
+    const swap = opts.live && canSwap(session, log);
+    const openSwap = () => openStandIns(ctx, session, index, (at) => { focus = at; focusSet = null; held = null; renderCards(); });
     return h('div.focus', { role: 'dialog', 'aria-label': nameOf(log) },
       h('div.fx-bar', null,
         h('button.round', { type: 'button', 'aria-label': 'Close', onclick: () => { focus = null; renderCards(); scrollToCard(index, false); } }, icon('x', 22)),
         h('span', null, `${index + 1} of ${session.exercises.length}`),
         h('button.round', { type: 'button', 'aria-label': 'Note', onclick: () => { note.hidden = !note.hidden; if (!note.hidden) note.focus(); } }, icon('note', 20))),
       h('h1', null, nameOf(log)),
+      log.insteadOf ? h('p.instead', null, `Instead of ${store.exercise(log.insteadOf)?.name ?? log.insteadOf}`) : null,
       h('p.fx-last', null, last ? `Last ${formatLastTime(last.log)} · ${daysAgo(last.at, session.startedAt)}` : 'First time'),
       tip && tip.kg === null ? h('p.fx-last', null, tip.why) : null,
       note,
@@ -274,6 +278,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
           : s.done
             ? h('button.fx-cta', { type: 'button', onclick: () => undoAt(index, at) }, `Undo set ${at + 1}`)
             : h('button.primary.fx-cta', { type: 'button', onclick: () => logAt(index, at, kg, reps) }, icon('check', 24), `Log set ${at + 1}`),
+      swap ? h('button.ghost.wide.cant', { type: 'button', onclick: openSwap }, icon('swap', 18), "Can't do this one") : null,
       store.data.settings.trackRir && lastDoneSet >= 0 ? rirRow(index, lastDoneSet, `Set ${lastDoneSet + 1}: reps left`) : null);
   };
 
