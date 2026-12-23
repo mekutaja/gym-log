@@ -138,9 +138,8 @@ Built 23.12.2026 on layout A. `src/domain/joints.ts`, `refit()` in `src/domain/s
 - "Something hurts?" under the start card, and inside "Can't do this one" during a workout. Pick the spot, see every change,
   put any original back, start. Main lifts too. Picked by hand each workout: easier to select than to forget to deselect.
 - No exercise for that muscle avoids the spot: a different muscle instead, said plainly, one extra per muscle at most.
-- Missing: before a workout it only fits the day that is up next, not the other days (owner, 23.12.2026). Fix waits for the look.
-- Missing: "This hurts too" and "Always fine for me" can be undone for 6 seconds only (owner, 23.12.2026). A list with "Forget"
-  is needed. Logic done (`forgetJoint`), the look waits for a pick.
+- Any day: the day is chosen on top of "What hurts?" (owner picked A of three; B was a button per day, C spot first).
+- What was remembered is listed in Settings with "Forget" (owner picked A of two; B was under the picked spot).
 - Graded table (a lot / some / little): only "a lot" is swapped. Why: `docs/research/joints.md`.
 - "Always fine for me" and "This hurts too" are remembered per spot, and kept in backups.
 - Never says "safe", never diagnoses. Always shows: sharp, sudden or lasting pain, stop and see a professional.
@@ -157,9 +156,9 @@ Built 23.12.2026 on layout A. `src/domain/joints.ts`, `refit()` in `src/domain/s
 - Port the prototype's rule tests: fits every time limit, never touches logged sets.
 - Test on the iPhone.
 
-## 3i. Change an exercise for good (planned 23.12.2026)
+## 3i. Change an exercise for good (done 23.12.2026)
 Owner: "I cannot do regular squat, but I can smith machine squat", so it should become the Main lift and stay.
-Today the Program screen can only edit or remove a Main or Keep exercise, not replace it. This ends "Main is never swapped".
+Before, the Program screen could only edit or remove a Main or Keep exercise. This ended "Main is never swapped".
 
 - **In a workout:** after picking a stand-in, choose "Today only" or "From now on". Today only stays the default.
 - **In Program:** every exercise gets "Replace": the same stand-ins first, then search the whole list, then add your own.
@@ -172,7 +171,8 @@ Today the Program screen can only edit or remove a Main or Keep exercise, not re
 - "Something hurts" swaps stay for today only. A lasting problem is what "From now on" is for.
 - The same swap three times on a day: the app asks once whether to make it permanent (owner: yes, 23.12.2026; earlier
   answer was never). Days when something hurt don't count.
-- Logic done: `src/domain/replace.ts`. Look: waiting for the owner's pick.
+- `src/domain/replace.ts`, `src/ui/standIn.ts`. Owner picked B of three: a "Today only / From now on" switch on top of the list.
+  A asked after every swap, C had a button afterwards.
 
 ## 3j. An app for anyone (planned 23.12.2026)
 Owner: "I am the user, but another person could make this their app, because it should be." Name: **Simple Gym Log**.
@@ -191,10 +191,10 @@ Each person's data stays on their own phone; no account needed. In this order:
 A few friends can test after 1-3; until then they get the owner's gym and program.
 
 ## 3k. Simpler and more satisfying (chosen 23.12.2026, ideas round 5)
-Owner likes all but one. Each visual part needs its own variants.
+Owner likes all but one. For the night of 23.-24.12.2026 the owner let me pick the looks myself.
 1. Finish screen: sets, time, muscles worked, what went up. Next after 3i.
 2. A set lights up on a real new best (the quiet PR badge from section 4, earlier).
-3. Plain words (done): lighter week, big lift / small lift, takes turns.
+3. Plain words (done): lighter week, big lift / small lift. Rotate stays Rotate (owner put it back).
 4. Rarely used card buttons behind "...".
 - Declined: Start opening straight into the first exercise.
 

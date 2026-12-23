@@ -3,7 +3,9 @@ import { fromCsv, toCsv } from '../data/csv';
 import { weeksSinceDeload } from '../domain/deload';
 import { dateKey, weekStartKey } from '../lib/dates';
 import { requestPersistentStorage } from '../storage';
+import { AREAS } from '../domain/joints';
 import { h } from './h';
+import { jointNotes } from './hurts';
 import type { Ctx } from './today';
 
 /** Share sheet where it can take files (iOS: Save to Files), else a download. */
@@ -122,6 +124,11 @@ export function renderSettings(ctx: Ctx): HTMLElement {
       h('p.muted.small', null, 'One set fewer per exercise. Suggested on Today when your key lifts stop going up, at most every 6 weeks and at the latest every 8.'),
       h('p.muted', null, inDeload ? 'This week is a lighter week.' : since === null ? 'No workouts yet.' : `${since} week${since === 1 ? '' : 's'} since the last lighter week.`),
       h('button.secondary.wide', { type: 'button', onclick: toggleDeload }, inDeload ? 'Cancel this lighter week' : 'Make this week lighter')),
+    Object.keys(s.joints).length
+      ? h('section.panel', null, h('h2', null, 'What hurts me'),
+          h('p.muted.small', null, 'What you told the app. Forget one, and it goes back to its own guess.'),
+          h('ul.hurt-list', null, jointNotes(ctx, AREAS, ctx.rerender)))
+      : null,
     h('section.panel', null,
       h('label.switch-row', null,
         h('span', null, h('h2', null, 'Track reps left'), h('span.muted.small', null, 'After logging a set, tap how many more reps you could have done (0–3+). Optional.')),

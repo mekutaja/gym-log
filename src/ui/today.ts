@@ -143,8 +143,8 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     active || run ? null
       : h('button.hurt-row', {
           type: 'button',
-          onclick: () => openHurts(ctx, plan(suggested), true, (s) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() })),
-        }, h('span', null, h('b', null, 'Something hurts?'), h('small', null, `Fit ${DAY_LABEL[suggested]} around it`)), icon('chevron', 20)),
+          onclick: () => openHurts(ctx, plan(suggested), true, (s) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() }), { all: data.program.order, plan }),
+        }, h('span', null, h('b', null, 'Something hurts?'), h('small', null, 'Fit any day around it')), icon('chevron', 20)),
     h('p.section-label', null, active ? 'Or switch to another day' : 'Or pick another day'),
     h('div.list', null,
       others.map((d) =>

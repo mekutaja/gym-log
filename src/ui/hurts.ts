@@ -1,7 +1,8 @@
-import { AREA_LABEL, AREAS, loadOn, noteJoint, worst } from '../domain/joints';
+import { AREA_LABEL, AREAS, forgetJoint, loadOn, noteJoint, worst } from '../domain/joints';
 import { applyRefit, refit, type RefitItem } from '../domain/standIn';
-import type { Area, ExerciseLog, Session } from '../domain/types';
+import type { Area, DayType, ExerciseLog, Session } from '../domain/types';
 import { FRONT, OUTLINE } from './anatomy';
+import { DAY_LABEL, DAY_SHORT } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -38,10 +39,26 @@ function body(sore: Area[], toggle: (a: Area) => void): SVGSVGElement {
   return svg;
 }
 
-/** Pick what hurts, see every change, then start (fresh) or go on with the workout. */
-export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (next: Session) => void): void {
+/** Everything remembered about these spots, each with a way to forget it. */
+export function jointNotes(ctx: Ctx, areas: readonly Area[], changed: () => void): HTMLElement[] {
+  const { store } = ctx;
+  const notes = store.data.settings.joints;
+  return areas.flatMap((a) => Object.entries(notes[a] ?? {}).map(([id, say]) => {
+    const name = store.exercise(id)?.name ?? id;
+    return h('li', null,
+      h('span.hurt-name', null, h('b', null, name), h('small', null, `${AREA_LABEL[a]}: ${say === 'hurts' ? 'hurts' : 'always fine'}`)),
+      h('button.hurt-act', { type: 'button', 'aria-label': `Forget ${name}, ${AREA_LABEL[a]}`, onclick: () => {
+        void store.setSettings({ ...store.data.settings, joints: forgetJoint(store.data.settings.joints, a, id) });
+        changed();
+      } }, 'Forget'));
+  }));
+}
+
+/** Pick what hurts, see every change, then start (fresh) or go on with the workout. days: which workout to start. */
+export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (next: Session) => void, days?: { all: DayType[]; plan: (d: DayType) => Session }): void {
   const { store } = ctx;
   let sore: Area[] = [...(session.sore ?? [])];
+  const dayRow = h('div');
   const keep = new Set<string>();
   const name = (id: string) => store.exercise(id)?.name ?? id;
   const root = h('div.focus.hurts', { role: 'dialog', 'aria-label': 'Something hurts' });
@@ -86,13 +103,17 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
     const next = it.ex ? after.find((l) => l.exerciseId === it.ex!.id) : undefined;
     return h(it.ex ? 'li.swapped' : 'li.out', null,
       h('span.hurt-name', null, h('b', null, it.ex ? name(it.ex.id) : name(id)),
-        h('small', null, it.ex ? `${name(id)} ${it.why}` : `Left out: ${it.why}. Nothing else fits`)),
+        h('small', null, it.ex ? `Instead of ${name(id)}, which ${it.why}` : `Left out: ${it.why}. Nothing else fits`)),
       h('span.hurt-side', null,
         next ? h('span.hurt-kg', null, kgText(next)) : null,
         h('button.hurt-act', { type: 'button', 'aria-label': `Put ${name(id)} back`, onclick: () => { keep.add(id); draw(); } }, 'Put back')));
   };
 
   const draw = () => {
+    if (days) dayRow.replaceChildren(h('div.seg.hurt-days', { role: 'tablist', 'aria-label': 'Workout' }, days.all.map((d) => h(d === session.day ? 'button.seg-btn.on' : 'button.seg-btn', {
+      type: 'button', role: 'tab', 'aria-selected': String(d === session.day),
+      onclick: () => { session = days.plan(d); keep.clear(); draw(); },
+    }, `Day ${DAY_SHORT[d]}`))));
     items = refit(session, store.data, sore, keep);
     after = applyRefit(session, store.data, items, sore).exercises;
     const toggle = (a: Area) => { sore = sore.includes(a) ? sore.filter((x) => x !== a) : [...sore, a]; keep.clear(); draw(); };
@@ -105,13 +126,13 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
     // Changes first; finished exercises have nothing left to decide.
     const open = items.filter((i) => session.exercises[i.index].sets.some((s) => !s.done));
     list.replaceChildren(...(sore.length ? [...open.filter((i) => i.state !== 'same'), ...open.filter((i) => i.state === 'same')].map(row) : []));
-    cta.textContent = fresh ? 'Start workout' : 'Use this';
+    cta.textContent = fresh ? `Start ${DAY_LABEL[session.day]}` : 'Use this';
     cta.disabled = !sore.length && !session.sore?.length;
   };
 
   root.append(
     h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Close', onclick: close }, icon('x', 22))),
-    h('h1', null, 'What hurts?'), pick, sum, list, h('div.hurt-cta', null, cta));
+    h('h1', null, 'What hurts?'), dayRow, pick, sum, list, h('div.hurt-cta', null, cta));
   document.addEventListener('keydown', esc);
   document.body.append(root);
   draw();

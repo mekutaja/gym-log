@@ -484,3 +484,7 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .hurt-cta .fx-cta { max-width: 520px; margin: 0 auto; }
 .toast.undo { display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 16px; }
 .toast.undo button { min-height: 44px; background: transparent; color: var(--accent); }
+
+.seg-when { grid-template-columns: 1fr 1fr; margin: 12px 0 4px; background: var(--surface-2); }
+.hurt-days { margin: 16px 0 0; }
+.hurts .hurt-pick { margin-top: 12px; }

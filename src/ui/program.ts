@@ -3,17 +3,18 @@ import { DAY_TYPES, type DayType, type Equipment, type Region, type Role, type S
 import { DAY_LABEL, DAY_SHORT, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
+import { openReplace } from './standIn';
 import type { Ctx } from './today';
 
 let currentDay: DayType = 'a';
 /** Open position, and which of its exercises is being edited (-1: none yet). */
 let editing: { slot: number; opt: number } | null = null;
 
-const ROLE_LABEL: Record<Role, string> = { main: 'Main', keep: 'Keep', rotate: 'Takes turns' };
+const ROLE_LABEL: Record<Role, string> = { main: 'Main', keep: 'Keep', rotate: 'Rotate' };
 const ROLE_HELP: Record<Role, string> = {
-  main: 'Main: the day\'s key lift. Always first, never swapped.',
+  main: 'Main: the day\'s key lift. Always first.',
   keep: 'Keep: in every workout of this day.',
-  rotate: 'Takes turns: one of these each time. The one done longest ago comes next. Swap in the workout if needed.',
+  rotate: 'Rotate: its exercises take turns. The one done longest ago comes next. Swap in the workout if needed.',
 };
 
 export function renderProgram(ctx: Ctx): HTMLElement {
@@ -94,7 +95,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('button.ghost.danger', {
         type: 'button',
         onclick: () => {
-          const where = lastOne ? `Day ${DAY_SHORT[currentDay]}` : 'this group';
+          const where = lastOne ? `Day ${DAY_SHORT[currentDay]}` : 'this rotation';
           if (!confirm(`Remove ${exName(o.exerciseId)} from ${where}? Its history stays.`)) return;
           if (lastOne) {
             editing = null;
@@ -105,6 +106,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           }
         },
       }, 'Remove'),
+      h('button.secondary', { type: 'button', onclick: () => openReplace(ctx, currentDay, o.exerciseId, () => { editing = null; ctx.rerender(); }) }, 'Replace'),
       h('button.primary', { type: 'submit' }, 'Save')));
   };
 
@@ -118,7 +120,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         if (!input.value.trim()) return input.focus();
         const first = slot.options[0];
         const ex = await store.ensureExercise(input.value, store.exercise(first.exerciseId)?.region ?? 'upper');
-        if (slot.options.some((o) => o.exerciseId === ex.id)) return ctx.toast(`${ex.name} is already in this group`);
+        if (slot.options.some((o) => o.exerciseId === ex.id)) return ctx.toast(`${ex.name} is already in this rotation`);
         const options = [...slot.options, { ...first, exerciseId: ex.id }];
         editing = { slot: i, opt: options.length - 1 };
         saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));
@@ -130,7 +132,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const open = editing?.slot === i;
     const rotating = slot.role === 'rotate' && slot.options.length > 1;
     const title = slot.options.map((o) => exName(o.exerciseId)).join(' / ');
-    const sub = rotating ? `${slot.options.length} exercises` : formatTarget(slot.options[0], store.exercise(slot.options[0].exerciseId));
+    const sub = rotating ? `Takes turns · ${slot.options.length} exercises` : formatTarget(slot.options[0], store.exercise(slot.options[0].exerciseId));
     const head = h('div.slot-row', null,
       h('button.slot-main', {
         type: 'button',
@@ -151,7 +153,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           if (r === slot.role) return;
           const keepIdx = Math.max(0, opt);
           if (r !== 'rotate' && slot.options.length > 1
-            && !confirm(`Keep only ${exName(slot.options[keepIdx].exerciseId)} here? The others leave this group; their history stays.`)) return;
+            && !confirm(`Keep only ${exName(slot.options[keepIdx].exerciseId)} here? The others leave this rotation; their history stays.`)) return;
           const next = setRole(slots, i, r, keepIdx);
           const at = next.findIndex((s) => s.options[0].exerciseId === slot.options[keepIdx].exerciseId && s.role === r);
           editing = { slot: at, opt: r === 'rotate' ? -1 : 0 };
@@ -168,7 +170,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
               onclick: () => { editing = { slot: i, opt: j === opt ? -1 : j }; ctx.rerender(); },
             }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(o, store.exercise(o.exerciseId)))),
             j === opt ? optionForm(i, j) : null))),
-          h('p.field-label.pad', null, 'Add an exercise that takes turns here'),
+          h('p.field-label.pad', null, 'Add an exercise to this rotation'),
           addOption(i),
         ]
       : optionForm(i, 0);
@@ -196,7 +198,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
   const total = slots.reduce((n, s) => n + (s.options[0]?.sets ?? 0), 0);
   return h('main.screen', null,
     h('header.page-head', null,
-      h('p.overline', null, `Order · ${program.order.map((d) => DAY_SHORT[d]).join(' → ')}`),
+      h('p.overline', null, `Rotation · ${program.order.map((d) => DAY_SHORT[d]).join(' → ')}`),
       h('h1', null, 'Program')),
     tabs,
     h('p.muted.small.day-sum', null, `${DAY_LABEL[currentDay]} · ${slots.length} exercises · about ${total} sets`),
