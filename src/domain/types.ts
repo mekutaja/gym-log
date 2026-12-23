@@ -34,6 +34,8 @@ export interface SlotOption {
   sets: number;
   repMin: number;
   repMax: number;
+  /** The exercise this one replaced for good, with its reps, so going back is easy. */
+  was?: { exerciseId: string; repMin: number; repMax: number };
 }
 
 /**
@@ -121,6 +123,8 @@ export interface Settings {
   weightGoal: WeightGoal | 'none' | null;
   /** Per spot: exercises the owner said hurt it, or are fine for it. */
   joints: Partial<Record<Area, Record<string, 'hurts' | 'fine'>>>;
+  /** Swaps the app already asked to make permanent. */
+  askedSwaps: string[];
   lastBackupAt: number | null;
 }
 

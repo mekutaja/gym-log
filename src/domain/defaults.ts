@@ -191,6 +191,7 @@ export function defaultSettings(): Settings {
     trackRir: false,
     weightGoal: null,
     joints: {},
+    askedSwaps: [],
     lastBackupAt: null,
   };
 }

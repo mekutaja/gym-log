@@ -207,7 +207,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
     h('button.back', { type: 'button', onclick: back, 'aria-label': 'Back to Today' }, icon('back', 22), 'Back'),
     h('header.session-head', null,
       h('div', null,
-        h('p.overline', null, dateLine(new Date(session.startedAt)), session.deload ? h('span.badge', null, 'Deload') : null),
+        h('p.overline', null, dateLine(new Date(session.startedAt)), session.deload ? h('span.badge', null, 'Lighter week') : null),
         h('h1', null, DAY_LABEL[session.day])),
       h('button.btn-outline', { type: 'button', onclick: finish }, 'Finish')),
     h('div.progress', null, h('div.progress-track', null, progressFill), progressText),

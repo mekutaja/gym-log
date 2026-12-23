@@ -47,7 +47,7 @@ function renderList(ctx: Ctx): HTMLElement {
           return h('section', null,
             h('p.section-label', null,
               `Week of ${formatDayMonth(monday)} · ${w.sessions.length} workout${w.sessions.length === 1 ? '' : 's'}`,
-              w.deload ? h('span.badge', null, 'Deload') : null),
+              w.deload ? h('span.badge', null, 'Lighter week') : null),
             h('div.list', null, w.sessions.map((s) => row(ctx, s))));
         }),
   );
@@ -151,7 +151,7 @@ function renderDetail(ctx: Ctx, session: Session): HTMLElement {
     h('button.back', { type: 'button', onclick: () => go('#/history'), 'aria-label': 'Back to History' }, icon('back', 22), 'History'),
     h('header.session-head', null,
       h('div', null,
-        h('p.overline', null, `${dateLine(start)} · ${formatTime(start)}`, session.deload ? h('span.badge', null, 'Deload') : null),
+        h('p.overline', null, `${dateLine(start)} · ${formatTime(start)}`, session.deload ? h('span.badge', null, 'Lighter week') : null),
         h('h1', null, DAY_LABEL[session.day])),
       h('button.btn-outline', { type: 'button', onclick: () => { editDate.hidden = !editDate.hidden; } }, 'Edit date')),
     editDate,

@@ -23,6 +23,7 @@ export function normalizeSettings(raw: unknown, hasWeight = false): Settings {
     trackRir: typeof raw.trackRir === 'boolean' ? raw.trackRir : d.trackRir,
     weightGoal: raw.weightGoal === null || ['lose', 'keep', 'gain', 'none'].includes(raw.weightGoal as string) ? (raw.weightGoal as Settings['weightGoal']) : d.weightGoal,
     joints: normalizeJoints(raw.joints),
+    askedSwaps: Array.isArray(raw.askedSwaps) ? raw.askedSwaps.filter((x): x is string => typeof x === 'string') : [],
     lastBackupAt: isNum(raw.lastBackupAt) ? raw.lastBackupAt : null,
   };
 }

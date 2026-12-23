@@ -138,6 +138,7 @@ Built 23.12.2026 on layout A. `src/domain/joints.ts`, `refit()` in `src/domain/s
 - "Something hurts?" under the start card, and inside "Can't do this one" during a workout. Pick the spot, see every change,
   put any original back, start. Main lifts too. Picked by hand each workout: easier to select than to forget to deselect.
 - No exercise for that muscle avoids the spot: a different muscle instead, said plainly, one extra per muscle at most.
+- Missing: before a workout it only fits the day that is up next, not the other days (owner, 23.12.2026). Fix waits for the look.
 - Graded table (a lot / some / little): only "a lot" is swapped. Why: `docs/research/joints.md`.
 - "Always fine for me" and "This hurts too" are remembered per spot, and kept in backups.
 - Never says "safe", never diagnoses. Always shows: sharp, sudden or lasting pain, stop and see a professional.
@@ -167,8 +168,9 @@ Today the Program screen can only edit or remove a Main or Keep exercise, not re
 - Already in that day: not offered. The same exercise on two days: only that day changes.
 - Main lifts decide when a lighter week is suggested (`mainLifts`): a new Main starts from its own history.
 - "Something hurts" swaps stay for today only. A lasting problem is what "From now on" is for.
-- Needs the owner: a look for the "Today only / From now on" choice (2-3 variants), and whether the app asks by itself
-  after the same swap a few times. On 23.12.2026 the owner first agreed to never ask; this wish may change that.
+- The same swap three times on a day: the app asks once whether to make it permanent (owner: yes, 23.12.2026; earlier
+  answer was never). Days when something hurt don't count.
+- Logic done: `src/domain/replace.ts`. Look: waiting for the owner's pick.
 
 ## 3j. An app for anyone (planned 23.12.2026)
 Owner: "I am the user, but another person could make this their app, because it should be." Name: **Simple Gym Log**.
@@ -185,6 +187,14 @@ Each person's data stays on their own phone; no account needed. In this order:
 6. **Before sharing widely:** joint table checked by a professional, short privacy and health notes.
 
 A few friends can test after 1-3; until then they get the owner's gym and program.
+
+## 3k. Simpler and more satisfying (chosen 23.12.2026, ideas round 5)
+Owner likes all but one. Each visual part needs its own variants.
+1. Finish screen: sets, time, muscles worked, what went up. Next after 3i.
+2. A set lights up on a real new best (the quiet PR badge from section 4, earlier).
+3. Plain words (done): lighter week, big lift / small lift, takes turns.
+4. Rarely used card buttons behind "...".
+- Declined: Start opening straight into the first exercise.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

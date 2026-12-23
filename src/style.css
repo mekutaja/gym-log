@@ -251,6 +251,7 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .role-main { background: var(--accent); color: var(--accent-ink); }
 .role-rotate { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .slot-panel { padding: 0 16px 8px; }
+.role-seg .seg-btn { padding: 0 4px; font-size: 15px; white-space: nowrap; }
 .role-seg { margin: 0 0 6px; background: var(--surface-3); }
 .opts { list-style: none; margin: 4px 16px 8px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
 .opts li + li { border-top: 1px solid var(--line); }

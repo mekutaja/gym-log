@@ -197,7 +197,8 @@ Status: `PROPOSED — awaiting owner`
 - **Catch:** Storage assumes one person. No use if you train alone.
 
 ## Round 5: simpler and more satisfying (23.12.2026)
-Asked for by the owner: easier to use, visibly satisfying. All PROPOSED.
+Asked for by the owner: easier to use, visibly satisfying. Owner likes all except 4 (23.12.2026): 1, 2, 3 and 5
+`CHOSEN → plan` 3k, 4 `NO`.
 
 1. **A finish worth reaching.** Now finishing shows one line of text. Instead: a short summary with sets, time, muscles lit up on
    the body, and what went up since last time. Small. *Recommended first.*

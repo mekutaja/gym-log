@@ -50,8 +50,8 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
   const tiles = h('div.stats.stats-3', null,
     h('div.stat', null, h('span.stat-label', null, 'This week'), h('span.stat-value', null, String(count), h('small', null, ' / 3'))),
     h(deload ? 'div.stat.stat-accent' : 'div.stat', null,
-      h('span.stat-label', null, deload ? 'This week' : 'Since deload'),
-      h('span.stat-value', null, deload ? 'Deload' : since === null ? '—' : `${since}`, !deload && since !== null ? h('small', null, ' wk') : null)),
+      h('span.stat-label', null, deload ? 'This week' : 'Normal weeks'),
+      h('span.stat-value', null, deload ? 'Lighter' : since === null ? '—' : `${since}`)),
     h(due ? 'button.stat.stat-btn.due' : 'button.stat.stat-btn', {
       type: 'button',
       'aria-expanded': String(weightOpen),
@@ -92,7 +92,7 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
   }
 
   if (deload) {
-    out.push(h('p.callout', null, 'Deload week: one set fewer per exercise. Same weights or a little lighter.'));
+    out.push(h('p.callout', null, 'Lighter week: one set fewer per exercise. Same weights or a little lighter.'));
   } else {
     const advice = deloadAdvice(now, data);
     if (advice) {
@@ -112,10 +112,10 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
             type: 'button',
             onclick: () => {
               void store.setSettings({ ...data.settings, deloadWeeks: [...data.settings.deloadWeeks, week] });
-              ctx.toast('Deload week: one set fewer per exercise');
+              ctx.toast('Lighter week: one set fewer per exercise');
               ctx.rerender();
             },
-          }, 'Deload this week'))));
+          }, 'Make this week lighter'))));
     }
   }
   return out;
