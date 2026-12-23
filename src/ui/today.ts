@@ -12,6 +12,7 @@ import { DAY_LABEL, dateLine } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
+import { openShort } from './short';
 import { openFinished } from './finish';
 import { openHurts } from './hurts';
 import { bodyMap } from './bodyMap';
@@ -84,6 +85,9 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     return s;
   };
 
+  const beginNow = (s: Session) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() });
+  const anyDay = { all: data.program.order, plan };
+
   const heroDay = active ? active.day : suggested;
   const others = data.program.order.filter((d) => d !== heroDay);
   const resume = () => {
@@ -142,10 +146,11 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
           h('span.hero-sub', null, preview(suggested)),
           h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
     active || run ? null
-      : h('button.hurt-row', {
-          type: 'button',
-          onclick: () => openHurts(ctx, plan(suggested), true, (s) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() }), { all: data.program.order, plan }),
-        }, h('span', null, h('b', null, 'Something hurts?'), h('small', null, 'Fit any day around it')), icon('chevron', 20)),
+      : h('div.odd-day', null,
+          h('button.hurt-row', { type: 'button', onclick: () => openHurts(ctx, plan(suggested), true, beginNow, anyDay) },
+            h('span', null, h('b', null, 'Something hurts?'), h('small', null, 'Train around it'))),
+          h('button.hurt-row', { type: 'button', onclick: () => openShort(ctx, plan(suggested), beginNow, anyDay) },
+            h('span', null, h('b', null, 'Short on time?'), h('small', null, 'Fit your minutes')))),
     h('p.section-label', null, active ? 'Or switch to another day' : 'Or pick another day'),
     h('div.list', null,
       others.map((d) =>
@@ -164,6 +169,15 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
   const save = () => store.putSession(session);
   // Estimated finish time, from this workout's own pace.
   const eta = h('p.eta', { hidden: true });
+  const short = h('button.short-btn', {
+    type: 'button',
+    onclick: () => openShort(ctx, session, (next) => {
+      session.exercises = next.exercises;
+      session.cut = next.cut;
+      void save();
+      ctx.rerender();
+    }),
+  });
   const progressFill = h('div.progress-fill');
   const progressText = h('span.progress-text');
   const updateProgress = () => {
@@ -173,6 +187,8 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
     const est = finishEstimate(session, Date.now());
     eta.textContent = est ? `~${est.minsLeft} min left · done ≈ ${formatTime(new Date(est.at))}` : '';
     eta.hidden = !est;
+    short.textContent = session.cut?.length ? 'Shortened. Change it' : 'Short on time?';
+    short.hidden = done === total && !session.cut?.length;
     progressFill.style.width = total ? `${(done / total) * 100}%` : '0';
   };
 
@@ -212,7 +228,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
         h('h1', null, DAY_LABEL[session.day])),
       h('button.btn-outline', { type: 'button', onclick: finish }, 'Finish')),
     h('div.progress', null, h('div.progress-track', null, progressFill), progressText),
-    eta,
+    h('div.eta-row', null, eta, short),
     cards,
     add,
     h('button.primary.wide.finish', { type: 'button', onclick: finish }, 'Finish workout'),

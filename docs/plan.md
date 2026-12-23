@@ -110,7 +110,7 @@ Decided 22.12.2026, so people other than the owner can use the app.
 - Gain target 0.25–0.5% of bodyweight a week (Iraki 2019 review, abstract only). "Same" is ±0.25 kg, a rule of thumb.
 - The three boxes on Today are back in one row, as meant.
 
-## 3h. Not a normal day (chosen 23.12.2026, in progress)
+## 3h. Not a normal day (chosen 23.12.2026, done)
 Owner, after playing the prototype: "these are really cool". Layout A of two (every change shown with its reason;
 B was one quick sheet with the result as a sentence). Changes one workout, never the program.
 Prototype code: branch `claude/inspiring-einstein-ntn4c0`. It runs on made-up data and saves nothing, so it is a
@@ -145,16 +145,14 @@ Built 23.12.2026 on layout A. `src/domain/joints.ts`, `refit()` in `src/domain/s
 - Never says "safe", never diagnoses. Always shows: sharp, sudden or lasting pain, stop and see a professional.
 - Before other people use the app: a physio or trainer checks the table.
 
-### Step 3: Short on time
-- Before starting and in the middle of a workout, with Undo.
-- From own pace over the last 10 workouts. Sets go first, most exercises stay. The Main lift keeps two sets.
-- Try on real data: the owner exports a backup. Used for testing only, never put in the repo.
-
-### Before shipping step 3
-- Read the studies in full; so far only search summaries were seen (Spiering 2021 on low volume, PubMed 33629972;
-  free weights vs machines, PubMed 37582807).
-- Port the prototype's rule tests: fits every time limit, never touches logged sets.
-- Test on the iPhone.
+### Step 3: Short on time (done)
+Built in the night of 23.-24.12.2026, look picked by me. `src/domain/fit.ts`, `src/ui/short.ts`.
+- "Short on time?" on Today (any day) and under the progress bar in a workout. A slider from 10 minutes up to all of it.
+- Own pace over the last 10 workouts; during a workout the same pace as "min left".
+- Sets go first; an exercise goes only when all others are down to one set (the day's first exercise keeps two).
+  Order: later sets, and muscles that already had work this week. Weights stay. This order is our own rule, not from a study.
+- Can always be undone: what was cut is kept with the workout (`Session.cut`), and goes to a stand-in if one was swapped in.
+- Not done: tried on the owner's own data (no backup yet), the studies read in full (blocked here), the iPhone test.
 
 ## 3i. Change an exercise for good (done 23.12.2026)
 Owner: "I cannot do regular squat, but I can smith machine squat", so it should become the Main lift and stay.

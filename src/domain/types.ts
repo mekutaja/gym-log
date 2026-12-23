@@ -103,6 +103,8 @@ export interface Session {
   exercises: ExerciseLog[];
   /** Spots that hurt that day, so swaps during the workout avoid them too. */
   sore?: Area[];
+  /** Taken out for lack of time, so it can come back: where it was, and the sets. */
+  cut?: { at: number; log: ExerciseLog }[];
 }
 
 /** A spot that can hurt. */

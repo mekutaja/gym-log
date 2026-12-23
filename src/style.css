@@ -513,3 +513,23 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .fin-list b { flex: none; color: var(--accent); font-variant-numeric: tabular-nums; }
 .best-tag { display: inline-block; margin-left: 8px; padding: 2px 7px; border-radius: 6px; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .card-head .pill { margin-left: auto; }
+
+/* ---------- Short on time ---------- */
+.odd-day { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.odd-day .hurt-row { justify-content: flex-start; padding: 8px 14px; }
+.odd-day .hurt-row b { font-size: 15px; white-space: nowrap; }
+.odd-day .hurt-row small { font-size: 13px; }
+.eta-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; }
+.eta-row .eta { padding: 0 4px; }
+.short-btn { flex: none; margin-left: auto; padding: 0 2px; min-height: 44px; background: transparent; color: var(--text-2); font-size: 14px; }
+.short-time { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; }
+.short-time b { font-size: 30px; font-weight: 800; letter-spacing: -.03em; }
+.short-time span { font-size: 14px; color: var(--text-2); }
+.short-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); }
+.short-range { appearance: none; -webkit-appearance: none; width: 100%; height: 48px; margin: 0; background: transparent; touch-action: pan-y; }
+.short-range::-webkit-slider-runnable-track { height: 10px; border-radius: 9px; background: linear-gradient(90deg, var(--accent) var(--p, 100%), var(--surface-3) 0); }
+.short-range::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -11px; border-radius: 50%; background: var(--text); border: 0; box-shadow: 0 2px 10px #000a; }
+.short-range:focus-visible { outline: 2px solid var(--accent); border-radius: 12px; }
+.short-pips { flex: none; display: flex; gap: 4px; }
+.short-pips i { width: 22px; height: 6px; border-radius: 3px; background: var(--surface-3); }
+.short-pips i.on { background: var(--accent); }
