@@ -1,7 +1,6 @@
 import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings, v3Slots, v5Triceps } from './defaults';
-import { isGear } from './gym';
 import { normalizeJoints } from './joints';
-import { DAY_TYPES, type Exercise, type Program, type Settings, type Slot } from './types';
+import { DAY_TYPES, PLAN_DAYS, type Exercise, type Program, type Settings, type Slot } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -32,12 +31,8 @@ export function normalizeSettings(raw: unknown, hasWeight = false): Settings {
     weightGoal: raw.weightGoal === null || ['lose', 'keep', 'gain', 'none'].includes(raw.weightGoal as string) ? (raw.weightGoal as Settings['weightGoal']) : d.weightGoal,
     joints: normalizeJoints(raw.joints),
     askedSwaps: Array.isArray(raw.askedSwaps) ? raw.askedSwaps.filter((x): x is string => typeof x === 'string') : [],
-    gear: Array.isArray(raw.gear) ? raw.gear.filter(isGear) : null,
     never: Array.isArray(raw.never) ? raw.never.filter((x): x is string => typeof x === 'string') : BEFORE_CHOICE,
     perWeek: isNum(raw.perWeek) && raw.perWeek >= 1 && raw.perWeek <= 7 ? raw.perWeek : d.perWeek,
-    known: isObj(raw.known)
-      ? Object.fromEntries(Object.entries(raw.known).flatMap(([id, x]) => (isObj(x) && isNum(x.kg) && isNum(x.reps) && x.kg > 0 && x.reps > 0 ? [[id, { kg: x.kg, reps: x.reps }]] : [])))
-      : {},
     // Settings from before the first start existed belong to someone who is already going.
     begun: typeof raw.begun === 'boolean' ? raw.begun : true,
     lastBackupAt: isNum(raw.lastBackupAt) ? raw.lastBackupAt : null,
@@ -67,11 +62,12 @@ export function normalizeExercises(list: Exercise[]): Exercise[] {
 
 const ROLES = ['main', 'keep', 'rotate'];
 
-/** A full body A/B/C program as saved by this version, or null. */
+/** A program as saved by this or an earlier version, or null. Before version 7 there was only A/B/C. */
 function validProgram(raw: unknown, known: Set<string>): Program | null {
   if (!isObj(raw) || !Array.isArray(raw.order) || !raw.order.length || !isObj(raw.days)) return null;
-  if (!raw.order.every((d) => DAY_TYPES.includes(d))) return null;
-  for (const day of DAY_TYPES) {
+  const old = (isNum(raw.version) ? raw.version : 1) < PROGRAM_VERSION;
+  if (!raw.order.every((d) => (old ? DAY_TYPES : PLAN_DAYS).includes(d)) || new Set(raw.order).size !== raw.order.length) return null;
+  for (const day of old ? DAY_TYPES : (raw.order as string[])) {
     const slots = raw.days[day];
     if (!Array.isArray(slots)) return null;
     for (const sl of slots) {

@@ -13,7 +13,7 @@ const inDay = (program: Program, day: DayType, id: string) => place(program, day
 
 /** `from` can become `to` in that day: `from` is there, and `to` isn't yet. */
 export const canReplace = (program: Program, day: Session['day'], from: string, to: string): day is DayType =>
-  isProgramDay(day) && inDay(program, day, from) && !inDay(program, day, to);
+  isProgramDay(program, day) && inDay(program, day, from) && !inDay(program, day, to);
 
 /**
  * The program with one exercise replaced for good, in that day only. Place, role and number of sets stay.
@@ -69,7 +69,7 @@ export function shouldAsk(data: AppData, session: Session, from: string, to: str
 
 /** Marks the swap in the workout itself as planned from now on. */
 export function settleInSession(session: Session, program: Program, from: string, to: string): Session['exercises'] {
-  const slot = isProgramDay(session.day) ? program.days[session.day].find((s) => s.options.some((o) => o.exerciseId === to)) : undefined;
+  const slot = isProgramDay(program, session.day) ? program.days[session.day].find((s) => s.options.some((o) => o.exerciseId === to)) : undefined;
   return session.exercises.map((l) => {
     if (l.exerciseId !== to || l.insteadOf !== from) return l;
     const { insteadOf: _gone, alts: _old, ...rest } = l;

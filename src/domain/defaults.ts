@@ -197,10 +197,8 @@ export function defaultSettings(): Settings {
     weightGoal: null,
     joints: {},
     askedSwaps: [],
-    gear: null,
     never: [],
     perWeek: 3,
-    known: {},
     begun: false,
     lastBackupAt: null,
   };

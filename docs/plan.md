@@ -176,13 +176,15 @@ Before, the Program screen could only edit or remove a Main or Keep exercise. Th
 Owner: "I am the user, but another person could make this their app, because it should be." Name: **Simple Gym Log**.
 Each person's data stays on their own phone; no account needed. In this order:
 
-1. **Nothing about the owner in the code** (logic done 24.12.2026). Equipment and "never offer" are per person
-   (`src/domain/gym.ts`); phones from before keep what was never offered. Times follow the phone. Weekly goal per person.
-   Settings for these: waiting for the owner's look.
-2. **First screen: which plan** (owner, 24.12.2026). Full body, Upper / Lower, Push / Pull / Legs, or "My own days".
-   One screen, then track. Research: `docs/research/splits.md`. Look: waiting for the owner's pick (A, B, C).
+1. **Nothing about the owner in the code** (done 24.12.2026). "Never offer" is per person; phones from before keep what was
+   never offered. Times follow the phone. Still to do: a place to change "never offer".
+2. **First screen: which plan** (done 24.12.2026). Full body, Upper / Lower, Push / Pull / Legs or "My own days".
+   Owner picked B of three, "the plain list where one tap picks the plan"; A was cards with the week, C tabs with exercises.
+   `src/domain/plans.ts`, `src/ui/plan.ts`. Research: `docs/research/splits.md`.
    Dropped: questions about equipment, days a week and known lifts. Owner: "getting too far from the name", it is a simple
-   gym log. Their unused logic (`gym.ts` equipment, `start.ts`, `known`, `perWeek`) goes out when this is built.
+   gym log.
+   Still to do, each needs the owner's pick of a look: change the plan later (now only Undo right after picking),
+   and name your own days or have another number than three (now Day A, B, C).
 3. **Own exercises count fully:** ask for the muscle and the kind of movement, so stand-ins, the muscle map and
    "Something hurts" work for them. Now they only get a name and upper/lower.
 4. kg or lb.

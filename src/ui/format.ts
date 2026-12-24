@@ -13,9 +13,11 @@ export function parseReps(s: string): number | null {
 }
 
 export const DAY_LABEL: Record<SessionDay, string> = {
-  a: 'Full body A', b: 'Full body B', c: 'Full body C', push: 'Push', pull: 'Pull', legs: 'Legs', fun: 'Fun session',
+  a: 'Full body A', b: 'Full body B', c: 'Full body C', upper: 'Upper', lower: 'Lower', push: 'Push', pull: 'Pull', legs: 'Legs',
+  d1: 'Day A', d2: 'Day B', d3: 'Day C', fun: 'Fun session',
 };
-export const DAY_SHORT: Record<DayType, string> = { a: 'A', b: 'B', c: 'C' };
+/** For tabs and buttons: "Day A", "Upper". */
+export const dayTab = (d: DayType) => (d === 'a' || d === 'b' || d === 'c' ? `Day ${d.toUpperCase()}` : DAY_LABEL[d]);
 
 /** "3 × 10–12"; per-side exercises add "/ leg" (legs) or "/ side" (everything else). */
 export function formatTarget(t: Target, ex?: Pick<Exercise, 'perSide' | 'region'>): string {

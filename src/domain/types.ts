@@ -1,13 +1,11 @@
-import type { Gear } from './gym';
-
-/** Program days: full body A, B, C. */
-export type DayType = 'a' | 'b' | 'c';
-export const DAY_TYPES: readonly DayType[] = ['a', 'b', 'c'];
-/** Days from the old Push/Pull/Legs program, kept on past workouts. */
-export type LegacyDay = 'push' | 'pull' | 'legs';
-/** 'fun': a timed circuit outside the A/B/C rotation. */
-export type SessionDay = DayType | LegacyDay | 'fun';
-export const SESSION_DAYS: readonly SessionDay[] = [...DAY_TYPES, 'push', 'pull', 'legs', 'fun'];
+/** Days of the full body plan. */
+export const DAY_TYPES = ['a', 'b', 'c'] as const;
+/** Every day a plan can have (plans.ts). d1–d3: someone's own days. */
+export const PLAN_DAYS = [...DAY_TYPES, 'upper', 'lower', 'push', 'pull', 'legs', 'd1', 'd2', 'd3'] as const;
+export type DayType = (typeof PLAN_DAYS)[number];
+/** 'fun': a timed circuit outside the rotation. */
+export type SessionDay = DayType | 'fun';
+export const SESSION_DAYS: readonly SessionDay[] = [...PLAN_DAYS, 'fun'];
 
 export type Region = 'upper' | 'lower';
 
@@ -58,7 +56,8 @@ export interface Program {
   version?: number;
   /** Rotation order. */
   order: DayType[];
-  days: Record<DayType, Slot[]>;
+  /** One list per day in `order`. */
+  days: Record<string, Slot[]>;
 }
 
 export interface SetEntry {
@@ -129,15 +128,11 @@ export interface Settings {
   joints: Partial<Record<Area, Record<string, 'hurts' | 'fine'>>>;
   /** Swaps the app already asked to make permanent. */
   askedSwaps: string[];
-  /** Equipment the gym has. null: everything. */
-  gear: Gear[] | null;
   /** Exercises this person never wants offered. */
   never: string[];
-  /** Workouts a week they aim for. */
+  /** Workouts in a usual week, from the plan. */
   perWeek: number;
-  /** Lifts they knew at the start, by exercise id, for first weights until there is something logged. */
-  known: Record<string, { kg: number; reps: number }>;
-  /** The first-start questions are answered or skipped. */
+  /** A plan is picked. */
   begun: boolean;
   lastBackupAt: number | null;
 }

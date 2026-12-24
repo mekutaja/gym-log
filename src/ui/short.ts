@@ -1,7 +1,7 @@
 import { fitTo, minutesLeft, restoreCut } from '../domain/fit';
 import type { DayType, Session } from '../domain/types';
 import { formatTime } from '../lib/dates';
-import { DAY_LABEL, DAY_SHORT } from './format';
+import { DAY_LABEL, dayTab } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -70,7 +70,7 @@ export function openShort(ctx: Ctx, session: Session, done: (next: Session) => v
         load();
         if (keep !== null) { mins = Math.min(keep, max); range.value = String(mins); draw(); }
       },
-    }, `Day ${DAY_SHORT[d]}`))));
+    }, dayTab(d)))));
     draw();
   };
   root.append(

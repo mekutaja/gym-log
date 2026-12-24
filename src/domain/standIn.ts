@@ -1,4 +1,3 @@
-import { canOffer } from './gym';
 import { tooMuch, worst } from './joints';
 import { EXERCISE_MUSCLES, MUSCLE_LABEL, type Muscle } from './muscles';
 import { findOption } from './program';
@@ -96,8 +95,7 @@ export const MAX_STAND_INS = 3;
 
 /**
  * Exercises to do instead, best first: same movement before a related one, then equipment other than the one
- * that is taken, then the higher tier, then one done before. Nothing that is already in the workout, that the gym lacks,
- * that this person never wants, or that loads a sore spot a lot. When something is sore, the least load on it comes first.
+ * that is taken, then the higher tier, then one done before. Nothing that is already in the workout, that this person never wants, or that loads a sore spot a lot. When something is sore, the least load on it comes first.
  */
 export function standInsFor(id: string, session: Session, data: AppData, sore: Area[] = session.sore ?? []): Exercise[] {
   const info = INFO[id];
@@ -111,7 +109,7 @@ export function standInsFor(id: string, session: Session, data: AppData, sore: A
     return [-moves.indexOf(m), load, st === station ? 0 : 1, tier, lastLog(data.sessions, e.id, session.id) ? 1 : 0];
   };
   return data.exercises
-    .filter((e) => !used.has(e.id) && INFO[e.id] && canOffer(e.id, data.settings) && moves.includes(INFO[e.id][0]) && !tooMuch(e.id, sore, data.settings.joints))
+    .filter((e) => !used.has(e.id) && INFO[e.id] && !data.settings.never.includes(e.id) && moves.includes(INFO[e.id][0]) && !tooMuch(e.id, sore, data.settings.joints))
     .map((e) => ({ e, s: score(e) }))
     .sort((a, b) => a.s.map((v, i) => b.s[i] - v).find((d) => d !== 0) ?? 0)
     .slice(0, MAX_STAND_INS)
@@ -124,7 +122,7 @@ const openSets = (log: ExerciseLog) => log.sets.filter((s) => !s.done).length;
 function freshLog(ex: Exercise, target: Target | null, count: number, session: Session, data: AppData): ExerciseLog {
   const prior = data.sessions.filter((s) => s.id !== session.id && s.startedAt < session.startedAt);
   const made = newExerciseLog(ex.id, target, lastLog(prior, ex.id), session.deload, undefined, !!ex.bodyweight);
-  const log = session.deload ? made : withSuggestion(made, ex, prior, data.settings.known);
+  const log = session.deload ? made : withSuggestion(made, ex, prior);
   const kg = log.sets.at(-1)?.kg ?? null;
   return { ...log, sets: Array.from({ length: count }, (_, i) => log.sets[i] ?? { kg, reps: null, done: false }) };
 }
@@ -221,7 +219,7 @@ export function refit(session: Session, data: AppData, sore: Area[], keep: Set<s
       return n + (id && EXERCISE_MUSCLES[id]?.primary.includes(m) ? session.exercises[o.index].sets.length : 0);
     }, 0);
     const best = data.exercises
-      .filter((e) => INFO[e.id] && canOffer(e.id, data.settings) && !used.has(e.id) && !tooMuch(e.id, sore, notes) && EXERCISE_MUSCLES[e.id]?.primary.length && !EXERCISE_MUSCLES[e.id].primary.some((m) => extra.has(m)))
+      .filter((e) => INFO[e.id] && !data.settings.never.includes(e.id) && !used.has(e.id) && !tooMuch(e.id, sore, notes) && EXERCISE_MUSCLES[e.id]?.primary.length && !EXERCISE_MUSCLES[e.id].primary.some((m) => extra.has(m)))
       .map((e) => ({ e, s: [-(worst(e.id, sore, notes)?.load ?? 0), -today(EXERCISE_MUSCLES[e.id].primary[0]), INFO[e.id][2]] }))
       .sort((a, b) => a.s.map((v, i) => b.s[i] - v).find((d) => d !== 0) ?? 0)[0]?.e;
     if (!best) continue;

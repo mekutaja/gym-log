@@ -1,3 +1,4 @@
+import { needsPlan, openPlans } from './ui/plan';
 import './style.css';
 import { setupPwa } from './pwa';
 import { requestPersistentStorage } from './storage';
@@ -88,6 +89,7 @@ async function boot() {
 
   root.replaceChildren(view, h('div.bottom', null, timer.el, tabs), toastEl);
   render();
+  if (needsPlan(ctx)) openPlans(ctx);
   setupPwa(() => {});
   void requestPersistentStorage();
 }

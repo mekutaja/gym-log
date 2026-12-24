@@ -1,11 +1,12 @@
 import { doneSets } from './metrics';
 import type { DayType, Program, Role, Session, SessionDay, Slot, SlotOption } from './types';
 
-export const isProgramDay = (d: SessionDay): d is DayType => d === 'a' || d === 'b' || d === 'c';
+/** The day is in this plan. Past workouts can be from another one. */
+export const isProgramDay = (program: Program, d: SessionDay): d is DayType => program.order.includes(d as DayType);
 
 /** The option for an exercise in a day, if the day has it. */
 export function findOption(program: Program, day: SessionDay, exerciseId: string): SlotOption | undefined {
-  if (!isProgramDay(day)) return undefined;
+  if (!isProgramDay(program, day)) return undefined;
   for (const s of program.days[day]) {
     const o = s.options.find((x) => x.exerciseId === exerciseId);
     if (o) return o;

@@ -122,7 +122,7 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
   const spots = (session.sore ?? []).filter((a) => (loadOn(log.exerciseId, a, store.data.settings.joints) ?? 0) < 3);
   // An extra exercise, or a workout from the old program, has no place in the program to change.
   const planned = log.insteadOf ?? log.exerciseId;
-  const inProgram = isProgramDay(session.day) && !!findOption(store.data.program, session.day, planned);
+  const inProgram = isProgramDay(store.data.program, session.day) && !!findOption(store.data.program, session.day, planned);
   let forGood = false;
   const sheet = h('div.sheet', { role: 'dialog', 'aria-label': 'Do another exercise' });
   const draw = () => sheet.replaceChildren(...[

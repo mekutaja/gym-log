@@ -11,7 +11,7 @@ export function isLogged(s: Session): boolean {
  */
 export function nextDay(sessions: Session[], order: DayType[]): DayType {
   let last: Session | undefined;
-  // Only program days move the rotation: fun sessions don't; after old Push/Pull/Legs it starts at A.
+  // Only program days move the rotation: fun sessions don't, and after a change of plan it starts at the first day.
   for (const s of sessions)
     if (isLogged(s) && order.includes(s.day as DayType) && (!last || s.startedAt > last.startedAt)) last = s;
   const i = last ? order.indexOf(last.day as DayType) : -1;

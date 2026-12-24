@@ -218,7 +218,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const log = session.exercises[index];
     const ex = store.exercise(log.exerciseId);
     const last = lastEntry(prior(), log.exerciseId);
-    const tip = ex && log.target && !session.deload ? suggest(ex, log.target, prior(), undefined, store.data.settings.known) : null;
+    const tip = ex && log.target && !session.deload ? suggest(ex, log.target, prior()) : null;
     const openAt = log.sets.findIndex((s) => !s.done);
     const at = focusSet !== null && log.sets[focusSet] ? focusSet : openAt >= 0 ? openAt : log.sets.length - 1;
     const s = log.sets[at];
@@ -304,7 +304,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const lastText = last ? formatLastTime(last) : null;
     // Live workouts: last time next to today's suggested weight. Otherwise just the "Last" line.
     const tip = ex && log.target && opts.live && !session.deload
-      ? suggest(ex, log.target, prior(), (id) => store.exercise(id)?.name ?? id, store.data.settings.known)
+      ? suggest(ex, log.target, prior(), (id) => store.exercise(id)?.name ?? id)
       : null;
     const lastDone = last ? doneSets(last) : [];
     let noteOpen = log.note !== '';
@@ -320,7 +320,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
               onclick: () => {
                 if (doneSets(log).length && !confirm(`Swap ${name} for ${oname}? Its logged sets are dropped.`)) return;
                 const next = swapExercise(log, o, lastLog(prior(), o.exerciseId), session.deload);
-                update(opts.live && !session.deload ? withSuggestion(next, store.exercise(o.exerciseId), prior(), store.data.settings.known) : next, true);
+                update(opts.live && !session.deload ? withSuggestion(next, store.exercise(o.exerciseId), prior()) : next, true);
               },
             }, oname);
           }))
