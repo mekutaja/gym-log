@@ -5,7 +5,7 @@ import { defaultData } from './defaults';
 import { fitTo } from './fit';
 import { BEFORE_CHOICE, normalizeProgram, normalizeSettings } from './migrate';
 import { EXERCISE_MUSCLES } from './muscles';
-import { PLANS } from './plans';
+import { PLANS, ownDays, planOf, programFor, programFromDays, switchPlan } from './plans';
 import { canReplace, replaceInProgram, replacements } from './replace';
 import { nextDay } from './rotation';
 import { startSession } from './sessionBuilder';
@@ -15,7 +15,7 @@ import { log, session, sets } from './testkit';
 import type { AppData } from './types';
 
 const NOW = Date.parse('2026-02-04T10:00:00Z');
-const withPlan = (id: string): AppData => ({ ...defaultData(), program: PLANS.find((p) => p.id === id)!.program() });
+const withPlan = (id: string): AppData => ({ ...defaultData(), program: PLANS.find((p) => p.id === id)!.program?.() ?? programFromDays([{ name: 'Chest' }, { name: 'Back' }], null, []) });
 
 describe('plans', () => {
   it.each(PLANS.map((p) => p.id))('%s: every day starts, fits, swaps, comes next in turn and survives a backup', (id) => {
@@ -56,6 +56,55 @@ describe('plans', () => {
     const d = withPlan('ul');
     for (const bad of [{ ...d.program, order: ['upper', 'nose'] }, { ...d.program, days: { upper: [] } }, { ...d.program, order: ['upper', 'upper'] }, { order: ['upper'], days: { upper: d.program.days.upper } }])
       expect(normalizeProgram(bad, d.exercises)).toEqual(defaultData().program);
+  });
+});
+
+describe('changing the plan', () => {
+  it('keeps the old plan with its changes, also through a backup, and brings it back', () => {
+    let d: AppData = defaultData();
+    d.settings.begun = true;
+    d.program = replaceInProgram(d.program, 'b', 'squat', 'smith-squat', { repMin: 8, repMax: 12 });
+    const mine = d.program;
+    d = { ...d, ...switchPlan(d, programFor('ul', d)!) };
+    expect([planOf(d.program), d.settings.perWeek]).toEqual(['ul', 4]);
+    d = parseBackupJson(toBackupJson(d, NOW));
+    expect(programFor('full', d)).toEqual(mine);
+    expect(programFor('own', d)).toBeNull();
+    d = { ...d, ...switchPlan(d, programFor('full', d)!) };
+    expect([d.program, d.settings.perWeek]).toEqual([mine, 3]);
+  });
+
+  it('a plan with workouts is kept even if no pick was ever saved', () => {
+    const d = { ...defaultData(), sessions: [session('a', '2026-02-01T10:00:00Z', [log('squat', sets('60x8'))])] };
+    expect(switchPlan(d, programFor('ul', d)!).settings.kept).toEqual({ full: d.program });
+  });
+
+  it('the first pick keeps nothing, and a broken kept plan gives the ready-made one', () => {
+    const d = defaultData();
+    expect(switchPlan(d, programFor('ppl', d)!).settings.kept).toEqual({});
+    d.settings.kept = { ul: { order: ['upper'], days: {} }, ppl: defaultData().program, full: 3 } as never;
+    for (const id of ['full', 'ul', 'ppl'] as const) expect(programFor(id, d)).toEqual(PLANS.find((p) => p.id === id)!.program!());
+  });
+});
+
+describe('own days', () => {
+  const chest = { role: 'keep' as const, options: [{ exerciseId: 'bench-press', sets: 3, repMin: 8, repMax: 12 }] };
+  it('days that stay keep their exercises, new ones never take over an old day', () => {
+    const first = programFromDays([{ name: 'Chest' }, { name: 'Back' }], null, []);
+    first.days[first.order[0]] = [chest];
+    const past = [session('d7', '2026-01-01T10:00:00Z', [log('squat', sets('60x8'))])];
+    const [c, b] = ownDays(first);
+    const next = programFromDays([b, { name: 'Legs' }, c], first, past);
+    expect(next.order.map((x) => next.names![x])).toEqual(['Back', 'Legs', 'Chest']);
+    expect(next.days[c.id!]).toEqual([chest]);
+    expect(next.order[1]).toBe('d8');
+  });
+
+  it('a workout keeps the name of its day after the plan changes', () => {
+    const d = withPlan('own');
+    const s = startSession(d, d.program.order[1], NOW, 'x');
+    expect(s.name).toBe('Back');
+    expect(startSession(withPlan('ul'), 'upper', NOW, 'x').name).toBeUndefined();
   });
 });
 

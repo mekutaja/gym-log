@@ -1,5 +1,5 @@
 import { normalizeExercises, normalizeProgram, normalizeSettings } from '../domain/migrate';
-import { SESSION_DAYS, type AppData, type BodyweightEntry, type SessionDay, type Exercise, type Session, type SetEntry } from '../domain/types';
+import { isSessionDay, type AppData, type BodyweightEntry, type Exercise, type Session, type SetEntry } from '../domain/types';
 
 export const BACKUP_FORMAT = 'gym-log-backup';
 export const BACKUP_VERSION = 1;
@@ -17,7 +17,7 @@ export function toBackupJson(data: AppData, now: number): string {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isNumOrNull = (v: unknown) => v === null || isNum(v);
-const isDay = (v: unknown): v is SessionDay => SESSION_DAYS.includes(v as SessionDay);
+const isDay = isSessionDay;
 
 function fail(msg: string): never {
   throw new BackupError(msg);

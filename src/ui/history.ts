@@ -4,7 +4,7 @@ import { isLogged } from '../domain/rotation';
 import type { DayType, Session } from '../domain/types';
 import { dateKey, formatDayMonth, formatTime, localToEpoch } from '../lib/dates';
 import { newId } from '../store';
-import { DAY_LABEL, dayTab, dateLine } from './format';
+import { dateLine, dayTab, sessionName } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -59,7 +59,7 @@ function row(ctx: Ctx, s: Session): HTMLElement {
   const topText = top ? ` · ${ctx.store.exercise(top.exerciseId)?.name ?? top.exerciseId} ${top.kg === 0 ? 'BW' : top.kg} × ${top.reps}` : '';
   return h('button.list-row', { type: 'button', onclick: () => go(`#/history/${s.id}`) },
     h('span.list-main', null,
-      h('span.list-title', null, `${DAY_LABEL[s.day]} · ${dateLine(new Date(s.startedAt))}`),
+      h('span.list-title', null, `${sessionName(s)} · ${dateLine(new Date(s.startedAt))}`),
       h('span.list-sub', null, s.day === 'fun'
         ? `${sets} station${sets === 1 ? '' : 's'} · ${Math.max(1, Math.round(((s.finishedAt ?? s.updatedAt) - s.startedAt) / 60_000))} min`
         : `${sets} set${sets === 1 ? '' : 's'}${topText}`)),
@@ -77,13 +77,13 @@ function logPast(ctx: Ctx): HTMLElement {
   const yesterday = dateKey(new Date(Date.now() - 86_400_000));
   const date = h<HTMLInputElement>('input.text', { type: 'date', value: yesterday, max: dateKey(new Date()) });
   const time = h<HTMLInputElement>('input.text', { type: 'time', value: '18:00' });
-  const seg = h('div.seg', { role: 'radiogroup', 'aria-label': 'Day' });
+  const seg = h('div.seg.seg-days', { role: 'radiogroup', 'aria-label': 'Day' });
   const drawSeg = () =>
     seg.replaceChildren(...ctx.store.data.program.order.map((d) =>
       h(d === day ? 'button.seg-btn.on' : 'button.seg-btn', {
         type: 'button', role: 'radio', 'aria-checked': String(d === day),
         onclick: () => { day = d; drawSeg(); },
-      }, dayTab(d))));
+      }, dayTab(ctx.store.data.program, d))));
   drawSeg();
 
   return h('form.panel.log-past', {
@@ -141,7 +141,7 @@ function renderDetail(ctx: Ctx, session: Session): HTMLElement {
 
   const del = () => {
     const n = session.exercises.reduce((k, e) => k + loggedSets(e).length, 0);
-    if (n > 0 && !confirm(`Delete this ${DAY_LABEL[session.day]} workout from ${dateLine(start)}? This can't be undone.`)) return;
+    if (n > 0 && !confirm(`Delete this ${sessionName(session)} workout from ${dateLine(start)}? This can't be undone.`)) return;
     void store.removeSession(session.id);
     ctx.toast('Workout deleted');
     go('#/history');
@@ -152,7 +152,7 @@ function renderDetail(ctx: Ctx, session: Session): HTMLElement {
     h('header.session-head', null,
       h('div', null,
         h('p.overline', null, `${dateLine(start)} · ${formatTime(start)}`, session.deload ? h('span.badge', null, 'Lighter week') : null),
-        h('h1', null, DAY_LABEL[session.day])),
+        h('h1', null, sessionName(session))),
       h('button.btn-outline', { type: 'button', onclick: () => { editDate.hidden = !editDate.hidden; } }, 'Edit date')),
     editDate,
     summary,

@@ -1,11 +1,12 @@
 /** Days of the full body plan. */
 export const DAY_TYPES = ['a', 'b', 'c'] as const;
-/** Every day a plan can have (plans.ts). d1–d3: someone's own days. */
-export const PLAN_DAYS = [...DAY_TYPES, 'upper', 'lower', 'push', 'pull', 'legs', 'd1', 'd2', 'd3'] as const;
-export type DayType = (typeof PLAN_DAYS)[number];
+const PLAN_DAYS = [...DAY_TYPES, 'upper', 'lower', 'push', 'pull', 'legs'] as const;
+/** Every day a plan can have (plans.ts). d1, d2…: someone's own days, named in Program.names. */
+export type DayType = (typeof PLAN_DAYS)[number] | `d${number}`;
+export const isPlanDay = (v: unknown): v is DayType => (PLAN_DAYS as readonly unknown[]).includes(v) || (typeof v === 'string' && /^d\d{1,4}$/.test(v));
 /** 'fun': a timed circuit outside the rotation. */
 export type SessionDay = DayType | 'fun';
-export const SESSION_DAYS: readonly SessionDay[] = [...PLAN_DAYS, 'fun'];
+export const isSessionDay = (v: unknown): v is SessionDay => v === 'fun' || isPlanDay(v);
 
 export type Region = 'upper' | 'lower';
 
@@ -58,6 +59,8 @@ export interface Program {
   order: DayType[];
   /** One list per day in `order`. */
   days: Record<string, Slot[]>;
+  /** Names of someone's own days. */
+  names?: Record<string, string>;
 }
 
 export interface SetEntry {
@@ -94,6 +97,8 @@ export interface ExerciseLog {
 export interface Session {
   id: string;
   day: SessionDay;
+  /** For an own day: what it was called, so History keeps it when the plan changes. */
+  name?: string;
   /** Epoch ms. */
   startedAt: number;
   updatedAt: number;
@@ -132,6 +137,8 @@ export interface Settings {
   never: string[];
   /** Workouts in a usual week, from the plan. */
   perWeek: number;
+  /** Plans used before, with their changes, by plan id (plans.ts), so switching back brings them back. */
+  kept: Record<string, Program>;
   /** A plan is picked. */
   begun: boolean;
   lastBackupAt: number | null;

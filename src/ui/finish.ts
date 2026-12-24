@@ -3,7 +3,7 @@ import { MUSCLE_LABEL, MUSCLES } from '../domain/muscles';
 import { summarize, type Gain } from '../domain/records';
 import type { Session } from '../domain/types';
 import { bodyFigures } from './bodyMap';
-import { DAY_LABEL } from './format';
+import { dayName, sessionName } from './format';
 import { h } from './h';
 import type { Ctx } from './today';
 
@@ -22,7 +22,7 @@ export function openFinished(ctx: Ctx, session: Session): void {
   const num = (value: string, small: string, label: string) => h('div', null, h('b', null, value, h('small', null, small)), h('span', null, label));
   const worked = MUSCLES.filter((m) => r.muscles[m] > 0).sort((a, b) => r.muscles[b] - r.muscles[a]);
   const root = h('div.focus.finished', { role: 'dialog', 'aria-label': 'Workout finished' },
-    h('p.overline', null, DAY_LABEL[session.day]),
+    h('p.overline', null, sessionName(session)),
     h('h1', null, 'Done.'),
     h('div.fin-nums', null,
       num(String(r.done), r.done < r.planned ? ` of ${r.planned}` : '', r.done === 1 ? 'set' : 'sets'),
@@ -34,7 +34,7 @@ export function openFinished(ctx: Ctx, session: Session): void {
           h('span', null, name(g.exerciseId), g.best ? h('span.best-tag', null, 'New best') : null), h('b', null, change(g)))))
       : h('p.muted.center', null, r.compared ? 'Nothing went up this time. The weights wait for you.' : 'First time with these. Next time there is something to compare.'),
     h('div.hurt-cta', null, h('button.primary.fx-cta', { type: 'button', onclick: close }, 'Done'),
-      h('p.muted.small.center', null, `Next: ${DAY_LABEL[nextDay(store.data.sessions, store.data.program.order)]}`)));
+      h('p.muted.small.center', null, `Next: ${dayName(store.data.program, nextDay(store.data.sessions, store.data.program.order))}`)));
   document.addEventListener('keydown', esc);
   document.body.append(root);
 }

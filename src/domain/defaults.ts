@@ -199,6 +199,7 @@ export function defaultSettings(): Settings {
     askedSwaps: [],
     never: [],
     perWeek: 3,
+    kept: {},
     begun: false,
     lastBackupAt: null,
   };

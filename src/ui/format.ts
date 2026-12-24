@@ -1,5 +1,5 @@
 import { dateKey, daysBetweenKeys, formatDayMonth, localDate } from '../lib/dates';
-import type { DayType, Exercise, SessionDay, Target } from '../domain/types';
+import type { DayType, Exercise, Program, Session, Target } from '../domain/types';
 
 export function parseKg(s: string): number | null {
   const t = s.trim().replace(',', '.');
@@ -12,12 +12,17 @@ export function parseReps(s: string): number | null {
   return /^\d+$/.test(t) ? Number(t) : null;
 }
 
-export const DAY_LABEL: Record<SessionDay, string> = {
-  a: 'Full body A', b: 'Full body B', c: 'Full body C', upper: 'Upper', lower: 'Lower', push: 'Push', pull: 'Pull', legs: 'Legs',
-  d1: 'Day A', d2: 'Day B', d3: 'Day C', fun: 'Fun session',
+export const exerciseCount = (n: number) => `${n} exercise${n === 1 ? '' : 's'}`;
+
+const DAY_LABEL: Record<string, string> = {
+  a: 'Full body A', b: 'Full body B', c: 'Full body C', upper: 'Upper', lower: 'Lower', push: 'Push', pull: 'Pull', legs: 'Legs', fun: 'Fun session',
 };
+/** A day of the plan: "Full body A", "Upper", or the name someone gave it. */
+export const dayName = (p: Program, d: DayType) => p.names?.[d] ?? DAY_LABEL[d] ?? 'Own day';
 /** For tabs and buttons: "Day A", "Upper". */
-export const dayTab = (d: DayType) => (d === 'a' || d === 'b' || d === 'c' ? `Day ${d.toUpperCase()}` : DAY_LABEL[d]);
+export const dayTab = (p: Program, d: DayType) => (d === 'a' || d === 'b' || d === 'c' ? `Day ${d.toUpperCase()}` : dayName(p, d));
+/** A workout keeps the name its day had. */
+export const sessionName = (s: Pick<Session, 'day' | 'name'>) => s.name ?? DAY_LABEL[s.day] ?? 'Own day';
 
 /** "3 × 10–12"; per-side exercises add "/ leg" (legs) or "/ side" (everything else). */
 export function formatTarget(t: Target, ex?: Pick<Exercise, 'perSide' | 'region'>): string {

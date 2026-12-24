@@ -183,8 +183,10 @@ Each person's data stays on their own phone; no account needed. In this order:
    `src/domain/plans.ts`, `src/ui/plan.ts`. Research: `docs/research/splits.md`.
    Dropped: questions about equipment, days a week and known lifts. Owner: "getting too far from the name", it is a simple
    gym log.
-   Still to do, each needs the owner's pick of a look: change the plan later (now only Undo right after picking),
-   and name your own days or have another number than three (now Day A, B, C).
+   **Change the plan, name own days** (done 24.12.2026). Owner picked "B2": B, a "Change plan" button at the top of Program
+   with the list from below (others: A under the exercises, C in Settings); and 2, tap ready names in the order you train
+   (others: 1 type them, 3 edit in Program). The plan you leave is kept with its changes. Up to nine own days; a removed
+   day's workouts keep its name in History. Any day starts from Today: the next one big, the others one tap below it.
 3. **Own exercises count fully:** ask for the muscle and the kind of movement, so stand-ins, the muscle map and
    "Something hurts" work for them. Now they only get a name and upper/lower.
 4. kg or lb.

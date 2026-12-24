@@ -541,3 +541,21 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .plan-row span { display: grid; gap: 3px; color: var(--text); }
 .plan-row b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
 .plan-row small { font-size: 15px; font-weight: 400; color: var(--text-2); }
+.plan-row.now b, .plan-row.now .ico { color: var(--accent); }
+.sheet .plan-list { margin-top: 14px; }
+.sheet .plan-row { min-height: 72px; }
+.sheet .plan-row b { font-size: 19px; }
+.page-head.with-plan { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+
+/* ---------- Own days ---------- */
+.own-days { padding-bottom: calc(env(safe-area-inset-bottom) + 130px); }
+.day-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.day-chip { min-height: 52px; padding: 0 18px; font-size: 17px; border: 1.5px solid transparent; }
+.day-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); padding-left: 12px; }
+.day-chip i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-style: normal; font-size: 14px; font-weight: 750; }
+.day-chip.day-other { background: transparent; border: 1.5px dashed var(--line-strong); color: var(--text-2); }
+.day-type { margin-top: 12px; }
+.day-order { margin: 26px 2px; font-size: 18px; font-weight: 650; }
+/* Four or more days: as wide as their names, and scrolling sideways when they don't fit. */
+.seg-days:has(> :nth-child(4)) { grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; }
+.seg-days:has(> :nth-child(4)) .seg-btn { padding: 0 14px; }

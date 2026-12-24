@@ -1,6 +1,6 @@
 import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings, v3Slots, v5Triceps } from './defaults';
 import { normalizeJoints } from './joints';
-import { DAY_TYPES, PLAN_DAYS, type Exercise, type Program, type Settings, type Slot } from './types';
+import { DAY_TYPES, isPlanDay, type Exercise, type Program, type Settings, type Slot } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -33,6 +33,8 @@ export function normalizeSettings(raw: unknown, hasWeight = false): Settings {
     askedSwaps: Array.isArray(raw.askedSwaps) ? raw.askedSwaps.filter((x): x is string => typeof x === 'string') : [],
     never: Array.isArray(raw.never) ? raw.never.filter((x): x is string => typeof x === 'string') : BEFORE_CHOICE,
     perWeek: isNum(raw.perWeek) && raw.perWeek >= 1 && raw.perWeek <= 7 ? raw.perWeek : d.perWeek,
+    // Checked against the exercise list when it is used (plans.ts).
+    kept: isObj(raw.kept) ? (raw.kept as Settings['kept']) : {},
     // Settings from before the first start existed belong to someone who is already going.
     begun: typeof raw.begun === 'boolean' ? raw.begun : true,
     lastBackupAt: isNum(raw.lastBackupAt) ? raw.lastBackupAt : null,
@@ -63,10 +65,10 @@ export function normalizeExercises(list: Exercise[]): Exercise[] {
 const ROLES = ['main', 'keep', 'rotate'];
 
 /** A program as saved by this or an earlier version, or null. Before version 7 there was only A/B/C. */
-function validProgram(raw: unknown, known: Set<string>): Program | null {
+export function validProgram(raw: unknown, known: Set<string>): Program | null {
   if (!isObj(raw) || !Array.isArray(raw.order) || !raw.order.length || !isObj(raw.days)) return null;
   const old = (isNum(raw.version) ? raw.version : 1) < PROGRAM_VERSION;
-  if (!raw.order.every((d) => (old ? DAY_TYPES : PLAN_DAYS).includes(d)) || new Set(raw.order).size !== raw.order.length) return null;
+  if (!raw.order.every((d) => (old ? (DAY_TYPES as readonly unknown[]).includes(d) : isPlanDay(d))) || new Set(raw.order).size !== raw.order.length) return null;
   for (const day of old ? DAY_TYPES : (raw.order as string[])) {
     const slots = raw.days[day];
     if (!Array.isArray(slots)) return null;
@@ -76,6 +78,7 @@ function validProgram(raw: unknown, known: Set<string>): Program | null {
         if (!isObj(o) || !known.has(o.exerciseId as string) || !isNum(o.sets) || !isNum(o.repMin) || !isNum(o.repMax)) return null;
     }
   }
+  if (raw.names !== undefined && (!isObj(raw.names) || Object.values(raw.names).some((n) => typeof n !== 'string'))) return null;
   return raw as unknown as Program;
 }
 

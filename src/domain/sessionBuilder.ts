@@ -69,9 +69,11 @@ export function newExerciseLog(
 
 export function startSession(data: AppData, day: DayType, now: number, id: string): Session {
   const deload = isDeloadWeek(new Date(now), data.settings);
+  const name = data.program.names?.[day];
   return {
     id,
     day,
+    ...(name ? { name } : {}),
     startedAt: now,
     updatedAt: now,
     deload,

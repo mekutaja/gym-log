@@ -1,8 +1,10 @@
 import { setRole } from '../domain/program';
+import { planName } from '../domain/plans';
 import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption } from '../domain/types';
-import { DAY_LABEL, dayTab, formatTarget } from './format';
+import { dayName, dayTab, exerciseCount, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
+import { openChangePlan } from './plan';
 import { openReplace } from './standIn';
 import type { Ctx } from './today';
 
@@ -36,11 +38,11 @@ export function renderProgram(ctx: Ctx): HTMLElement {
   };
   const hasMain = slots[0]?.role === 'main';
 
-  const tabs = h('div.seg', { role: 'tablist' },
+  const tabs = h('div.seg.seg-days', { role: 'tablist' },
     program.order.map((d) => h(d === currentDay ? 'button.seg-btn.on' : 'button.seg-btn', {
       type: 'button', role: 'tab', 'aria-selected': String(d === currentDay),
       onclick: () => { currentDay = d; editing = null; ctx.rerender(); },
-    }, dayTab(d))));
+    }, dayTab(program, d))));
 
   const optionForm = (i: number, j: number): HTMLElement => {
     const slot = slots[i];
@@ -96,7 +98,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('button.ghost.danger', {
         type: 'button',
         onclick: () => {
-          const where = lastOne ? dayTab(currentDay) : 'this rotation';
+          const where = lastOne ? dayTab(program, currentDay) : 'this rotation';
           if (!confirm(`Remove ${exName(o.exerciseId)} from ${where}? Its history stays.`)) return;
           if (lastOne) {
             editing = null;
@@ -188,21 +190,27 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       e.preventDefault();
       if (!nameInput.value.trim()) return nameInput.focus();
       const ex = await store.ensureExercise(nameInput.value, 'upper');
-      if (slots.some((s) => s.options.some((o) => o.exerciseId === ex.id))) return ctx.toast(`${ex.name} is already in ${dayTab(currentDay)}`);
+      if (slots.some((s) => s.options.some((o) => o.exerciseId === ex.id))) return ctx.toast(`${ex.name} is already in ${dayTab(program, currentDay)}`);
       editing = { slot: slots.length, opt: 0 };
       saveSlots([...slots, { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] }]);
     },
   },
-  h('p.field-label', null, `Add to ${dayTab(currentDay)}`),
+  h('p.field-label', null, `Add to ${dayTab(program, currentDay)}`),
   h('div.row', null, nameInput, h('button.primary', { type: 'submit' }, 'Add')));
 
   const total = slots.reduce((n, s) => n + (s.options[0]?.sets ?? 0), 0);
+  // With many days the tabs scroll sideways: keep the open one in view.
+  requestAnimationFrame(() => {
+    const on = tabs.querySelector<HTMLElement>('.on');
+    if (on) tabs.scrollLeft = on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
+  });
   return h('main.screen', null,
-    h('header.page-head', null,
-      h('p.overline', null, `Rotation · ${program.order.map((d) => dayTab(d).replace('Day ', '')).join(' → ')}`),
+    h('header.page-head.with-plan', null, h('div', null,
+      h('p.overline', null, planName(program)),
       h('h1', null, 'Program')),
+      h('button.btn-outline', { type: 'button', onclick: () => openChangePlan(ctx) }, 'Change plan')),
     tabs,
-    h('p.muted.small.day-sum', null, `${DAY_LABEL[currentDay]} · ${slots.length} exercises · about ${total} sets`),
+    h('p.muted.small.day-sum', null, `${dayName(program, currentDay)} · ${exerciseCount(slots.length)} · about ${total} sets`),
     h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),
     h('ul.slots', null, rows),
     add,

@@ -1,7 +1,7 @@
 import { fitTo, minutesLeft, restoreCut } from '../domain/fit';
 import type { DayType, Session } from '../domain/types';
 import { formatTime } from '../lib/dates';
-import { DAY_LABEL, dayTab } from './format';
+import { dayTab, sessionName } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -54,14 +54,14 @@ export function openShort(ctx: Ctx, session: Session, done: (next: Session) => v
         h('span.short-pips', { role: 'img', 'aria-label': kept ? `${kept} of ${l.sets.length} sets` : 'Left out' },
           l.sets.map((_, i) => h(i < kept ? 'i.on' : 'i'))));
     }));
-    cta.textContent = days ? `Start ${DAY_LABEL[session.day]}` : 'Use this';
+    cta.textContent = days ? `Start ${sessionName(session)}` : 'Use this';
   };
   const load = () => {
     setUp();
     range.min = String(LEAST);
     range.max = String(max);
     range.value = String(mins);
-    if (days) dayRow.replaceChildren(h('div.seg.hurt-days', { role: 'tablist', 'aria-label': 'Workout' }, days.all.map((d) => h(d === session.day ? 'button.seg-btn.on' : 'button.seg-btn', {
+    if (days) dayRow.replaceChildren(h('div.seg.seg-days.hurt-days', { role: 'tablist', 'aria-label': 'Workout' }, days.all.map((d) => h(d === session.day ? 'button.seg-btn.on' : 'button.seg-btn', {
       type: 'button', role: 'tab', 'aria-selected': String(d === session.day),
       onclick: () => {
         const keep = mins < max ? mins : null;
@@ -70,7 +70,7 @@ export function openShort(ctx: Ctx, session: Session, done: (next: Session) => v
         load();
         if (keep !== null) { mins = Math.min(keep, max); range.value = String(mins); draw(); }
       },
-    }, dayTab(d)))));
+    }, dayTab(store.data.program, d)))));
     draw();
   };
   root.append(

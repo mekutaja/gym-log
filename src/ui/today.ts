@@ -8,7 +8,7 @@ import { activeSession } from '../domain/today';
 import type { DayType, Session } from '../domain/types';
 import { formatTime } from '../lib/dates';
 import { newId, type Store } from '../store';
-import { DAY_LABEL, dateLine } from './format';
+import { dateLine, dayName, exerciseCount, sessionName } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
@@ -47,7 +47,7 @@ const totalSets = (s: Session) => s.exercises.reduce((n, e) => n + e.sets.length
 /** Delete a workout. Asks first only if something was logged. Returns false if cancelled. */
 function discard(ctx: Ctx, session: Session, question?: string): boolean {
   const n = loggedSets(session);
-  const q = question ?? `Discard this ${DAY_LABEL[session.day]} workout and its ${n} logged set${n === 1 ? '' : 's'}?`;
+  const q = question ?? `Discard this ${sessionName(session)} workout and its ${n} logged set${n === 1 ? '' : 's'}?`;
   if (n > 0 && !confirm(q)) return false;
   ctx.timer.stop();
   void ctx.store.removeSession(session.id);
@@ -67,7 +67,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     if (getRun()) return ctx.toast('Stop the interval timer first');
     if (active) {
       const n = loggedSets(active);
-      const q = `Discard the ${DAY_LABEL[active.day]} workout in progress (${n} logged set${n === 1 ? '' : 's'}) and start ${DAY_LABEL[day]}?`;
+      const q = `Discard the ${sessionName(active)} workout in progress (${n} logged set${n === 1 ? '' : 's'}) and start ${dayName(data.program, day)}?`;
       if (!discard(ctx, active, q)) return;
     }
     begin(plan(day));
@@ -130,7 +130,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
       ? [
           h('button.hero', { type: 'button', onclick: resume },
             h('span.hero-top', null, h('span.overline', null, 'In progress'), h('span.hero-count', null, `Started ${formatTime(new Date(active.startedAt))}`)),
-            h('span.hero-title', null, DAY_LABEL[active.day]),
+            h('span.hero-title', null, sessionName(active)),
             h('span.hero-sub', null, `${loggedSets(active)} of ${totalSets(active)} sets logged`),
             h('span.hero-cta', null, 'Resume workout', icon('arrow', 22))),
           h('button.text-danger', {
@@ -141,8 +141,8 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
           }, 'Discard workout'),
         ]
       : h('button.hero', { type: 'button', onclick: () => start(suggested) },
-          h('span.hero-top', null, h('span.overline', null, 'Up next'), h('span.hero-count', null, `${data.program.days[suggested].length} exercises`)),
-          h('span.hero-title', null, DAY_LABEL[suggested]),
+          h('span.hero-top', null, h('span.overline', null, 'Up next'), h('span.hero-count', null, exerciseCount(data.program.days[suggested].length))),
+          h('span.hero-title', null, dayName(data.program, suggested)),
           h('span.hero-sub', null, preview(suggested)),
           h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
     active || run ? null
@@ -155,7 +155,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
     h('div.list', null,
       others.map((d) =>
         h('button.list-row', { type: 'button', onclick: () => start(d) },
-          h('span.list-main', null, h('span.list-title', null, DAY_LABEL[d]), h('span.list-sub', null, preview(d))),
+          h('span.list-main', null, h('span.list-title', null, dayName(data.program, d)), h('span.list-sub', null, preview(d))),
           icon('chevron', 20)))),
     bodyMap(ctx),
   );
@@ -225,7 +225,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
     h('header.session-head', null,
       h('div', null,
         h('p.overline', null, dateLine(new Date(session.startedAt)), session.deload ? h('span.badge', null, 'Lighter week') : null),
-        h('h1', null, DAY_LABEL[session.day])),
+        h('h1', null, sessionName(session))),
       h('button.btn-outline', { type: 'button', onclick: finish }, 'Finish')),
     h('div.progress', null, h('div.progress-track', null, progressFill), progressText),
     h('div.eta-row', null, eta, short),

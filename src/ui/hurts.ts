@@ -2,7 +2,7 @@ import { AREA_LABEL, AREAS, forgetJoint, loadOn, noteJoint, worst } from '../dom
 import { applyRefit, refit, type RefitItem } from '../domain/standIn';
 import type { Area, DayType, ExerciseLog, Session } from '../domain/types';
 import { FRONT, OUTLINE } from './anatomy';
-import { DAY_LABEL, dayTab } from './format';
+import { dayTab, sessionName } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -110,10 +110,10 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
   };
 
   const draw = () => {
-    if (days) dayRow.replaceChildren(h('div.seg.hurt-days', { role: 'tablist', 'aria-label': 'Workout' }, days.all.map((d) => h(d === session.day ? 'button.seg-btn.on' : 'button.seg-btn', {
+    if (days) dayRow.replaceChildren(h('div.seg.seg-days.hurt-days', { role: 'tablist', 'aria-label': 'Workout' }, days.all.map((d) => h(d === session.day ? 'button.seg-btn.on' : 'button.seg-btn', {
       type: 'button', role: 'tab', 'aria-selected': String(d === session.day),
       onclick: () => { session = days.plan(d); keep.clear(); draw(); },
-    }, dayTab(d)))));
+    }, dayTab(store.data.program, d)))));
     items = refit(session, store.data, sore, keep);
     after = applyRefit(session, store.data, items, sore).exercises;
     const toggle = (a: Area) => { sore = sore.includes(a) ? sore.filter((x) => x !== a) : [...sore, a]; keep.clear(); draw(); };
@@ -126,7 +126,7 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
     // Changes first; finished exercises have nothing left to decide.
     const open = items.filter((i) => session.exercises[i.index].sets.some((s) => !s.done));
     list.replaceChildren(...(sore.length ? [...open.filter((i) => i.state !== 'same'), ...open.filter((i) => i.state === 'same')].map(row) : []));
-    cta.textContent = fresh ? `Start ${DAY_LABEL[session.day]}` : 'Use this';
+    cta.textContent = fresh ? `Start ${sessionName(session)}` : 'Use this';
     cta.disabled = !sore.length && !session.sore?.length;
   };
 

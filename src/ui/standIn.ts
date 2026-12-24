@@ -4,7 +4,7 @@ import { findOption, isProgramDay } from '../domain/program';
 import { canReplace, replaceInProgram, replacements, settleInSession, shouldAsk, swapKey } from '../domain/replace';
 import { applyRefit, backToPlanned, refit, standInLog, standInsFor, useStandIn } from '../domain/standIn';
 import type { Area, DayType, Exercise, ExerciseLog, Session } from '../domain/types';
-import { DAY_LABEL } from './format';
+import { dayName, sessionName } from './format';
 import { h } from './h';
 import { openHurts } from './hurts';
 import { icon } from './icons';
@@ -31,7 +31,7 @@ function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean
     if (forGood) makePermanent(ctx, session, from, ex.id);
     else if (ask) {
       void ctx.store.setSettings({ ...data.settings, askedSwaps: [...data.settings.askedSwaps, swapKey(session.day as DayType, from, ex.id)] });
-      askSheet(`Third time instead of ${name(from)}`, `Put ${name(ex.id)} in ${DAY_LABEL[session.day]} for good? The app asks this only once.`, () => {
+      askSheet(`Third time instead of ${name(from)}`, `Put ${name(ex.id)} in ${sessionName(session)} for good? The app asks this only once.`, () => {
         makePermanent(ctx, session, from, ex.id);
         done(session.exercises.findIndex((l) => l.exerciseId === ex.id));
       });
@@ -67,7 +67,7 @@ export function makePermanent(ctx: Ctx, session: Session, from: string, to: stri
   void store.setProgram(program);
   session.exercises = settleInSession(session, program, from, to);
   void store.putSession(session);
-  ctx.toast(`${store.exercise(to)?.name ?? to} is now in ${DAY_LABEL[session.day]}`);
+  ctx.toast(`${store.exercise(to)?.name ?? to} is now in ${sessionName(session)}`);
 }
 
 /** The same swap for the third time: make it permanent? */
@@ -129,7 +129,7 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
     h('h2', null, `Instead of ${store.exercise(log.exerciseId)?.name ?? log.exerciseId}`),
     h('p.muted.small', null, [
       logged ? `Your ${logged} logged ${logged === 1 ? 'set stays' : 'sets stay'}. ${left} to go.` : '',
-      forGood ? `Changes ${DAY_LABEL[session.day]} for good. You can change it back in Program.` : logged ? '' : 'Today only. Your program stays the same.',
+      forGood ? `Changes ${sessionName(session)} for good. You can change it back in Program.` : logged ? '' : 'Today only. Your program stays the same.',
     ].filter(Boolean).join(' ')),
     ...(inProgram ? [h('div.seg.seg-when', { role: 'radiogroup', 'aria-label': 'For how long' }, ['Today only', 'From now on'].map((t, i) =>
       h(!!i === forGood ? 'button.seg-btn.on' : 'button.seg-btn', { type: 'button', role: 'radio', 'aria-checked': String(!!i === forGood), onclick: () => { forGood = !!i; draw(); } }, t)))] : []),
@@ -156,17 +156,17 @@ export function openReplace(ctx: Ctx, day: DayType, from: string, done: () => vo
   const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } });
   const option = findOption(store.data.program, day, from)!;
   const put = (to: string, reps: { repMin: number; repMax: number }) => {
-    if (!canReplace(store.data.program, day, from, to)) return ctx.toast(`${name(to)} is already in ${DAY_LABEL[day]}`);
+    if (!canReplace(store.data.program, day, from, to)) return ctx.toast(`${name(to)} is already in ${dayName(store.data.program, day)}`);
     void store.setProgram(replaceInProgram(store.data.program, day, from, to, reps));
     close();
-    ctx.toast(`${name(to)} is now in ${DAY_LABEL[day]}`);
+    ctx.toast(`${name(to)} is now in ${dayName(store.data.program, day)}`);
     done();
   };
   const input = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Another exercise', autocomplete: 'off', 'aria-label': 'Another exercise' });
   input.setAttribute('list', 'program-names');
   wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': 'Replace' },
     h('h2', null, `Replace ${name(from)}`),
-    h('p.muted.small', null, `From the next workout, in ${DAY_LABEL[day]}. Its history stays.`),
+    h('p.muted.small', null, `From the next workout, in ${dayName(store.data.program, day)}. Its history stays.`),
     replacements(store.data, day, from).map((r) => h('button.stand', { type: 'button', onclick: () => put(r.ex.id, r) },
       h('span', null, h('b', null, r.ex.name), option.was?.exerciseId === r.ex.id ? h('small', null, 'What you had before') : null),
       h('span.stand-kg', null, h('small', null, `${option.sets} × ${r.repMin === r.repMax ? r.repMax : `${r.repMin}–${r.repMax}`}`)))),
