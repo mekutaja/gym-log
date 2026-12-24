@@ -1,9 +1,17 @@
 import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings, v3Slots, v5Triceps } from './defaults';
+import { isGear } from './gym';
 import { normalizeJoints } from './joints';
 import { DAY_TYPES, type Exercise, type Program, type Settings, type Slot } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Never offered by versions from before this was a choice. Those phones keep it that way; new ones start with nothing ruled out. */
+export const BEFORE_CHOICE = [
+  'split-squat', 'step-up', 'chest-supported-db-row', 'one-arm-db-row', 't-bar-row', 'cable-fly', 'cable-crunch', 'ab-wheel',
+  'decline-situp', 'skull-crusher', 'reverse-pec-deck', 'face-pull', 'pallof-press', 'dead-bug', 'russian-twist',
+  'db-bench-press', 'push-up', 'pull-up', 'goblet-squat',
+];
 
 /**
  * Settings from any app version (or a backup) into the current shape.
@@ -24,6 +32,14 @@ export function normalizeSettings(raw: unknown, hasWeight = false): Settings {
     weightGoal: raw.weightGoal === null || ['lose', 'keep', 'gain', 'none'].includes(raw.weightGoal as string) ? (raw.weightGoal as Settings['weightGoal']) : d.weightGoal,
     joints: normalizeJoints(raw.joints),
     askedSwaps: Array.isArray(raw.askedSwaps) ? raw.askedSwaps.filter((x): x is string => typeof x === 'string') : [],
+    gear: Array.isArray(raw.gear) ? raw.gear.filter(isGear) : null,
+    never: Array.isArray(raw.never) ? raw.never.filter((x): x is string => typeof x === 'string') : BEFORE_CHOICE,
+    perWeek: isNum(raw.perWeek) && raw.perWeek >= 1 && raw.perWeek <= 7 ? raw.perWeek : d.perWeek,
+    known: isObj(raw.known)
+      ? Object.fromEntries(Object.entries(raw.known).flatMap(([id, x]) => (isObj(x) && isNum(x.kg) && isNum(x.reps) && x.kg > 0 && x.reps > 0 ? [[id, { kg: x.kg, reps: x.reps }]] : [])))
+      : {},
+    // Settings from before the first start existed belong to someone who is already going.
+    begun: typeof raw.begun === 'boolean' ? raw.begun : true,
     lastBackupAt: isNum(raw.lastBackupAt) ? raw.lastBackupAt : null,
   };
 }

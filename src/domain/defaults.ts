@@ -64,6 +64,11 @@ const CATALOG: Def[] = [
   ['hip-abduction', 'Hip abduction machine', 'lower', SMALL],
   ['leg-press-calf-raise', 'Calf raise on leg press', 'lower'],
   ['one-leg-calf-raise', 'One-leg DB calf raise', 'lower', { ...DB, perSide: true }],
+  // For gyms with less equipment (docs/plan.md 3j)
+  ['db-bench-press', 'DB bench press', 'upper', { ...C, ...DB }],
+  ['push-up', 'Push-ups', 'upper', { ...C, ...BW }],
+  ['pull-up', 'Pull-ups', 'upper', { ...C, ...BW }],
+  ['goblet-squat', 'Goblet squat', 'lower', { ...C, ...DB }],
   // Core
   ['cable-crunch', 'Cable crunch', 'upper'],
   ['ab-wheel', 'Ab wheel rollout', 'upper', BW],
@@ -192,6 +197,11 @@ export function defaultSettings(): Settings {
     weightGoal: null,
     joints: {},
     askedSwaps: [],
+    gear: null,
+    never: [],
+    perWeek: 3,
+    known: {},
+    begun: false,
     lastBackupAt: null,
   };
 }

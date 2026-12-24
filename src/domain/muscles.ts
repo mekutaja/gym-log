@@ -72,6 +72,10 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'cable-y-raise': { primary: ['sideDelt'] },
   'db-overhead-extension': { primary: ['triceps'] },
   'skull-crusher': { primary: ['triceps'] },
+  'db-bench-press': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
+  'push-up': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
+  'pull-up': { primary: ['lats'], secondary: ['biceps', 'upperBack'] },
+  'goblet-squat': { primary: ['quads', 'glutes'] },
   'db-preacher-curl': CURL,
   'smith-squat': { primary: ['quads', 'glutes'] },
   'hip-abduction': { primary: ['glutes'] },
@@ -89,7 +93,7 @@ export interface MuscleWeek {
   unmapped: string[];
 }
 
-/** Logged sets per muscle in the week (Monday–Sunday, Tallinn) of `weekOf`, in-progress workouts included. */
+/** Logged sets per muscle in the week (Monday–Sunday) of `weekOf`, in-progress workouts included. */
 export function muscleWeek(sessions: Session[], weekOf: Date): MuscleWeek {
   const key = weekStartKey(weekOf);
   const sets = Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;

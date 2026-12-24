@@ -1,4 +1,4 @@
-import { dateKey, formatTime, tallinnToEpoch } from '../lib/dates';
+import { dateKey, formatTime, localToEpoch } from '../lib/dates';
 import { e1rm } from '../domain/metrics';
 import { findOption } from '../domain/program';
 import { SESSION_DAYS, type AppData, type SessionDay, type Exercise, type ExerciseLog, type Session } from '../domain/types';
@@ -13,7 +13,7 @@ function cell(v: string): string {
   return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 }
 
-/** One row per logged set. Date and time are Tallinn local; the note sits on an exercise's first row. */
+/** One row per logged set. Date and time are local; the note sits on an exercise's first row. */
 export function toCsv(data: AppData): string {
   const names = new Map(data.exercises.map((e) => [e.id, e.name]));
   const rows: string[][] = [[...CSV_HEADER]];
@@ -99,7 +99,7 @@ export function fromCsv(text: string, data: AppData): { sessions: Session[]; new
 
     let s = sessions.get(id);
     if (!s) {
-      const t = tallinnToEpoch(date, time);
+      const t = localToEpoch(date, time);
       s = { id, day: day as SessionDay, startedAt: t, updatedAt: t, deload: false, exercises: [] };
       sessions.set(id, s);
     }

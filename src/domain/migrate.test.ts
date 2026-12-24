@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { PROGRAM_VERSION, defaultData, defaultProgram, defaultSettings } from './defaults';
-import { normalizeExercises, normalizeProgram, normalizeSettings } from './migrate';
+import { BEFORE_CHOICE, normalizeExercises, normalizeProgram, normalizeSettings } from './migrate';
 import type { Program } from './types';
+
+/** Settings saved before gym, choices and the first start existed. */
+const earlier = () => ({ ...defaultSettings(), never: BEFORE_CHOICE, begun: true });
 
 describe('normalizeSettings', () => {
   it('upgrades the old per-day rest and fixed deload cycle', () => {
     const old = { restSec: { push: 90, pull: 90, legs: 120 }, deloadAnchor: '2026-11-23', lastBackupAt: 5 };
-    expect(normalizeSettings(old)).toEqual({ ...defaultSettings(), lastBackupAt: 5 });
+    expect(normalizeSettings(old)).toEqual({ ...earlier(), lastBackupAt: 5 });
   });
 
   it('keeps valid new settings and fills anything missing', () => {
     const s = { restSec: { compound: 180, isolation: 60 }, deloadWeeks: ['2026-12-14'], trackRir: true };
-    expect(normalizeSettings(s)).toEqual({ ...defaultSettings(), ...s });
+    expect(normalizeSettings(s)).toEqual({ ...earlier(), ...s });
   });
 
   it('weight logged before goals existed keeps losing as the goal; a saved answer always wins', () => {
@@ -25,7 +28,7 @@ describe('normalizeSettings', () => {
 
   it('survives garbage', () => {
     expect(normalizeSettings(undefined)).toEqual(defaultSettings());
-    expect(normalizeSettings({ restSec: 'x', deloadWeeks: [1, 'a'], trackRir: 'yes' })).toEqual(defaultSettings());
+    expect(normalizeSettings({ restSec: 'x', deloadWeeks: [1, 'a'], trackRir: 'yes' })).toEqual(earlier());
   });
 });
 

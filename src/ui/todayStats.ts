@@ -48,7 +48,7 @@ export function todayStats(ctx: Ctx): HTMLElement[] {
   const goal = data.settings.weightGoal;
 
   const tiles = h('div.stats.stats-3', null,
-    h('div.stat', null, h('span.stat-label', null, 'This week'), h('span.stat-value', null, String(count), h('small', null, ' / 3'))),
+    h('div.stat', null, h('span.stat-label', null, 'This week'), h('span.stat-value', null, String(count), h('small', null, ` / ${data.settings.perWeek}`))),
     h(deload ? 'div.stat.stat-accent' : 'div.stat', null,
       h('span.stat-label', null, deload ? 'This week' : 'Full weeks'),
       h('span.stat-value', null, deload ? 'Lighter' : since === null ? '—' : `${since}`)),

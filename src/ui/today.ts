@@ -81,7 +81,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   const plan = (day: DayType): Session => {
     const s = startSession(data, day, Date.now(), newId());
     // Deload weeks keep last time's weights: no suggestions.
-    if (!s.deload) s.exercises = s.exercises.map((l) => withSuggestion(l, ctx.store.exercise(l.exerciseId), data.sessions));
+    if (!s.deload) s.exercises = s.exercises.map((l) => withSuggestion(l, ctx.store.exercise(l.exerciseId), data.sessions, data.settings.known));
     return s;
   };
 

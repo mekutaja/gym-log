@@ -1,3 +1,5 @@
+import type { Gear } from './gym';
+
 /** Program days: full body A, B, C. */
 export type DayType = 'a' | 'b' | 'c';
 export const DAY_TYPES: readonly DayType[] = ['a', 'b', 'c'];
@@ -127,11 +129,21 @@ export interface Settings {
   joints: Partial<Record<Area, Record<string, 'hurts' | 'fine'>>>;
   /** Swaps the app already asked to make permanent. */
   askedSwaps: string[];
+  /** Equipment the gym has. null: everything. */
+  gear: Gear[] | null;
+  /** Exercises this person never wants offered. */
+  never: string[];
+  /** Workouts a week they aim for. */
+  perWeek: number;
+  /** Lifts they knew at the start, by exercise id, for first weights until there is something logged. */
+  known: Record<string, { kg: number; reps: number }>;
+  /** The first-start questions are answered or skipped. */
+  begun: boolean;
   lastBackupAt: number | null;
 }
 
 export interface BodyweightEntry {
-  /** YYYY-MM-DD, Tallinn. One entry per day. */
+  /** YYYY-MM-DD, local. One entry per day. */
   date: string;
   kg: number;
 }

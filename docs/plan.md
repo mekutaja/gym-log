@@ -176,10 +176,12 @@ Before, the Program screen could only edit or remove a Main or Keep exercise. Th
 Owner: "I am the user, but another person could make this their app, because it should be." Name: **Simple Gym Log**.
 Each person's data stays on their own phone; no account needed. In this order:
 
-1. **Nothing about the owner in the code.** Rejected exercises and gym equipment (fixed in `standIn.ts`) become a choice per
-   person: "Don't offer this again" and "My gym has". Times are fixed to Tallinn (`src/lib/dates.ts`): use the phone's.
+1. **Nothing about the owner in the code** (logic done 24.12.2026). Equipment and "never offer" are per person
+   (`src/domain/gym.ts`); phones from before keep what was never offered. Times follow the phone. Weekly goal per person.
+   Settings for these: waiting for the owner's look.
 2. **First start, under a minute:** what your gym has, how many days a week, and one or two lifts you know the weight of
    (or "I'm new"), so weights are guesses instead of blank. Then the first workout.
+   Logic done: `src/domain/start.ts` makes A/B/C for any equipment. Look: waiting for the owner's pick.
 3. **Own exercises count fully:** ask for the muscle and the kind of movement, so stand-ins, the muscle map and
    "Something hurts" work for them. Now they only get a name and upper/lower.
 4. **More than one program:** A/B/C full body as the start, 2 or 4 days later. kg or lb.

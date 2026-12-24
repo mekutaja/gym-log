@@ -26,6 +26,10 @@ const LOAD: Record<string, string> = {
   'calf-raise': '000100', 'leg-press-calf-raise': '000000', 'one-leg-calf-raise': '000000',
   'side-bend': '011200', 'cable-woodchop': '111210', 'hanging-knee-raise': '221120', 'lying-leg-raise': '000220',
   'reverse-crunch': '000110', 'heel-taps': '000000',
+  'cable-fly': '211000', 'db-bench-press': '211000', 'push-up': '212000', 'pull-up': '221000',
+  'chest-supported-db-row': '010000', 'one-arm-db-row': '011100', 't-bar-row': '011200', 'reverse-pec-deck': '100000', 'face-pull': '110000',
+  'skull-crusher': '122000', 'goblet-squat': '011122', 'split-squat': '000122', 'step-up': '000122',
+  'cable-crunch': '000210', 'decline-situp': '000220', 'ab-wheel': '211210', 'pallof-press': '111100', 'dead-bug': '100010', 'russian-twist': '000210',
 };
 
 /** What the owner said about one exercise and one spot; beats the table. */

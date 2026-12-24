@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseBackupJson, toBackupJson } from '../data/backup';
-import { defaultExercises, defaultProgram, defaultSettings } from './defaults';
+import { defaultExercises, defaultProgram } from './defaults';
+import { BEFORE_CHOICE, normalizeSettings } from './migrate';
 import { startSession } from './sessionBuilder';
 import { backToPlanned, standInLog, standInsFor, useStandIn } from './standIn';
 import { suggest } from './suggest';
@@ -8,8 +9,8 @@ import { log, session, sets } from './testkit';
 import { DAY_TYPES, type AppData, type Session } from './types';
 
 const NOW = Date.parse('2026-02-01T10:00:00Z');
-const make = (sessions: Session[] = []): AppData => ({ exercises: defaultExercises(), program: defaultProgram(), sessions, settings: defaultSettings(), bodyweight: [] });
-const REJECTED = ['split-squat', 'step-up', 'one-arm-db-row', 'chest-supported-db-row', 't-bar-row', 'cable-fly', 'cable-crunch', 'ab-wheel', 'decline-situp', 'skull-crusher', 'reverse-pec-deck'];
+const make = (sessions: Session[] = []): AppData => ({ exercises: defaultExercises(), program: defaultProgram(), sessions, settings: normalizeSettings({}), bodyweight: [] });
+const REJECTED = BEFORE_CHOICE; // a phone from before this was a choice
 const ex = (d: AppData, id: string) => d.exercises.find((e) => e.id === id)!;
 const ids = (d: AppData, s: Session, id: string) => standInsFor(id, s, d).map((e) => e.id);
 

@@ -48,7 +48,8 @@ export async function loadAll(db: IDBDatabase): Promise<AppData> {
   return {
     exercises: ex,
     program: program ? normalizeProgram(program, ex) : d.program,
-    settings: normalizeSettings(settings, Array.isArray(bodyweight) && bodyweight.length > 0),
+    // Anything saved means the app was used before, even if settings never were.
+    settings: normalizeSettings(settings ?? (sessions.length || exercises || program || bodyweight ? {} : undefined), Array.isArray(bodyweight) && bodyweight.length > 0),
     sessions: sessions.sort((a, b) => a.startedAt - b.startedAt),
     bodyweight: bodyweight ?? [],
   };

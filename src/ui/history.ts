@@ -2,7 +2,7 @@ import { historyWeeks, pastSession, sessionHeadline, shiftSession } from '../dom
 import { loggedSets } from '../domain/metrics';
 import { isLogged } from '../domain/rotation';
 import type { DayType, Session } from '../domain/types';
-import { dateKey, formatDayMonth, formatTime, tallinnToEpoch } from '../lib/dates';
+import { dateKey, formatDayMonth, formatTime, localToEpoch } from '../lib/dates';
 import { newId } from '../store';
 import { DAY_LABEL, DAY_SHORT, dateLine } from './format';
 import { h } from './h';
@@ -90,7 +90,7 @@ function logPast(ctx: Ctx): HTMLElement {
     onsubmit: (e: Event) => {
       e.preventDefault();
       if (!date.value || !time.value) return ctx.toast('Pick a date and time');
-      const at = tallinnToEpoch(date.value, time.value);
+      const at = localToEpoch(date.value, time.value);
       if (at > Date.now()) return ctx.toast('That time is in the future');
       const s = pastSession(ctx.store.data, day, at, newId());
       void ctx.store.putSession(s, false);
@@ -126,7 +126,7 @@ function renderDetail(ctx: Ctx, session: Session): HTMLElement {
     hidden: true,
     onsubmit: (e: Event) => {
       e.preventDefault();
-      const at = tallinnToEpoch(date.value, time.value);
+      const at = localToEpoch(date.value, time.value);
       if (!date.value || !time.value || Number.isNaN(at)) return ctx.toast('Pick a date and time');
       if (at > Date.now()) return ctx.toast('That time is in the future');
       void store.putSession(shiftSession(session, at));

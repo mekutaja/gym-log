@@ -1,8 +1,6 @@
-/** All dates are shown and grouped in the gym's time zone, not the device's. */
-export const TIME_ZONE = 'Europe/Tallinn';
+/** All dates are shown and grouped in the phone's own time zone. */
 
 const partsFmt = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TIME_ZONE,
   year: 'numeric',
   month: 'numeric',
   day: 'numeric',
@@ -11,7 +9,7 @@ const partsFmt = new Intl.DateTimeFormat('en-GB', {
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** Calendar date of an instant in Tallinn. */
+/** Calendar date of an instant on this phone. */
 export function localDate(d: Date): { year: number; month: number; day: number; weekday: number } {
   const parts = Object.fromEntries(partsFmt.formatToParts(d).map((p) => [p.type, p.value]));
   return {
@@ -28,13 +26,13 @@ export function formatDayMonth(d: Date): string {
   return `${day}.${month}`;
 }
 
-/** Tallinn date key "2026-12-18", for grouping sessions by day. */
+/** Local date key "2026-12-18", for grouping sessions by day. */
 export function dateKey(d: Date): string {
   const { year, month, day } = localDate(d);
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-/** Date key of the Monday that starts the Tallinn week containing d. */
+/** Date key of the Monday that starts the local week containing d. */
 export function weekStartKey(d: Date): string {
   const { year, month, day, weekday } = localDate(d);
   // Calendar arithmetic in UTC is safe: we only move whole days.
@@ -56,15 +54,15 @@ export function daysBetweenKeys(a: string, b: string): number {
   return Math.round((keyToUtc(b) - keyToUtc(a)) / 86_400_000);
 }
 
-const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-/** "07:05", Tallinn time. */
+/** "07:05", local time. */
 export function formatTime(d: Date): string {
   return timeFmt.format(d);
 }
 
-/** Epoch ms of a Tallinn wall-clock time ("2026-12-18", "19:00"). */
-export function tallinnToEpoch(key: string, hhmm: string): number {
+/** Epoch ms of a local wall-clock time ("2026-12-18", "19:00"). */
+export function localToEpoch(key: string, hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
   const wall = keyToUtc(key) + (h * 60 + m) * 60_000;
   // Guess with offset 0, then correct by the real offset at that instant (twice covers DST edges).

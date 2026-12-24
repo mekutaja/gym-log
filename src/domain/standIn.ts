@@ -1,3 +1,4 @@
+import { canOffer } from './gym';
 import { tooMuch, worst } from './joints';
 import { EXERCISE_MUSCLES, MUSCLE_LABEL, type Muscle } from './muscles';
 import { findOption } from './program';
@@ -63,6 +64,25 @@ const INFO: Record<string, [move: Move, station: Station, tier: number]> = {
   'lying-leg-raise': ['core', 'floor', 0],
   'reverse-crunch': ['core', 'floor', 0],
   'heel-taps': ['core', 'floor', 0],
+  'cable-fly': ['fly', 'cable', 3],
+  'db-bench-press': ['press', 'dumbbell', 0],
+  'push-up': ['press', 'floor', 0],
+  'pull-up': ['pull', 'floor', 0],
+  'chest-supported-db-row': ['row', 'dumbbell', 3],
+  'one-arm-db-row': ['row', 'dumbbell', 0],
+  't-bar-row': ['row', 'barbell', 0],
+  'reverse-pec-deck': ['rear', 'machine', 3],
+  'face-pull': ['rear', 'cable', 0],
+  'skull-crusher': ['triceps', 'barbell', 0],
+  'goblet-squat': ['squat', 'dumbbell', 0],
+  'split-squat': ['lunge', 'dumbbell', 3],
+  'step-up': ['lunge', 'dumbbell', 1],
+  'cable-crunch': ['core', 'cable', 0],
+  'decline-situp': ['core', 'floor', 0],
+  'ab-wheel': ['core', 'floor', 0],
+  'pallof-press': ['core', 'cable', 0],
+  'dead-bug': ['core', 'floor', 0],
+  'russian-twist': ['core', 'floor', 0],
 };
 
 /** Where to look once the same movement has nothing left: other movements for (some of) the same muscles. */
@@ -71,15 +91,13 @@ const NEXT: Record<Move, Move[]> = {
   triceps: [], curl: [], squat: ['lunge'], lunge: ['squat', 'glute'], hinge: ['hamcurl', 'glute'], hamcurl: ['hinge'],
   glute: ['hinge', 'lunge'], calf: [], core: [],
 };
-// Never offered, because they are not in the table: what the owner rejected (split squat, step-ups, DB and T-bar rows,
-// cable fly, cable crunch, ab wheel, decline sit-up, skull crusher), or what the gym lacks (reverse pec deck).
 
 export const MAX_STAND_INS = 3;
 
 /**
  * Exercises to do instead, best first: same movement before a related one, then equipment other than the one
- * that is taken, then the higher tier, then one done before. Nothing that is already in the workout, or that
- * loads a sore spot a lot. When something is sore, the least load on it comes first.
+ * that is taken, then the higher tier, then one done before. Nothing that is already in the workout, that the gym lacks,
+ * that this person never wants, or that loads a sore spot a lot. When something is sore, the least load on it comes first.
  */
 export function standInsFor(id: string, session: Session, data: AppData, sore: Area[] = session.sore ?? []): Exercise[] {
   const info = INFO[id];
@@ -93,7 +111,7 @@ export function standInsFor(id: string, session: Session, data: AppData, sore: A
     return [-moves.indexOf(m), load, st === station ? 0 : 1, tier, lastLog(data.sessions, e.id, session.id) ? 1 : 0];
   };
   return data.exercises
-    .filter((e) => !used.has(e.id) && INFO[e.id] && moves.includes(INFO[e.id][0]) && !tooMuch(e.id, sore, data.settings.joints))
+    .filter((e) => !used.has(e.id) && INFO[e.id] && canOffer(e.id, data.settings) && moves.includes(INFO[e.id][0]) && !tooMuch(e.id, sore, data.settings.joints))
     .map((e) => ({ e, s: score(e) }))
     .sort((a, b) => a.s.map((v, i) => b.s[i] - v).find((d) => d !== 0) ?? 0)
     .slice(0, MAX_STAND_INS)
@@ -106,7 +124,7 @@ const openSets = (log: ExerciseLog) => log.sets.filter((s) => !s.done).length;
 function freshLog(ex: Exercise, target: Target | null, count: number, session: Session, data: AppData): ExerciseLog {
   const prior = data.sessions.filter((s) => s.id !== session.id && s.startedAt < session.startedAt);
   const made = newExerciseLog(ex.id, target, lastLog(prior, ex.id), session.deload, undefined, !!ex.bodyweight);
-  const log = session.deload ? made : withSuggestion(made, ex, prior);
+  const log = session.deload ? made : withSuggestion(made, ex, prior, data.settings.known);
   const kg = log.sets.at(-1)?.kg ?? null;
   return { ...log, sets: Array.from({ length: count }, (_, i) => log.sets[i] ?? { kg, reps: null, done: false }) };
 }
@@ -203,7 +221,7 @@ export function refit(session: Session, data: AppData, sore: Area[], keep: Set<s
       return n + (id && EXERCISE_MUSCLES[id]?.primary.includes(m) ? session.exercises[o.index].sets.length : 0);
     }, 0);
     const best = data.exercises
-      .filter((e) => INFO[e.id] && !used.has(e.id) && !tooMuch(e.id, sore, notes) && EXERCISE_MUSCLES[e.id]?.primary.length && !EXERCISE_MUSCLES[e.id].primary.some((m) => extra.has(m)))
+      .filter((e) => INFO[e.id] && canOffer(e.id, data.settings) && !used.has(e.id) && !tooMuch(e.id, sore, notes) && EXERCISE_MUSCLES[e.id]?.primary.length && !EXERCISE_MUSCLES[e.id].primary.some((m) => extra.has(m)))
       .map((e) => ({ e, s: [-(worst(e.id, sore, notes)?.load ?? 0), -today(EXERCISE_MUSCLES[e.id].primary[0]), INFO[e.id][2]] }))
       .sort((a, b) => a.s.map((v, i) => b.s[i] - v).find((d) => d !== 0) ?? 0)[0]?.e;
     if (!best) continue;

@@ -60,6 +60,15 @@ const SIMILAR: Record<string, [string, number][]> = {
   'db-preacher-curl': [['incline-db-curl', 0.9]],
   'biceps-curl': [['incline-db-curl', 1]],
   'cable-curl': [['preacher-curl', 0.8]],
+  'db-bench-press': [['incline-db-press', 1.1], ['bench-press', 0.33]],
+  'cable-fly': [['pec-deck', 0.3]],
+  'chest-supported-db-row': [['one-arm-db-row', 0.8], ['seated-cable-row', 0.3], ['db-bench-press', 0.75]],
+  'one-arm-db-row': [['chest-supported-db-row', 1.2], ['seated-cable-row', 0.4], ['db-bench-press', 0.9]],
+  'reverse-pec-deck': [['pec-deck', 0.5]],
+  'skull-crusher': [['bench-press', 0.3]],
+  'goblet-squat': [['squat', 0.3]],
+  'split-squat': [['walking-lunge', 1], ['squat', 0.18]],
+  'step-up': [['walking-lunge', 1], ['squat', 0.18]],
 };
 
 /** Down to a weight that exists: dumbbells by 1 kg up to 10 and then by 2, others by the exercise's step. */
@@ -77,10 +86,13 @@ const heldWeight = (kgs: number[]) => [...kgs].sort((a, b) => b - a)[Math.min(1,
 const missed = (log: ExerciseLog, t: Target, kg: number) =>
   doneSets(log).slice(0, t.sets).some((s) => (s.kg ?? 0) <= kg && s.reps! < t.repMin);
 
+/** Lifts the person knew when they started, by exercise id. */
+export type Known = Record<string, { kg: number; reps: number }>;
+
 /** `sessions`: only workouts before this one. */
-export function suggest(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id): Suggestion {
+export function suggest(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id, known: Known = {}): Suggestion {
   const entry = lastEntry(sessions, ex.id);
-  if (!entry) return firstTime(ex, target, sessions, names);
+  if (!entry) return firstTime(ex, target, sessions, names, known);
 
   const last = entry.log;
   const sets = doneSets(last).slice(0, target.sets);
@@ -111,20 +123,42 @@ export function suggest(ex: Exercise, target: Target, sessions: Session[], names
   return { kind: 'same', kg: top, why: `Get every set to ${target.repMax} reps, then go up` };
 }
 
-function firstTime(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string): Suggestion {
-  if (ex.bodyweight) return { kind: 'start', kg: 0, why: 'First time. Start with bodyweight' };
-  for (const [id, share] of SIMILAR[ex.id] ?? []) {
-    const log = lastLog(sessions, id);
+/**
+ * Estimated one-rep max from what is known: a similar exercise's log, else a lift told at the start, else the same
+ * one step further away (Y-raise from cable raise from lateral raise). `id` is where the number comes from.
+ */
+function strength(id: string, sessions: Session[], known: Known): { id: string; max: number } | null {
+  const own = (x: string, logs: boolean) => {
+    const log = logs ? lastLog(sessions, x) : null;
     const max = log ? bestE1rm(log) : 0;
-    if (max > 0) return { kind: 'start', kg: roundDown(forReps(max * share, target.repMax), ex), why: `Guess, based on ${names(id).replace(/ \(.*\)$/, "")}` };
+    if (max > 0) return max;
+    return !logs && known[x] ? e1rm(known[x].kg, known[x].reps) : 0;
+  };
+  const near: [string, number][] = [[id, 1], ...(SIMILAR[id] ?? [])];
+  const far = (SIMILAR[id] ?? []).flatMap(([x, share]) => (SIMILAR[x] ?? []).filter(([y]) => y !== id).map(([y, s]): [string, number] => [y, share * s]));
+  for (const list of [near, far])
+    for (const logs of [true, false])
+      for (const [x, share] of list) {
+        const max = own(x, logs);
+        if (max > 0) return { id: x, max: max * share };
+      }
+  return null;
+}
+
+function firstTime(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string, known: Known): Suggestion {
+  if (ex.bodyweight) return { kind: 'start', kg: 0, why: 'First time. Start with bodyweight' };
+  const from = strength(ex.id, sessions, known);
+  if (from) {
+    const why = from.id === ex.id ? 'From what you told at the start' : `Guess, based on ${names(from.id).replace(/ \(.*\)$/, '')}`;
+    return { kind: 'start', kg: roundDown(forReps(from.max, target.repMax), ex), why };
   }
   return { kind: 'find', kg: null, why: `Start light, add until ${target.repMax} reps feels hard` };
 }
 
 /** Fill the suggested weight into a fresh log (nothing logged yet). Without a number the log stays as it is. */
-export function withSuggestion(log: ExerciseLog, ex: Exercise | undefined, sessions: Session[]): ExerciseLog {
+export function withSuggestion(log: ExerciseLog, ex: Exercise | undefined, sessions: Session[], known: Known = {}): ExerciseLog {
   if (!ex || !log.target) return log;
-  const { kg } = suggest(ex, log.target, sessions);
+  const { kg } = suggest(ex, log.target, sessions, undefined, known);
   return kg === null ? log : { ...log, sets: log.sets.map((s) => ({ ...s, kg })) };
 }
 

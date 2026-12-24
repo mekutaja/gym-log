@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { dateKey, daysBetweenKeys, formatDayMonth, formatTime, mondayOfKey, tallinnToEpoch, weekStartKey } from './dates';
+import { describe, expect, it, vi } from 'vitest';
+import { dateKey, daysBetweenKeys, formatDayMonth, formatTime, mondayOfKey, localToEpoch, weekStartKey } from './dates';
 
 describe('dates (Europe/Tallinn)', () => {
   it('formats as d.m without leading zeros', () => {
@@ -39,8 +39,27 @@ describe('date key helpers', () => {
   });
 
   it('converts Tallinn wall-clock time to an instant and back', () => {
-    expect(new Date(tallinnToEpoch('2026-12-18', '19:00')).toISOString()).toBe('2026-12-18T17:00:00.000Z');
-    expect(new Date(tallinnToEpoch('2026-07-01', '07:30')).toISOString()).toBe('2026-07-01T04:30:00.000Z');
+    expect(new Date(localToEpoch('2026-12-18', '19:00')).toISOString()).toBe('2026-12-18T17:00:00.000Z');
+    expect(new Date(localToEpoch('2026-07-01', '07:30')).toISOString()).toBe('2026-07-01T04:30:00.000Z');
     expect(formatTime(new Date('2026-12-18T17:05:00Z'))).toBe('19:05');
+  });
+});
+
+describe('dates on a phone in another time zone', () => {
+  it('uses the phone\'s own days and hours', async () => {
+    const before = process.env.TZ;
+    try {
+      for (const [tz, day, time] of [['America/Los_Angeles', '2026-12-18', '14:30'], ['Asia/Kolkata', '2026-12-19', '04:00'], ['Pacific/Auckland', '2026-12-19', '11:30']]) {
+        process.env.TZ = tz;
+        vi.resetModules();
+        const d = await import('./dates');
+        const at = new Date('2026-12-18T22:30:00Z');
+        expect([d.dateKey(at), d.formatTime(at)], tz).toEqual([day, time]);
+        expect(d.localToEpoch(day, time), tz).toBe(at.getTime());
+      }
+    } finally {
+      process.env.TZ = before;
+      vi.resetModules();
+    }
   });
 });

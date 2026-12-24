@@ -26,12 +26,12 @@ export function formatTarget(t: Target, ex?: Pick<Exercise, 'perSide' | 'region'
 
 const WEEKDAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** "Fri 18.12", Tallinn time. */
+/** "Fri 18.12", local time. */
 export function dateLine(d: Date): string {
   return `${WEEKDAY[localDate(d).weekday]} ${formatDayMonth(d)}`;
 }
 
-/** "today", "yesterday" or "3 days ago", by calendar days in Tallinn. */
+/** "today", "yesterday" or "3 days ago", by calendar days. */
 export function daysAgo(at: number, now: number): string {
   const n = daysBetweenKeys(dateKey(new Date(at)), dateKey(new Date(now)));
   return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;

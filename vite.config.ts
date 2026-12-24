@@ -41,5 +41,7 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
+    // Tests check a real time zone with summer time; the app uses the phone's.
+    env: { TZ: 'Europe/Tallinn' },
   },
 });
