@@ -7,6 +7,7 @@ export const GEAR = [
   ['chestpress', 'Chest press machine'], ['pecdeck', 'Pec deck'], ['shoulderpress', 'Shoulder press machine'], ['rowmachine', 'Row machine'],
   ['legpress', 'Leg press'], ['hacksquat', 'Hack squat'], ['legext', 'Leg extension'], ['legcurl', 'Leg curl'],
   ['calf', 'Calf raise machine'], ['abductor', 'Hip abduction machine'], ['backext', 'Back extension bench'], ['preacher', 'Preacher bench'],
+  ['decline', 'Decline bench'], ['abwheel', 'Ab wheel'],
 ] as const;
 export type Gear = (typeof GEAR)[number][0];
 export const isGear = (v: unknown): v is Gear => GEAR.some(([id]) => id === v);
@@ -30,7 +31,7 @@ const NEEDS: Record<string, Gear[][]> = {
   'leg-curl': [['legcurl']], 'hip-abduction': [['abductor']],
   'calf-raise': [['calf'], ['smith']], 'leg-press-calf-raise': [['legpress']], 'one-leg-calf-raise': [['dumbbell']],
   'side-bend': [['dumbbell'], ['cable']], 'cable-woodchop': [['cable']], 'cable-crunch': [['cable']], 'pallof-press': [['cable']],
-  'hanging-knee-raise': [['pullup']], 'decline-situp': [['bench']],
+  'hanging-knee-raise': [['pullup']], 'decline-situp': [['decline']], 'ab-wheel': [['abwheel']],
 };
 
 /** The gym has what this needs. gear null: it has everything. */

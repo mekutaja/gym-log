@@ -34,6 +34,13 @@ describe('programFor', () => {
     for (const m of ['chest', 'upperBack', 'quads', 'glutes', 'hamstrings', 'sideDelt', 'rearDelt', 'frontDelt', 'biceps', 'triceps', 'calves', 'abs'] as const) expect(worked, m).toContain(m);
   });
 
+  it('needs nothing beyond dumbbells, a bench and the floor', () => {
+    const floor = ['dead-bug', 'lying-leg-raise', 'reverse-crunch', 'russian-twist', 'heel-taps', 'push-up'];
+    const ids = new Set(DAY_TYPES.flatMap((day) => make(HOME).program.days[day].flatMap((s) => s.options.map((o) => o.exerciseId))));
+    for (const e of defaultData().exercises)
+      if (ids.has(e.id) && !floor.includes(e.id)) expect([e.id, e.equipment === 'dumbbell' || e.id === 'side-bend']).toEqual([e.id, true]);
+  });
+
   it('any gym: only what it has, one main lift first, nothing twice in a day', () => {
     // Every single piece of equipment missing, every pair as the whole gym, and an empty room.
     const gyms: Gear[][] = [[], ...GEAR.map(([g]) => GEAR.map(([x]) => x).filter((x) => x !== g)), ...GEAR.flatMap(([a]) => GEAR.map(([b]) => [a, b]))];
