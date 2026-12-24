@@ -1,0 +1,123 @@
+diff --git a/src/main.ts b/src/main.ts
+index 40d0db2..cf8eacc 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,3 +1,4 @@
++import { openPlanDraft } from './ui/plan';
+ import './style.css';
+ import { setupPwa } from './pwa';
+ import { requestPersistentStorage } from './storage';
+@@ -88,6 +89,8 @@ async function boot() {
+ 
+   root.replaceChildren(view, h('div.bottom', null, timer.el, tabs), toastEl);
+   render();
++  const draft = new URLSearchParams(location.search).get('p');
++  if (draft) openPlanDraft(draft);
+   setupPwa(() => {});
+   void requestPersistentStorage();
+ }
+diff --git a/src/style.css b/src/style.css
+index 01fea65..63048f3 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -533,3 +533,31 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
+ .short-pips { flex: none; display: flex; gap: 4px; }
+ .short-pips i { width: 22px; height: 6px; border-radius: 3px; background: var(--surface-3); }
+ .short-pips i.on { background: var(--accent); }
++
++/* ---------- First screen: which plan ---------- */
++.begin { z-index: 41; padding-top: calc(env(safe-area-inset-top) + 28px); padding-bottom: calc(env(safe-area-inset-bottom) + 130px); }
++.beg-cards { display: grid; gap: 12px; margin-top: 20px; }
++.plan-card { display: grid; justify-content: stretch; gap: 4px; padding: 16px 18px; text-align: left; border: 1.5px solid var(--line); border-radius: 20px; background: var(--surface); }
++.plan-card.on { background: var(--accent-soft); border-color: var(--accent); }
++.plan-card small { font-size: 15px; font-weight: 400; color: var(--text-2); }
++.plan-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
++.plan-top b { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
++.plan-top small { font-size: 14px; }
++.plan-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
++.plan-week i { display: grid; place-items: center; height: 30px; border-radius: 8px; background: var(--surface-2); font: 650 12px/1 inherit; font-style: normal; font-size: 12px; font-weight: 650; color: var(--text); }
++.plan-week i.on { background: var(--surface-3); }
++.plan-card.on .plan-week i.on { background: var(--accent); color: var(--accent-ink); }
++.plan-own { margin-top: 12px; }
++.plan-list { margin-top: 24px; }
++.plan-row { width: 100%; justify-content: space-between; min-height: 92px; padding: 12px 4px; border-radius: 0; background: transparent; border-top: 1px solid var(--line-strong); text-align: left; color: var(--text-3); }
++.plan-row span { display: grid; gap: 3px; color: var(--text); }
++.plan-row b { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
++.plan-row small { font-size: 15px; font-weight: 400; color: var(--text-2); }
++.plan-tabs { margin: 20px 0 0; }
++.plan-tabs .seg-btn { padding: 0 6px; min-height: 48px; font-size: 16px; }
++.plan-how { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 18px 2px 0; }
++.plan-how small { flex: none; font-size: 14px; color: var(--text-2); }
++.beg-plan { margin-top: 14px; }
++.beg-plan > div { display: grid; gap: 4px; padding: 14px 2px; border-top: 1px solid var(--line); }
++.beg-plan b { font-size: 18px; }
++.beg-plan small { font-size: 15px; color: var(--text-2); line-height: 1.45; }
+diff --git a/src/ui/plan.ts b/src/ui/plan.ts
+new file mode 100644
+index 0000000..e871af4
+--- /dev/null
++++ b/src/ui/plan.ts
+@@ -0,0 +1,63 @@
++// Look variants of the first screen (?p=a|b|c). Draft: choosing does nothing yet.
++import { h } from './h';
++import { icon } from './icons';
++
++interface Day { name: string; does: string; list: string[] }
++interface Plan { id: string; name: string; how: string; week: string; strip: string[]; days: Day[] }
++
++const PLANS: Plan[] = [
++  {
++    id: 'full', name: 'Full body', how: 'Everything in every workout', week: '2–3 days a week', strip: ['A', '', 'B', '', 'C', '', ''],
++    days: [
++      { name: 'Full body A', does: '', list: ['Bench press', 'Seated cable row', 'DB Romanian deadlift', 'Leg press', '+4 more'] },
++      { name: 'Full body B', does: '', list: ['Squat', 'Incline DB press', 'Seated leg curl', 'Seated row', '+4 more'] },
++      { name: 'Full body C', does: '', list: ['Lat pulldown', 'Walking lunges', 'Shoulder press', 'Pec deck', '+4 more'] },
++    ],
++  },
++  {
++    id: 'ul', name: 'Upper / Lower', how: 'Upper body one day, legs the next', week: '4 days a week', strip: ['Up', 'Low', '', 'Up', 'Low', '', ''],
++    days: [
++      { name: 'Upper', does: 'Chest, back, shoulders, arms', list: ['Bench press', 'Seated cable row', 'Shoulder press', 'Lat pulldown', 'Lateral raises', 'Triceps pushdown', 'Biceps curl'] },
++      { name: 'Lower', does: 'Legs and abs', list: ['Squat', 'Romanian deadlift', 'Leg press', 'Seated leg curl', 'Standing calf raise', 'Hanging knee raise'] },
++    ],
++  },
++  {
++    id: 'ppl', name: 'Push / Pull / Legs', how: 'Pushing, pulling and legs take turns', week: '3–6 days a week', strip: ['Push', 'Pull', 'Legs', '', 'Push', 'Pull', 'Legs'],
++    days: [
++      { name: 'Push', does: 'Chest, shoulders, triceps', list: ['Bench press', 'Incline DB press', 'Shoulder press', 'Lateral raises', 'Triceps pushdown'] },
++      { name: 'Pull', does: 'Back and biceps', list: ['Lat pulldown', 'Seated cable row', 'Rear delt fly', 'Biceps curl', 'Hammer curl'] },
++      { name: 'Legs', does: 'Legs and abs', list: ['Squat', 'Romanian deadlift', 'Leg press', 'Seated leg curl', 'Standing calf raise', 'Hanging knee raise'] },
++    ],
++  },
++];
++
++export function openPlanDraft(look: string): void {
++  let at = Number(new URLSearchParams(location.search).get('i') ?? 1);
++  const root = h('div.focus.begin.plan-pick');
++  const head = (sub: string) => [h('p.overline', null, 'Simple Gym Log'), h('h1', null, 'How do you train?'), h('p.muted', null, sub)];
++  const own = () => h('button.ghost.wide.plan-own', { type: 'button' }, 'My own days');
++  const cta = () => h('div.hurt-cta', null, h('button.primary.fx-cta', { type: 'button' }, 'Use this plan'));
++  const later = 'Pick what you do already. You can change every exercise.';
++
++  const draw = () => {
++    if (look === 'a') {
++      root.replaceChildren(...head(later), h('div.beg-cards', null, PLANS.map((p, i) =>
++        h(i === at ? 'button.plan-card.on' : 'button.plan-card', { type: 'button', 'aria-pressed': String(i === at), onclick: () => { at = i; draw(); } },
++          h('span.plan-top', null, h('b', null, p.name), h('small', null, p.week)),
++          h('small', null, p.how),
++          h('span.plan-week', null, p.strip.map((d) => h(d ? 'i.on' : 'i', null, d)))))), own(), cta());
++    } else if (look === 'b') {
++      root.replaceChildren(...head('Tap the one you do. You can change every exercise.'), h('div.plan-list', null,
++        PLANS.map((p) => h('button.plan-row', { type: 'button' }, h('span', null, h('b', null, p.name), h('small', null, p.how)), icon('chevron', 22))),
++        h('button.plan-row', { type: 'button' }, h('span', null, h('b', null, 'My own days'), h('small', null, 'Name them and add your exercises')), icon('chevron', 22))));
++    } else {
++      const p = PLANS[at];
++      root.replaceChildren(...head(later),
++        h('div.seg.plan-tabs', { role: 'tablist' }, PLANS.map((_, i) => h(i === at ? 'button.seg-btn.on' : 'button.seg-btn', { type: 'button', role: 'tab', 'aria-selected': String(i === at), onclick: () => { at = i; draw(); } }, ['Full body', 'Up / Low', 'P / P / L'][i]))),
++        h('p.plan-how', null, h('b', null, p.how), h('small', null, p.week)),
++        h('div.beg-plan', null, p.days.map((d) => h('div', null, h('b', null, d.name), h('small', null, d.list.join(' · '))))), own(), cta());
++    }
++  };
++  draw();
++  document.body.append(root);
++}
