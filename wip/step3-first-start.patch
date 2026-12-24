@@ -1,0 +1,264 @@
+diff --git a/src/main.ts b/src/main.ts
+index 40d0db2..a1ad353 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -1,3 +1,4 @@
++import { look, needsBegin, openBegin } from './ui/begin';
+ import './style.css';
+ import { setupPwa } from './pwa';
+ import { requestPersistentStorage } from './storage';
+@@ -88,6 +89,7 @@ async function boot() {
+ 
+   root.replaceChildren(view, h('div.bottom', null, timer.el, tabs), toastEl);
+   render();
++  if ((look() === 'a' || look() === 'b') && needsBegin(ctx)) openBegin(ctx);
+   setupPwa(() => {});
+   void requestPersistentStorage();
+ }
+diff --git a/src/style.css b/src/style.css
+index 01fea65..3abac21 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -533,3 +533,46 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
+ .short-pips { flex: none; display: flex; gap: 4px; }
+ .short-pips i { width: 22px; height: 6px; border-radius: 3px; background: var(--surface-3); }
+ .short-pips i.on { background: var(--accent); }
++
++/* ---------- First start ---------- */
++.begin { z-index: 41; padding-bottom: calc(env(safe-area-inset-bottom) + 130px); }
++.beg-gap { width: 44px; }
++.beg-dots { display: flex; gap: 6px; }
++.beg-dots i { width: 28px; height: 5px; border-radius: 3px; background: var(--surface-3); }
++.beg-dots i.on { background: var(--accent); }
++.fx-bar > span:empty { width: 44px; height: 44px; }
++.beg-cards { display: grid; gap: 10px; margin-top: 18px; }
++.beg-card { justify-content: space-between; min-height: 72px; padding: 10px 18px; text-align: left; border: 1.5px solid transparent; border-radius: 18px; }
++.beg-card span { display: grid; gap: 2px; }
++.beg-card b { font-size: 18px; font-weight: 650; }
++.beg-card small { font-size: 14px; font-weight: 400; color: var(--text-2); }
++.beg-card.on { background: var(--accent-soft); border-color: var(--accent); }
++.beg-card .ico { color: var(--accent); }
++.beg-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
++.beg-chip { min-height: 44px; padding: 0 14px; font-size: 15px; border: 1.5px solid transparent; color: var(--text-2); }
++.beg-chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
++.beg-days { margin: 18px 0 0; }
++.beg-days .seg-btn { min-height: 56px; font-size: 22px; font-weight: 750; }
++.beg-lifts { margin-top: 14px; }
++.beg-lift { display: grid; grid-template-columns: 1fr 78px auto 70px; gap: 8px; align-items: center; min-height: 66px; border-top: 1px solid var(--line); }
++.beg-lift:first-child { border-top: 0; }
++.beg-plan { margin-top: 16px; }
++.beg-plan > div { display: grid; gap: 4px; padding: 14px 2px; border-top: 1px solid var(--line); }
++.beg-plan b { font-size: 18px; }
++.beg-plan small { font-size: 15px; color: var(--text-2); line-height: 1.45; }
++.beg-q { margin: 26px 2px 0; font-weight: 650; }
++.beg-q small { font-weight: 400; color: var(--text-2); }
++.beg-q + .beg-cards, .beg-q + .beg-days, .beg-q + .beg-lifts, .beg-q + .beg-plan { margin-top: 10px; }
++.beg-save { margin-top: 18px; }
++.beg-panel { margin-top: 14px; padding-bottom: 6px; }
++.beg-panel .row { justify-content: space-between; }
++.beg-x { min-height: 44px; margin: -8px -14px -8px 0; font-size: 15px; }
++.beg-row { width: 100%; min-height: 52px; padding: 0; gap: 8px; background: transparent; border-top: 1px solid var(--line); border-radius: 0; font-weight: 400; color: var(--text-2); }
++.beg-row b { margin-left: auto; font-size: 16px; font-weight: 650; color: var(--text); }
++
++.beg-backup { margin-top: 18px; }
++.stand-with { display: grid; grid-template-columns: 1fr 44px; gap: 4px; align-items: center; margin-top: 10px; }
++.stand-with .stand { margin: 0; }
++.stand-no { width: 44px; padding: 0; background: transparent; color: var(--text-3); }
++.stand-drop span { color: var(--danger); font-size: 15px; }
++.stand-hide { font-size: 15px; }
+diff --git a/src/ui/begin.ts b/src/ui/begin.ts
+new file mode 100644
+index 0000000..5f820de
+--- /dev/null
++++ b/src/ui/begin.ts
+@@ -0,0 +1,144 @@
++import { programFor } from '../domain/start';
++import { GEAR, type Gear } from '../domain/gym';
++import { DAY_LABEL, parseKg } from './format';
++import { h } from './h';
++import { icon } from './icons';
++import type { Ctx } from './today';
++
++export const look = () => new URLSearchParams(location.search).get('v') ?? '';
++
++type Place = 'full' | 'home' | 'own';
++const HOME: Gear[] = ['dumbbell', 'bench'];
++const PLACES: [Place, string, string][] = [
++  ['full', 'A full gym', 'Barbells, cables and machines'],
++  ['home', 'Dumbbells and a bench', 'At home or a small gym'],
++  ['own', 'Something in between', 'Pick what it has'],
++];
++const LIFTS: [string, string][] = [['bench-press', 'Bench press'], ['squat', 'Squat'], ['lat-pulldown', 'Lat pulldown']];
++
++const state = { place: 'full' as Place, gear: new Set<Gear>(HOME), perWeek: 3, known: {} as Record<string, { kg: string; reps: string }>, step: 0 };
++const gear = (): Gear[] | null => (state.place === 'full' ? null : state.place === 'home' ? HOME : [...state.gear]);
++
++function preview(ctx: Ctx) {
++  const { data } = ctx.store;
++  return programFor({ ...data, settings: { ...data.settings, gear: gear() } });
++}
++
++export function finishBegin(ctx: Ctx): void {
++  const { store } = ctx;
++  const known = Object.fromEntries(Object.entries(state.known).flatMap(([id, x]) => {
++    const kg = parseKg(x.kg);
++    const reps = Number(x.reps);
++    return kg && reps > 0 && reps <= 30 ? [[id, { kg, reps }]] : [];
++  }));
++  const program = preview(ctx);
++  void store.setProgram(program);
++  void store.setSettings({ ...store.data.settings, gear: gear(), perWeek: state.perWeek, known, begun: true });
++}
++
++/* ---------- The three questions, used by every look ---------- */
++
++export const placeCards = (redraw: () => void) => h('div.beg-cards', null, PLACES.map(([id, name, sub]) =>
++  h(state.place === id ? 'button.beg-card.on' : 'button.beg-card', { type: 'button', 'aria-pressed': String(state.place === id), onclick: () => { state.place = id; redraw(); } },
++    h('span', null, h('b', null, name), h('small', null, sub)), state.place === id ? icon('check', 22) : null)));
++
++export const gearChips = (redraw: () => void) => h('div.beg-chips', null, GEAR.map(([id, name]) => {
++  const on = state.gear.has(id);
++  return h(on ? 'button.beg-chip.on' : 'button.beg-chip', { type: 'button', 'aria-pressed': String(on), onclick: () => { if (on) state.gear.delete(id); else state.gear.add(id); redraw(); } }, name);
++}));
++
++export const daysSeg = (redraw: () => void) => h('div.seg.beg-days', { role: 'radiogroup', 'aria-label': 'Workouts a week' }, [2, 3, 4].map((n) =>
++  h(state.perWeek === n ? 'button.seg-btn.on' : 'button.seg-btn', { type: 'button', role: 'radio', 'aria-checked': String(state.perWeek === n), onclick: () => { state.perWeek = n; redraw(); } }, `${n}`)));
++
++export const liftRows = () => h('div.beg-lifts', null, LIFTS.map(([id, name]) => {
++  const v = (state.known[id] ??= { kg: '', reps: '' });
++  const inp = (k: 'kg' | 'reps', label: string) => h<HTMLInputElement>('input.num', { type: 'text', inputMode: k === 'kg' ? 'decimal' : 'numeric', placeholder: k, value: v[k], 'aria-label': `${name}, ${label}`, oninput: (e: Event) => { v[k] = (e.target as HTMLInputElement).value; } });
++  return h('div.beg-lift', null, h('b', null, name), inp('kg', 'kg'), h('span.muted', null, '×'), inp('reps', 'reps'));
++}));
++
++const planList = (ctx: Ctx) => {
++  const p = preview(ctx);
++  const name = (id: string) => ctx.store.exercise(id)?.name.replace(/ \(.*\)$/, '') ?? id;
++  return h('div.beg-plan', null, p.order.map((d) => h('div', null, h('b', null, DAY_LABEL[d]), h('small', null, p.days[d].map((s) => name(s.options[0].exerciseId)).join(' · ')))));
++};
++
++/** Moving from another phone: straight to Import. */
++const haveBackup = (ctx: Ctx, close: () => void) => h('button.ghost.wide.beg-backup', { type: 'button', onclick: () => {
++  void ctx.store.setSettings({ ...ctx.store.data.settings, begun: true });
++  close();
++  location.hash = '#/settings';
++} }, 'I have a backup');
++
++/* ---------- A: one question at a time ---------- */
++
++function lookA(ctx: Ctx, done: () => void): HTMLElement {
++  const root = h('div.focus.begin');
++  const go = (n: number) => { state.step = n; draw(); root.scrollTop = 0; };
++  const draw = () => {
++    const steps = [
++      { t: 'Where do you train?', s: 'Your plan only uses what is there.', body: [placeCards(draw), state.place === 'own' ? gearChips(draw) : null, haveBackup(ctx, () => root.remove())], next: 'Next' },
++      { t: 'How many days a week?', s: 'Every workout trains the whole body, so missing one is fine.', body: [daysSeg(draw)], next: 'Next' },
++      { t: 'Know any of these?', s: 'A set you can do now, for your first weights. Leave empty if you don\'t.', body: [liftRows()], next: 'Next' },
++      { t: 'Your plan is ready', s: 'Three workouts that take turns. You can change everything later.', body: [planList(ctx)], next: 'Let\'s go' },
++    ];
++    const x = steps[state.step];
++    root.replaceChildren(
++      h('div.fx-bar', null, state.step ? h('button.round', { type: 'button', 'aria-label': 'Back', onclick: () => go(state.step - 1) }, icon('back', 22)) : h('span'),
++        h('div.beg-dots', null, steps.map((_, i) => h(i <= state.step ? 'i.on' : 'i'))), h('span.beg-gap')),
++      h('h1', null, x.t), h('p.muted', null, x.s), ...x.body.filter((e) => e !== null),
++      h('div.hurt-cta', null, h('button.primary.fx-cta', { type: 'button', onclick: () => (state.step === steps.length - 1 ? done() : go(state.step + 1)) }, x.next)));
++  };
++  draw();
++  return root;
++}
++
++/* ---------- B: everything on one page, already filled in ---------- */
++
++function lookB(ctx: Ctx, done: () => void): HTMLElement {
++  const root = h('div.focus.begin');
++  const draw = () => {
++    const top = root.scrollTop;
++    root.replaceChildren(
++      h('p.overline', null, 'Simple Gym Log'), h('h1', null, 'Your plan, in a minute'),
++      h('p.beg-q', null, 'Where you train'), placeCards(draw), ...(state.place === 'own' ? [gearChips(draw)] : []),
++      h('p.beg-q', null, 'Workouts a week'), daysSeg(draw),
++      h('p.beg-q', null, 'A set you can do now', h('small', null, ' if you know')), liftRows(),
++      h('p.beg-q', null, 'What you get'), planList(ctx), haveBackup(ctx, () => root.remove()),
++      h('div.hurt-cta', null, h('button.primary.fx-cta', { type: 'button', onclick: done }, 'Start with this')));
++    root.scrollTop = top;
++  };
++  draw();
++  return root;
++}
++
++export const needsBegin = (ctx: Ctx) => !ctx.store.data.settings.begun && ctx.store.data.sessions.length === 0;
++
++export function openBegin(ctx: Ctx): void {
++  const done = () => { finishBegin(ctx); root.remove(); ctx.rerender(); };
++  const root = look() === 'b' ? lookB(ctx, done) : lookA(ctx, done);
++  document.body.append(root);
++}
++
++/* ---------- C: no questions first; a card on Today ---------- */
++
++export function beginCard(ctx: Ctx): HTMLElement {
++  const sheet = (title: string, sub: string, body: (redraw: () => void) => (HTMLElement | null)[]) => {
++    const inner = h('div.sheet', { role: 'dialog', 'aria-label': title });
++    const wrap = h('div.sheet-back', null, inner);
++    const draw = () => inner.replaceChildren(h('h2', null, title), h('p.muted.small', null, sub), ...body(draw).filter((e) => e !== null), h('button.primary.wide.beg-save', { type: 'button', onclick: () => {
++      wrap.remove();
++      finishBegin(ctx);
++      void ctx.store.setSettings({ ...ctx.store.data.settings, begun: false });
++      ctx.rerender();
++    } }, 'Save'));
++    draw();
++    document.body.append(wrap);
++  };
++  const row = (label: string, value: string, open: () => void) => h('button.beg-row', { type: 'button', onclick: open }, h('span', null, label), h('b', null, value), icon('chevron', 18));
++  const n = Object.values(state.known).filter((x) => x.kg && x.reps).length;
++  return h('section.panel.beg-panel', null,
++    h('div.row', null, h('h2', null, 'Make it yours'), h('button.ghost.beg-x', { type: 'button', onclick: () => { void ctx.store.setSettings({ ...ctx.store.data.settings, begun: true }); ctx.rerender(); } }, 'Hide')),
++    row('Where you train', PLACES.find(([id]) => id === state.place)![1], () => sheet('Where do you train?', 'Your plan only uses what is there.', (d) => [placeCards(d), state.place === 'own' ? gearChips(d) : null])),
++    row('Workouts a week', String(state.perWeek), () => sheet('How many days a week?', 'Every workout trains the whole body, so missing one is fine.', (d) => [daysSeg(d)])),
++    row('First weights', n ? `${n} known` : 'Not set', () => sheet('Know any of these?', "A set you can do now. Leave empty if you don't.", () => [liftRows()])));
++}
+diff --git a/src/ui/standIn.ts b/src/ui/standIn.ts
+index fdb8f30..a7f0e6b 100644
+--- a/src/ui/standIn.ts
++++ b/src/ui/standIn.ts
+@@ -49,6 +49,21 @@ function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean
+       h('span.stand-kg', null, kg === null ? 'Find weight' : kg === 0 ? 'Bodyweight' : `${kg} kg`,
+         h('small', null, `${o.sets.length}${t ? ` × ${t.repMin === t.repMax ? t.repMax : `${t.repMin}–${t.repMax}`}` : ' sets'}`)));
+   });
++  const no = new URLSearchParams(location.search).get('n');
++  const never = (id: string) => {
++    const old = data.settings.never;
++    void ctx.store.setSettings({ ...ctx.store.data.settings, never: [...old, id] });
++    ctx.toast(`Won't offer ${name(id)} again`);
++  };
++  const list = standInsFor(log.exerciseId, session, data);
++  if (no === 'a') rows.forEach((r, i) => {
++    rows[i] = h('div.stand-with', null, r, h('button.stand-no', { type: 'button', 'aria-label': `Never offer ${name(list[i].id)}`, onclick: () => never(list[i].id) }, icon('x', 18)));
++  });
++  if (no === 'b' && rows.length) rows.push(h('button.ghost.wide.stand-hide', { type: 'button', onclick: (e: Event) => {
++    (e.currentTarget as HTMLElement).textContent = 'Tap the one you never want';
++    rows.slice(0, list.length).forEach((r, i) => r.replaceWith(
++      h('button.stand.stand-drop', { type: 'button', onclick: () => never(list[i].id) }, h('b', null, name(list[i].id)), h('span', null, "Don't offer"))));
++  } }, "Don't want one of these?"));
+   return [
+     ...(back ? [h('button.stand.stand-planned', { type: 'button', onclick: () => go(back) }, h('span', null, h('b', null, `Back to ${name(log.insteadOf!)}`)), icon('back', 20))] : []),
+     ...rows,
+diff --git a/src/ui/today.ts b/src/ui/today.ts
+index 361cdc8..ffd353d 100644
+--- a/src/ui/today.ts
++++ b/src/ui/today.ts
+@@ -13,6 +13,7 @@ import { h } from './h';
+ import { icon } from './icons';
+ import type { RestTimerBar } from './restTimer';
+ import { openShort } from './short';
++import { beginCard, look, needsBegin } from './begin';
+ import { openFinished } from './finish';
+ import { openHurts } from './hurts';
+ import { bodyMap } from './bodyMap';
+@@ -145,6 +146,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
+           h('span.hero-title', null, DAY_LABEL[suggested]),
+           h('span.hero-sub', null, preview(suggested)),
+           h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
++    look() === 'c' && needsBegin(ctx) ? beginCard(ctx) : null,
+     active || run ? null
+       : h('div.odd-day', null,
+           h('button.hurt-row', { type: 'button', onclick: () => openHurts(ctx, plan(suggested), true, beginNow, anyDay) },
