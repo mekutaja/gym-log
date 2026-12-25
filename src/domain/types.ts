@@ -118,6 +118,8 @@ export type Area = 'shoulder' | 'elbow' | 'wrist' | 'back' | 'hip' | 'knee';
 
 export type WeightGoal = 'lose' | 'keep' | 'gain';
 
+export type Training = 'muscle' | 'strength';
+
 export interface Settings {
   /** Rest timer length, seconds: compound lifts vs isolation exercises. */
   restSec: { compound: number; isolation: number };
@@ -125,6 +127,8 @@ export interface Settings {
   deloadWeeks: string[];
   /** Monday of the week the deload suggestion was dismissed, so it stays quiet that week. */
   deloadDismissedWeek: string | null;
+  /** What workouts are made for (training.ts). */
+  training: Training;
   /** Show the optional "reps left" chip on logged sets. */
   trackRir: boolean;
   /** What bodyweight should do. null = not asked yet, 'none' = skipped the question. */

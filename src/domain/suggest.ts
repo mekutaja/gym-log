@@ -100,6 +100,14 @@ export function suggest(ex: Exercise, target: Target, sessions: Session[], names
 
   if (top === 0)
     return { kind: allTop ? 'up' : 'same', kg: 0, why: allTop ? 'All sets done. Go slower or make it harder' : `Get every set to ${target.repMax} reps` };
+  // Another rep range than last time (Muscle or Strength switched): the old weight no longer fits.
+  const was = last.target;
+  const moved = was && (was.repMin !== target.repMin || was.repMax !== target.repMax) && (target.repMax <= was.repMin || target.repMin >= was.repMax);
+  if (moved && top > 0) {
+    const max = Math.max(...sets.map((s) => e1rm(s.kg ?? 0, s.reps!)));
+    const kg = roundDown(forReps(max, Math.round((target.repMin + target.repMax) / 2)), ex);
+    return { kind: kg > top ? 'up' : kg < top ? 'down' : 'same', kg, why: `New rep range: ${target.repMin}–${target.repMax}` };
+  }
   if (allTop && held > 0) return { kind: 'up', kg: nextWeight(held, ex), why: `You got ${target.repMax}+ reps on every set` };
 
   // Only one set at the top weight: find one weight that fits all sets.

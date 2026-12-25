@@ -1,6 +1,7 @@
+import { TRAINING_HOW, trainTarget } from '../domain/training';
 import { setRole } from '../domain/program';
 import { planName } from '../domain/plans';
-import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption } from '../domain/types';
+import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption, type Training } from '../domain/types';
 import { dayName, dayTab, exerciseCount, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
@@ -25,6 +26,14 @@ export function renderProgram(ctx: Ctx): HTMLElement {
   if (!program.order.includes(currentDay)) { currentDay = program.order[0]; editing = null; }
   const slots = program.days[currentDay];
   const exName = (id: string) => store.exercise(id)?.name ?? id;
+  const { training } = store.data.settings;
+  /** As the next workout will have it. */
+  const shown = (o: SlotOption, main: boolean) => trainTarget(o, store.exercise(o.exerciseId), main, training);
+  const trainSeg = h('div.seg', { role: 'radiogroup', 'aria-label': 'Training for' }, (['muscle', 'strength'] as Training[]).map((t) =>
+    h(t === training ? 'button.seg-btn.on' : 'button.seg-btn', {
+      type: 'button', role: 'radio', 'aria-checked': String(t === training),
+      onclick: () => { void store.setSettings({ ...store.data.settings, training: t }); ctx.rerender(); },
+    }, t === 'muscle' ? 'Muscle' : 'Strength')));
 
   const saveSlots = (next: Slot[]) => {
     void store.setProgram({ ...program, days: { ...program.days, [currentDay]: next } });
@@ -90,6 +99,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       },
     },
     h('div.grid3', null, sets, repMin, repMax),
+    shown(o, slot.role === 'main') !== o ? h('p.muted.small', null, `These are your Muscle numbers. Strength does ${formatTarget(shown(o, slot.role === 'main'))}.`) : null,
     h('label.field', null, 'Equipment', equip),
     dbNote,
     h('div.grid2', null, inc, h('label.field', null, 'Body part', region)),
@@ -135,7 +145,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const open = editing?.slot === i;
     const rotating = slot.role === 'rotate' && slot.options.length > 1;
     const title = slot.options.map((o) => exName(o.exerciseId)).join(' / ');
-    const sub = rotating ? `Takes turns · ${slot.options.length} exercises` : formatTarget(slot.options[0], store.exercise(slot.options[0].exerciseId));
+    const sub = rotating ? `Takes turns · ${slot.options.length} exercises` : formatTarget(shown(slot.options[0], slot.role === 'main'), store.exercise(slot.options[0].exerciseId));
     const head = h('div.slot-row', null,
       h('button.slot-main', {
         type: 'button',
@@ -171,7 +181,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
               type: 'button',
               'aria-expanded': String(j === opt),
               onclick: () => { editing = { slot: i, opt: j === opt ? -1 : j }; ctx.rerender(); },
-            }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(o, store.exercise(o.exerciseId)))),
+            }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(shown(o, false), store.exercise(o.exerciseId)))),
             j === opt ? optionForm(i, j) : null))),
           h('p.field-label.pad', null, 'Add an exercise to this rotation'),
           addOption(i),
@@ -198,7 +208,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
   h('p.field-label', null, `Add to ${dayTab(program, currentDay)}`),
   h('div.row', null, nameInput, h('button.primary', { type: 'submit' }, 'Add')));
 
-  const total = slots.reduce((n, s) => n + (s.options[0]?.sets ?? 0), 0);
+  const total = slots.reduce((n, s) => n + (s.options[0] ? shown(s.options[0], s.role === 'main').sets : 0), 0);
   // With many days the tabs scroll sideways: keep the open one in view.
   requestAnimationFrame(() => {
     const on = tabs.querySelector<HTMLElement>('.on');
@@ -209,6 +219,8 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('p.overline', null, planName(program)),
       h('h1', null, 'Program')),
       h('button.btn-outline', { type: 'button', onclick: () => openChangePlan(ctx) }, 'Change plan')),
+    trainSeg,
+    h('p.muted.small.center', null, TRAINING_HOW[training]),
     tabs,
     h('p.muted.small.day-sum', null, `${dayName(program, currentDay)} · ${exerciseCount(slots.length)} · about ${total} sets`),
     h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),

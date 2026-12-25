@@ -1,3 +1,4 @@
+import { STRENGTH_REST } from '../domain/training';
 import { BackupError, parseBackupJson, toBackupJson } from '../data/backup';
 import { fromCsv, toCsv } from '../data/csv';
 import { weeksSinceDeload } from '../domain/deload';
@@ -118,6 +119,7 @@ export function renderSettings(ctx: Ctx): HTMLElement {
     h('section.panel', null,
       h('h2', null, 'Rest timer'),
       h('p.muted.small', null, 'Longer rest for big lifts (bench, squat, rows…), shorter for small ones (curls, raises…). Set per exercise in Program.'),
+      s.training === 'strength' ? h('p.muted.small', null, `With Strength, big lifts rest at least ${STRENGTH_REST} s.`) : null,
       h('div.grid2', null, restInput('compound', 'Big lifts (s)'), restInput('isolation', 'Small lifts (s)'))),
     h('section.panel', null,
       h('h2', null, 'Lighter week'),

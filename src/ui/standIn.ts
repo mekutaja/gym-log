@@ -1,10 +1,11 @@
+import { isMain, trainTarget } from '../domain/training';
 import { AREA_LABEL, loadOn, noteJoint } from '../domain/joints';
 import { lastLog } from '../domain/sessionBuilder';
 import { findOption, isProgramDay } from '../domain/program';
 import { canReplace, replaceInProgram, replacements, settleInSession, shouldAsk, swapKey } from '../domain/replace';
 import { applyRefit, backToPlanned, refit, standInLog, standInsFor, useStandIn } from '../domain/standIn';
 import type { Area, DayType, Exercise, ExerciseLog, Session } from '../domain/types';
-import { dayName, sessionName } from './format';
+import { dayName, sessionName, formatTarget } from './format';
 import { h } from './h';
 import { openHurts } from './hurts';
 import { icon } from './icons';
@@ -61,8 +62,8 @@ export function makePermanent(ctx: Ctx, session: Session, from: string, to: stri
   const { store } = ctx;
   if (!canReplace(store.data.program, session.day, from, to)) return;
   const old = { program: store.data.program, exercises: session.exercises };
-  const log = session.exercises.find((l) => l.exerciseId === to);
-  const t = log?.target ?? { repMin: 8, repMax: 12 };
+  const t = replacements(store.data, session.day, from).find((r) => r.ex.id === to)
+    ?? findOption(store.data.program, session.day, from)!;
   const program = replaceInProgram(old.program, session.day, from, to, t);
   void store.setProgram(program);
   session.exercises = settleInSession(session, program, from, to);
@@ -167,9 +168,9 @@ export function openReplace(ctx: Ctx, day: DayType, from: string, done: () => vo
   wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': 'Replace' },
     h('h2', null, `Replace ${name(from)}`),
     h('p.muted.small', null, `From the next workout, in ${dayName(store.data.program, day)}. Its history stays.`),
-    replacements(store.data, day, from).map((r) => h('button.stand', { type: 'button', onclick: () => put(r.ex.id, r) },
+    replacements(store.data, day, from).map((r) => ({ ...r, shown: trainTarget({ sets: option.sets, repMin: r.repMin, repMax: r.repMax }, r.ex, isMain(store.data.program, day, from), store.data.settings.training) })).map((r) => h('button.stand', { type: 'button', onclick: () => put(r.ex.id, r) },
       h('span', null, h('b', null, r.ex.name), option.was?.exerciseId === r.ex.id ? h('small', null, 'What you had before') : null),
-      h('span.stand-kg', null, h('small', null, `${option.sets} × ${r.repMin === r.repMax ? r.repMax : `${r.repMin}–${r.repMax}`}`)))),
+      h('span.stand-kg', null, h('small', null, formatTarget(r.shown))))),
     h('form.sheet-hurt', { onsubmit: async (e: Event) => {
       e.preventDefault();
       if (!input.value.trim()) return input.focus();

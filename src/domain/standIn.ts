@@ -3,6 +3,7 @@ import { EXERCISE_MUSCLES, MUSCLE_LABEL, type Muscle } from './muscles';
 import { findOption } from './program';
 import { lastLog, newExerciseLog } from './sessionBuilder';
 import { withSuggestion } from './suggest';
+import { dayTarget, isMain, trainTarget } from './training';
 import type { AppData, Area, Exercise, ExerciseLog, Session, Target } from './types';
 
 type Move =
@@ -130,7 +131,9 @@ function freshLog(ex: Exercise, target: Target | null, count: number, session: S
 /** The stand-in as it would be added. target.sets stays the planned number, so fewer sets never earn a heavier weight. */
 export function standInLog(index: number, ex: Exercise, session: Session, data: AppData): ExerciseLog {
   const log = session.exercises[index];
-  const own = data.program.order.map((d) => findOption(data.program, d, ex.id)).find(Boolean);
+  const found = data.program.order.map((d) => findOption(data.program, d, ex.id)).find(Boolean);
+  const main = isMain(data.program, session.day, log.insteadOf ?? log.exerciseId);
+  const own = found && trainTarget(found, ex, main, data.settings.training);
   // Low reps are for big lifts, not for a small exercise standing in for one.
   const small = ex.bodyweight || (!ex.compound && (log.target?.repMin ?? 10) < 8);
   const reps = own ?? (small ? { repMin: 10, repMax: 15 } : log.target);
@@ -168,7 +171,7 @@ export function backToPlanned(index: number, session: Session, data: AppData): {
     exercises.splice(index, 1, ...mine);
     return { exercises, at: exercises.findIndex((l) => l.exerciseId === ex.id) };
   }
-  const own = findOption(data.program, session.day, ex.id);
+  const own = dayTarget(data.program, session.day, ex, data.settings.training);
   const target = own ? { sets: own.sets, repMin: own.repMin, repMax: own.repMax } : log.target;
   const back = { ...freshLog(ex, target, count, session, data), ...(plain.alts ? { alts: plain.alts } : {}), note: kept.length ? '' : log.note };
   exercises.splice(index, 1, ...mine, back);

@@ -193,6 +193,7 @@ export function defaultSettings(): Settings {
     restSec: { compound: 150, isolation: 90 },
     deloadWeeks: [],
     deloadDismissedWeek: null,
+    training: 'muscle',
     trackRir: false,
     weightGoal: null,
     joints: {},

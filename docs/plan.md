@@ -205,6 +205,14 @@ Owner likes all but one. For the night of 23.-24.12.2026 the owner let me pick t
 4. Set +/-, Note, Swap and Remove are behind "..." on the card (done). Past workouts still show them, there you came to edit.
 - Declined: Start opening straight into the first exercise.
 
+## 3l. Muscle or Strength (done 25.12.2026)
+Owner: "I want to implement strength building and muscle building". Chose one goal at a time (not both at once, not
+alternating), and layout B of three: a switch at the top of Program (A was on Today, C in Settings).
+- Muscle: the program as written. Strength: main lift 4 × 3–5, other big lifts 3 × 5–8, big rest at least 180 s,
+  small lifts unchanged. Own rule of thumb; the owner saw the numbers and picked B without changing them.
+- Applied when a workout is made (`src/domain/training.ts`); the program keeps its own numbers.
+- A new rep range outside the old one: the weight is worked out again from last time (`suggest.ts`).
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

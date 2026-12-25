@@ -34,6 +34,8 @@ export function replacements(data: AppData, day: DayType, from: string): { ex: E
   const at = place(data.program, day, from);
   if (!at) return [];
   const option = data.program.days[day][at.slot].options[at.opt];
+  // These reps go into the program, so they are the program's own, not today's Strength ones.
+  const plain: AppData = { ...data, settings: { ...data.settings, training: 'muscle' } };
   // A made-up workout with everything that can come up on that day, so nothing already in it is offered.
   const s: Session = {
     id: '', day, startedAt: Number.MAX_SAFE_INTEGER, updatedAt: 0, deload: false,
@@ -45,7 +47,7 @@ export function replacements(data: AppData, day: DayType, from: string): { ex: E
   return [
     ...(was && old ? [{ ex: old, repMin: was.repMin, repMax: was.repMax }] : []),
     ...standInsFor(from, s, data).filter((e) => e.id !== old?.id).map((ex) => {
-      const t = standInLog(index, ex, s, data).target;
+      const t = standInLog(index, ex, s, plain).target;
       return { ex, repMin: t?.repMin ?? option.repMin, repMax: t?.repMax ?? option.repMax };
     }),
   ];

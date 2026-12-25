@@ -1,3 +1,4 @@
+import { restFor } from './training';
 import { finishEstimate } from './eta';
 import { EXERCISE_MUSCLES, muscleWeek, type Muscle } from './muscles';
 import { isLogged } from './rotation';
@@ -29,9 +30,8 @@ export function ownPace(sessions: Session[]): number {
 /** Time for the open sets of a workout, at this person's pace. */
 function timer(session: Session, data: AppData, now: number) {
   const by = new Map(data.exercises.map((e) => [e.id, e]));
-  const { restSec } = data.settings;
   const setCost = (l: ExerciseLog, last: boolean) =>
-    (by.get(l.exerciseId)?.compound ? restSec.compound : restSec.isolation) + 45 + (last && !doneCount(l) ? SETUP : 0);
+    restFor(data.settings, by.get(l.exerciseId)) + 45 + (last && !doneCount(l) ? SETUP : 0);
   const open = (logs: ExerciseLog[]) => logs.reduce((n, l) => n + openCount(l), 0);
   // During a workout: today's own pace per set, exactly what "min left" shows.
   const live = finishEstimate(session, now);

@@ -1,3 +1,4 @@
+import { restFor, trainTarget } from '../domain/training';
 import { doneSets } from '../domain/metrics';
 import { newBests } from '../domain/records';
 import { firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
@@ -138,8 +139,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     (document.activeElement as HTMLElement | null)?.blur();
     justLogged = opts.live ? { id: log.exerciseId, set: i } : null;
     if (opts.live) {
-      const { restSec: rest, trackRir } = store.data.settings;
-      ctx.timer.start(store.exercise(log.exerciseId)?.compound ? rest.compound : rest.isolation);
+      const { trackRir } = store.data.settings;
+      ctx.timer.start(restFor(store.data.settings, store.exercise(log.exerciseId)));
       opened.delete(log.exerciseId);
       held = trackRir && isFinished(next) ? log.exerciseId : null;
       focusSet = null;
@@ -319,7 +320,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
               type: 'button',
               onclick: () => {
                 if (doneSets(log).length && !confirm(`Swap ${name} for ${oname}? Its logged sets are dropped.`)) return;
-                const next = swapExercise(log, o, lastLog(prior(), o.exerciseId), session.deload);
+                const next = swapExercise(log, trainTarget(o, store.exercise(o.exerciseId), false, store.data.settings.training), lastLog(prior(), o.exerciseId), session.deload);
                 update(opts.live && !session.deload ? withSuggestion(next, store.exercise(o.exerciseId), prior()) : next, true);
               },
             }, oname);

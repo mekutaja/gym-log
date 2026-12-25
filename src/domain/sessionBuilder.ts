@@ -1,6 +1,7 @@
 import { deloadSets, isDeloadWeek } from './deload';
 import { doneSets } from './metrics';
 import { planDay } from './program';
+import { trainTarget } from './training';
 import type { AppData, DayType, ExerciseLog, Session, SetEntry, SlotOption, Target } from './types';
 
 const DEFAULT_ONE_OFF_SETS = 3;
@@ -77,10 +78,11 @@ export function startSession(data: AppData, day: DayType, now: number, id: strin
     startedAt: now,
     updatedAt: now,
     deload,
-    exercises: planDay(data.program, day, data.sessions).map(({ slot, option }) =>
-      newExerciseLog(option.exerciseId, option, lastLog(data.sessions, option.exerciseId), deload, slot.role === 'rotate' ? slot.options : undefined,
-        !!data.exercises.find((e) => e.id === option.exerciseId)?.bodyweight),
-    ),
+    exercises: planDay(data.program, day, data.sessions).map(({ slot, option }) => {
+      const ex = data.exercises.find((e) => e.id === option.exerciseId);
+      const target = trainTarget(option, ex, slot.role === 'main', data.settings.training);
+      return newExerciseLog(option.exerciseId, target, lastLog(data.sessions, option.exerciseId), deload, slot.role === 'rotate' ? slot.options : undefined, !!ex?.bodyweight);
+    }),
   };
 }
 
