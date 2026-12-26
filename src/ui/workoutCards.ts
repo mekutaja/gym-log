@@ -169,6 +169,23 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     change(index, { ...log, sets: log.sets.map((x, j) => (j === i ? { kg: x.kg, reps: x.reps, done: false } : x)) }, true);
   };
 
+  /** Save "reps left" for a logged set; the same number again clears it. */
+  const pickRir = (index: number, i: number, v: number) => {
+    const log = session.exercises[index];
+    const sets = log.sets.map((x, j) => {
+      if (j !== i) return x;
+      const { rir: _old, ...rest } = x;
+      return x.rir === v ? rest : { ...rest, rir: v };
+    });
+    const wasHeld = held === log.exerciseId;
+    if (wasHeld) {
+      held = null;
+      if (focus === index) focus = nextUnfinished(session.exercises, index);
+    }
+    change(index, { ...log, sets }, true);
+    if (wasHeld) jumpFrom(index);
+  };
+
   /** "Reps left" chips of a logged set. Tap again to clear. */
   const rirRow = (index: number, i: number, label = 'Reps left') => {
     const s = session.exercises[index].sets[i];
@@ -176,21 +193,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       h(s.rir === v ? 'button.rir-chip.on' : 'button.rir-chip', {
         type: 'button',
         'aria-pressed': String(s.rir === v),
-        onclick: () => {
-          const log = session.exercises[index];
-          const sets = log.sets.map((x, j) => {
-            if (j !== i) return x;
-            const { rir: _old, ...rest } = x;
-            return x.rir === v ? rest : { ...rest, rir: v };
-          });
-          const wasHeld = held === log.exerciseId;
-          if (wasHeld) {
-            held = null;
-            if (focus === index) focus = nextUnfinished(session.exercises, index);
-          }
-          change(index, { ...log, sets }, true);
-          if (wasHeld) jumpFrom(index);
-        },
+        onclick: () => pickRir(index, i, v),
       }, v === 3 ? '3+' : String(v)));
     return h('div.rir-row', null, h('span.rir-label', null, label), chips);
   };
@@ -506,6 +509,19 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         title: `Next: ${nameOf(log)}, set ${n.set + 1} of ${log.sets.length}`,
         value: kg === null ? 'Find your weight' : `${kg === 0 ? 'Bodyweight' : `${kg} kg`}${reps}`,
       };
+    };
+
+  if (opts.live)
+    ctx.timer.rirInfo = () => {
+      if (!store.data.settings.trackRir) return null;
+      // The set logged last, so it is still right after the app was closed.
+      let last: { index: number; i: number; at: number } | null = null;
+      session.exercises.forEach((log, index) => log.sets.forEach((s, i) => {
+        if (s.done && s.doneAt && (!last || s.doneAt > last.at)) last = { index, i, at: s.doneAt };
+      }));
+      if (!last) return null;
+      const { index, i } = last as { index: number; i: number };
+      return { label: `Reps left, set ${i + 1}`, value: session.exercises[index].sets[i].rir, pick: (v) => pickRir(index, i, v) };
     };
 
   renderCards();

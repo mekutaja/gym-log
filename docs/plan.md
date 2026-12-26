@@ -217,6 +217,10 @@ alternating), and layout B of three: a switch at the top of Program (A was on To
 Owner's request, with a switch in Settings. Layout B of three: a switch inside Rest timer (A was its own box,
 C a Small / Full screen choice). Off by default (my choice). Stays small when a better-weight offer needs a tap.
 
+## 3n. Reps left on the full-screen timer (done 26.12.2026)
+Owner: it could be forgotten otherwise. Layout C of three: under the time, "Next" stays (A above the timer buttons,
+B a big question in place of "Next"). Only with "Track reps left" on. Open: the app doesn't use the number yet.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

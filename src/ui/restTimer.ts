@@ -22,9 +22,12 @@ export class RestTimerBar {
   private hideAt = 0;
   /** Full-screen version, opened by tapping the bar: two equal layers, the orange one drains. */
   private big: HTMLElement;
-  private bigLayers: { root: HTMLElement; time: HTMLElement; title: HTMLElement; value: HTMLElement }[] = [];
+  private bigLayers: { root: HTMLElement; rir: HTMLElement; time: HTMLElement; title: HTMLElement; value: HTMLElement }[] = [];
   /** What the big timer shows as next. Set by the workout screen. */
   nextInfo: (() => { title: string; value: string } | null) | null = null;
+
+  /** "Reps left" of the set just logged, to tap on the big timer. Set by the workout screen. */
+  rirInfo: (() => { label: string; value: number | undefined; pick: (v: number) => void } | null) | null = null;
 
   constructor() {
     this.label = h('span.timer-time');
@@ -60,16 +63,17 @@ export class RestTimerBar {
     const time = h('div.bigt-time');
     const title = h('p.bigt-next');
     const value = h('p.bigt-value');
+    const rir = h('div.bigt-rir');
     const btn = (label: string, text: string, cls: string, fn: () => void) =>
       h(`button.bigt-btn${cls}`, { type: 'button', 'aria-label': label, tabIndex: top ? -1 : 0, onclick: fn }, text);
     const root = h(top ? 'div.bigt-layer.top' : 'div.bigt-layer', { 'aria-hidden': top ? 'true' : undefined },
       h('button.round', { type: 'button', 'aria-label': 'Make the timer small', tabIndex: top ? -1 : 0, onclick: () => this.setBig(false) }, icon('down', 22)),
-      h('div.bigt-mid', null, h('p.bigt-rest', null, 'Rest'), time, title, value),
+      h('div.bigt-mid', null, h('p.bigt-rest', null, 'Rest'), time, rir, title, value),
       h('div.bigt-ctl', null,
         btn('Minus 15 seconds', '−15', '', () => this.adjust(-15)),
         btn('Skip the rest', 'Skip', '.skip', () => this.stop()),
         btn('Plus 15 seconds', '+15', '', () => this.adjust(15))));
-    this.bigLayers.push({ root, time, title, value });
+    this.bigLayers.push({ root, rir, time, title, value });
     return root;
   }
 
@@ -84,8 +88,20 @@ export class RestTimerBar {
       l.title.textContent = next?.title ?? '';
       l.value.textContent = next?.value ?? '';
     }
+    if (open) this.drawRir();
     this.big.hidden = !open;
     if (open) this.tick();
+  }
+
+  private drawRir(): void {
+    const info = this.rirInfo?.();
+    this.bigLayers.forEach((l, top) => l.rir.replaceChildren(...(info ? [
+      h('p', null, info.label),
+      h('div', null, [0, 1, 2, 3].map((v) => h(v === info.value ? 'button.bigt-chip.on' : 'button.bigt-chip', {
+        type: 'button', tabIndex: top ? -1 : 0, 'aria-pressed': String(v === info.value),
+        onclick: () => { info.pick(v); this.drawRir(); },
+      }, v === 3 ? '3+' : String(v)))),
+    ] : [])));
   }
 
   /** Must run inside a tap: iOS only allows audio that a user gesture started. */

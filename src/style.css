@@ -434,6 +434,13 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .bigt-time { font-size: min(38vw, 190px); font-weight: 850; letter-spacing: -0.05em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .bigt-mid .bigt-next { margin-top: 24px; font-size: 21px; font-weight: 750; }
 .bigt-mid .bigt-value { margin-top: 4px; font-size: 30px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.bigt-rir { margin: 8px 0 0; }
+.bigt-mid .bigt-rir p { font-size: 15px; font-weight: 700; }
+.bigt-rir div { display: flex; justify-content: center; gap: 10px; margin-top: 12px; }
+.bigt-chip { min-width: 60px; min-height: 52px; border-radius: 999px; background: var(--surface-3); color: var(--text); font-size: 18px; font-weight: 800; }
+.bigt-chip.on { background: var(--accent); color: var(--accent-ink); }
+.bigt-layer.top .bigt-chip { background: var(--surface-2); }
+.bigt-layer.top .bigt-chip.on { background: var(--accent-ink); color: var(--accent); }
 .bigt-ctl { display: flex; justify-content: center; gap: 14px; }
 .bigt-btn { min-height: 56px; min-width: 86px; border-radius: 999px; background: var(--surface-3); color: var(--text); font-size: 18px; font-weight: 700; }
 .bigt-btn.skip { background: var(--accent); color: var(--accent-ink); }
