@@ -88,13 +88,7 @@ function toppedBefore(id: string, target: Target, sessions: Session[], at: numbe
 }
 
 /** `sessions`: only workouts before this one. */
-export function suggest(ex: Exercise, target: Target, sessions: Session[], names?: (id: string) => string): Suggestion {
-  const s = fromLog(ex, target, sessions, names);
-  // A cable stack has no in-between weights, whatever was logged before.
-  return ex.stack && s.kg ? { ...s, kg: roundDown(s.kg, ex) } : s;
-}
-
-function fromLog(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id): Suggestion {
+export function suggest(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id): Suggestion {
   const entry = lastEntry(sessions, ex.id);
   if (!entry) return firstTime(ex, target, sessions, names);
 

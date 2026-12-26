@@ -273,6 +273,6 @@ B a big question in place of "Next"). Only with "Track reps left" on.
   Would also allow a lock-screen Live Activity (current set, rest timer, finish time).
 
 ## Weight steps (26.12.2026, owner)
-- Cables are a stack: 5 kg steps (10, 15, 20). Changeable per exercise in Program.
+- Cables keep 2.5 kg steps (10, 12.5, 15). A 5 kg step was tried and rejected the same day.
 - Dumbbells under 10 kg: 1, 2, 2.5, 3, 4, 5, 6, 7, 7.5, 8, 9, 10. From 10 kg up, 2 kg steps as before.
 - Popular lifts added for other people's gyms; offered as swaps only after the usual ones, until done once.

@@ -20,8 +20,8 @@ describe('nextWeight for the rest', () => {
     expect(nextWeight(60, { id: 'bench', name: 'Bench', region: 'upper', incrementKg: 2.5 })).toBe(62.5);
     expect(nextWeight(100, { id: 'press', name: 'Leg press', region: 'lower', incrementKg: 5 })).toBe(105);
   });
-  it('lands on the weight stack from an in-between weight', () => {
-    const cable: Exercise = { id: 'row', name: 'Row', region: 'upper', incrementKg: 5, stack: true };
+  it('lands on the step from an in-between weight', () => {
+    const cable: Exercise = { id: 'row', name: 'Row', region: 'upper', incrementKg: 5 };
     expect([nextWeight(12.5, cable), prevWeight(12.5, cable), roundDown(12.5, cable)]).toEqual([15, 10, 10]);
   });
 });
