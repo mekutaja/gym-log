@@ -129,6 +129,8 @@ export interface Settings {
   deloadDismissedWeek: string | null;
   /** What workouts are made for (training.ts). */
   training: Training;
+  /** Logging a set opens the rest timer on the whole screen. */
+  fullRest: boolean;
   /** Show the optional "reps left" chip on logged sets. */
   trackRir: boolean;
   /** What bodyweight should do. null = not asked yet, 'none' = skipped the question. */

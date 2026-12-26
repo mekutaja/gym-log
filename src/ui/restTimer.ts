@@ -73,6 +73,10 @@ export class RestTimerBar {
     return root;
   }
 
+  openBig(): void {
+    this.setBig(true);
+  }
+
   private setBig(open: boolean): void {
     if (open && (!this.timer || remainingSec(this.timer, Date.now()) === 0)) return;
     const next = open ? this.nextInfo?.() : null;

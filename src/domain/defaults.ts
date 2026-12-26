@@ -194,6 +194,7 @@ export function defaultSettings(): Settings {
     deloadWeeks: [],
     deloadDismissedWeek: null,
     training: 'muscle',
+    fullRest: false,
     trackRir: false,
     weightGoal: null,
     joints: {},

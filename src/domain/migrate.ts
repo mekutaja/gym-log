@@ -28,6 +28,7 @@ export function normalizeSettings(raw: unknown, hasWeight = false): Settings {
     deloadWeeks: Array.isArray(raw.deloadWeeks) ? raw.deloadWeeks.filter((w): w is string => typeof w === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w)) : d.deloadWeeks,
     deloadDismissedWeek: typeof raw.deloadDismissedWeek === 'string' ? raw.deloadDismissedWeek : null,
     training: raw.training === 'strength' ? 'strength' : 'muscle',
+    fullRest: raw.fullRest === true,
     trackRir: typeof raw.trackRir === 'boolean' ? raw.trackRir : d.trackRir,
     weightGoal: raw.weightGoal === null || ['lose', 'keep', 'gain', 'none'].includes(raw.weightGoal as string) ? (raw.weightGoal as Settings['weightGoal']) : d.weightGoal,
     joints: normalizeJoints(raw.joints),

@@ -151,6 +151,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       }
     }
     change(index, next, true);
+    // After the redraw, so "next" is right. A weight offer needs a tap first, so the timer stays small then.
+    if (opts.live && store.data.settings.fullRest && !(i === 0 && firstSetFix(next, store.exercise(next.exerciseId)!))) ctx.timer.openBig();
     // The big view may have moved on, or the card was used: say it in words then.
     if (justLogged && newBests(next, session, store.data.sessions)[i] && !focusHost.querySelector('.fx-set.pop')) {
       const { kg: k, reps: r } = next.sets[i];
