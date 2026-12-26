@@ -219,7 +219,10 @@ C a Small / Full screen choice). Off by default (my choice). Stays small when a 
 
 ## 3n. Reps left on the full-screen timer (done 26.12.2026)
 Owner: it could be forgotten otherwise. Layout C of three: under the time, "Next" stays (A above the timer buttons,
-B a big question in place of "Next"). Only with "Track reps left" on. Open: the app doesn't use the number yet.
+B a big question in place of "Next"). Only with "Track reps left" on.
+- Suggested weights use the number (owner picked this first of four ideas): 0 left on a top set keeps the weight once;
+  3+ left on every set goes up before the top of the range. Rules of thumb. Not built: fix mid-workout, spot
+  tiredness, count reps left in the strength estimate.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

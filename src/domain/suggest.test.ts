@@ -1,3 +1,4 @@
+import { defaultData } from './defaults';
 import { describe, expect, it } from 'vitest';
 import { firstSetFix, suggest, withSuggestion } from './suggest';
 import { log, session, sets } from './testkit';
@@ -81,5 +82,30 @@ describe('firstSetFix', () => {
     expect(fix(ex('x'), '0x20', '0', '0')).toBeNull();
     expect(fix(ex('x'), '55x13', '60', '60')).toBeNull();
     expect(fix(ex('x'), '55x13')).toBeNull();
+  });
+});
+
+describe('reps left', () => {
+  const bench = defaultData().exercises.find((e) => e.id === 'bench-press')!;
+  const target = { sets: 3, repMin: 6, repMax: 10 };
+  const did = (day: string, specs: string[], rir: (number | undefined)[]) =>
+    session('a', `2026-12-${day}T10:00:00Z`, [log('bench-press', sets(...specs).map((x, i) => ({ ...x, rir: rir[i] })), target)]);
+  const next = (...past: ReturnType<typeof did>[]) => suggest(bench, target, past);
+  const top = ['60x10', '60x10', '60x10'];
+  const mid = ['60x8', '60x8', '60x8'];
+
+  it('keeps the weight once when a top set had nothing left', () => {
+    expect(next(did('10', top, [2, 1, 0]))).toMatchObject({ kind: 'same', kg: 60 });
+    expect(next(did('10', top, [2, 1, 0]), did('17', top, [1, 1, 0]))).toMatchObject({ kind: 'up', kg: 62.5 });
+  });
+
+  it('goes up early only when every set had 3 or more left', () => {
+    expect(next(did('10', mid, [3, 3, 3]))).toMatchObject({ kind: 'up', kg: 62.5 });
+    expect(next(did('10', mid, [3, 3, 2]))).toMatchObject({ kind: 'same', kg: 60 });
+    expect(next(did('10', mid, [3, 3, undefined]))).toMatchObject({ kind: 'same', kg: 60 });
+  });
+
+  it('changes nothing when not tapped', () => {
+    expect(next(did('10', top, []))).toMatchObject({ kind: 'up', kg: 62.5 });
   });
 });

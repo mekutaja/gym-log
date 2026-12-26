@@ -86,6 +86,13 @@ const heldWeight = (kgs: number[]) => [...kgs].sort((a, b) => b - a)[Math.min(1,
 const missed = (log: ExerciseLog, t: Target, kg: number) =>
   doneSets(log).slice(0, t.sets).some((s) => (s.kg ?? 0) <= kg && s.reps! < t.repMin);
 
+/** The workout before the one at `at` also had every set at the top of the range with this weight. */
+function toppedBefore(id: string, target: Target, sessions: Session[], at: number, kg: number): boolean {
+  const log = lastLog(sessions.filter((s) => s.startedAt < at), id);
+  const sets = log ? doneSets(log).slice(0, target.sets) : [];
+  return sets.length >= target.sets && sets.every((s) => (s.kg ?? 0) >= kg && s.reps! >= target.repMax);
+}
+
 /** `sessions`: only workouts before this one. */
 export function suggest(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id): Suggestion {
   const entry = lastEntry(sessions, ex.id);
@@ -108,7 +115,15 @@ export function suggest(ex: Exercise, target: Target, sessions: Session[], names
     const kg = roundDown(forReps(max, Math.round((target.repMin + target.repMax) / 2)), ex);
     return { kind: kg > top ? 'up' : kg < top ? 'down' : 'same', kg, why: `New rep range: ${target.repMin}–${target.repMax}` };
   }
-  if (allTop && held > 0) return { kind: 'up', kg: nextWeight(held, ex), why: `You got ${target.repMax}+ reps on every set` };
+  if (allTop && held > 0) {
+    // Nothing left on a set: the same weight once more. Only once, so it can't hold you there.
+    if (sets.some((s) => s.rir === 0) && !toppedBefore(ex.id, target, sessions, entry.at, held))
+      return { kind: 'same', kg: held, why: 'Nothing left last time. Same weight once more' };
+    return { kind: 'up', kg: nextWeight(held, ex), why: `You got ${target.repMax}+ reps on every set` };
+  }
+  // Plenty left on every set, all at one weight: no need to reach the top of the range first.
+  const easy = sets.length >= target.sets && held > 0 && sets.every((s) => s.rir === 3 && s.kg === top && s.reps! >= target.repMin);
+  if (easy) return { kind: 'up', kg: nextWeight(held, ex), why: '3 or more reps left on every set' };
 
   // Only one set at the top weight: find one weight that fits all sets.
   if (sets.length > 1 && held < top) {
