@@ -42,10 +42,10 @@ describe('CSV', () => {
 
   it('creates catalog entries for unknown exercise names', () => {
     const data = defaultData();
-    const text = [CSV_HEADER.join(','), 'z,2026-12-01,18:00,push,Dips,1,0,12,0,'].join('\n');
+    const text = [CSV_HEADER.join(','), 'z,2026-12-01,18:00,push,Sled push,1,0,12,0,'].join('\n');
     const { sessions, newExercises } = fromCsv(text, data);
-    expect(newExercises).toEqual([{ id: 'dips', name: 'Dips', region: 'upper', incrementKg: 2.5 }]);
-    expect(sessions[0].exercises[0]).toMatchObject({ exerciseId: 'dips', target: null });
+    expect(newExercises).toEqual([{ id: 'sled-push', name: 'Sled push', region: 'upper', incrementKg: 2.5 }]);
+    expect(sessions[0].exercises[0]).toMatchObject({ exerciseId: 'sled-push', target: null });
   });
 
   it('round-trips reps-left and still imports older files without that column', () => {
@@ -59,7 +59,7 @@ describe('CSV', () => {
   });
 
   it('reports the line number of a bad row', () => {
-    const text = [CSV_HEADER.join(','), 'z,2026-12-01,18:00,push,Dips,1,0,lots,0,'].join('\n');
+    const text = [CSV_HEADER.join(','), 'z,2026-12-01,18:00,push,Sled push,1,0,lots,0,'].join('\n');
     expect(() => fromCsv(text, defaultData())).toThrow(/line 2/i);
     expect(() => fromCsv('a,b\n1,2', defaultData())).toThrow(/header/i);
   });

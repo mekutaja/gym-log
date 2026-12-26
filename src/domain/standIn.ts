@@ -13,7 +13,8 @@ type Station = 'cable' | 'pulldown' | 'barbell' | 'smith' | 'dumbbell' | 'floor'
 
 /**
  * How each exercise moves, what it needs, and its tier: 4 S+, 3 S, 2 A, 1 B, 0 not found or unclear
- * (docs/research/nippard-tiers.md, from search summaries). Tiers rank muscle growth, not what is kind to a joint.
+ * (docs/research/nippard-tiers.md, from search summaries). -1: a popular lift added for others; offered after the rest
+ * until it has been done once. Tiers rank muscle growth, not what is kind to a joint.
  */
 const INFO: Record<string, [move: Move, station: Station, tier: number]> = {
   'machine-chest-press': ['press', 'machine', 4],
@@ -77,6 +78,22 @@ const INFO: Record<string, [move: Move, station: Station, tier: number]> = {
   'goblet-squat': ['squat', 'dumbbell', 0],
   'split-squat': ['lunge', 'dumbbell', 3],
   'step-up': ['lunge', 'dumbbell', 1],
+  deadlift: ['hinge', 'barbell', -1],
+  'sumo-deadlift': ['hinge', 'barbell', -1],
+  'front-squat': ['squat', 'barbell', -1],
+  'hip-thrust': ['glute', 'barbell', -1],
+  'lying-leg-curl': ['hamcurl', 'machine', -1],
+  'seated-calf-raise': ['calf', 'machine', -1],
+  'overhead-press': ['overhead', 'barbell', -1],
+  'incline-bench-press': ['press', 'barbell', -1],
+  'close-grip-bench-press': ['press', 'barbell', -1],
+  'smith-machine-bench-press': ['press', 'smith', -1],
+  dips: ['press', 'floor', -1],
+  'chin-up': ['pull', 'floor', -1],
+  'barbell-row': ['row', 'barbell', -1],
+  'barbell-curl': ['curl', 'barbell', -1],
+  'ez-bar-curl': ['curl', 'barbell', -1],
+  'arnold-press': ['overhead', 'dumbbell', -1],
   'cable-crunch': ['core', 'cable', 0],
   'decline-situp': ['core', 'floor', 0],
   'ab-wheel': ['core', 'floor', 0],
@@ -107,7 +124,8 @@ export function standInsFor(id: string, session: Session, data: AppData, sore: A
   const score = (e: Exercise) => {
     const [m, st, tier] = INFO[e.id];
     const load = sore.length ? -(worst(e.id, sore, data.settings.joints)?.load ?? 0) : 0;
-    return [-moves.indexOf(m), load, st === station ? 0 : 1, tier, lastLog(data.sessions, e.id, session.id) ? 1 : 0];
+    const done = lastLog(data.sessions, e.id, session.id) ? 1 : 0;
+    return [tier < 0 && !done ? 0 : 1, -moves.indexOf(m), load, st === station ? 0 : 1, tier, done];
   };
   return data.exercises
     .filter((e) => !used.has(e.id) && INFO[e.id] && !data.settings.never.includes(e.id) && moves.includes(INFO[e.id][0]) && !tooMuch(e.id, sore, data.settings.joints))

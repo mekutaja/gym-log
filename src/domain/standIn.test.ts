@@ -27,6 +27,13 @@ describe('standInsFor', () => {
         }
   });
 
+  it('offers an added popular lift after the rest, until it has been done', () => {
+    const now = session('a', '2026-02-01T10:00:00Z', [log('bench-press', [])]);
+    expect(ids(make(), now, 'bench-press')).not.toContain('smith-machine-bench-press');
+    const done = session('a', '2026-01-01T10:00:00Z', [log('smith-machine-bench-press', [{ kg: 40, reps: 8, done: true }])]);
+    expect(ids(make([done]), now, 'bench-press')).toContain('smith-machine-bench-press');
+  });
+
   it('puts the higher tier first, and other equipment before the same station', () => {
     const d = make();
     expect(ids(d, session('a', '2026-02-01T10:00:00Z', [log('bench-press', sets('60'))]), 'bench-press')).toEqual(['machine-chest-press', 'incline-db-press', 'pec-deck']);

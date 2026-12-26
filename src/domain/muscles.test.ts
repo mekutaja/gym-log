@@ -9,14 +9,14 @@ describe('muscleWeek', () => {
       session('a', '2026-12-15T17:00Z', [log('bench-press', sets('60x10', '60x10', '60'))]), // Tue
       session('b', '2026-12-20T17:00Z', [log('squat', sets('80x8'))]), // Sun, same week
       session('c', '2026-12-13T17:00Z', [log('bench-press', sets('60x10'))]), // previous week
-      session('a', '2026-12-16T17:00Z', [log('dips', sets('0x10'))]),
+      session('a', '2026-12-16T17:00Z', [log('sled-push', sets('0x10'))]),
     ], new Date('2026-12-18T12:00Z'));
     expect(week.sets.chest).toBe(2);
     expect(week.sets.triceps).toBe(1);
     expect(week.sets.quads).toBe(1);
     expect(week.sets.lowerBack).toBe(0.5);
     expect(week.sets.biceps).toBe(0);
-    expect(week.unmapped).toEqual(['dips']);
+    expect(week.unmapped).toEqual(['sled-push']);
   });
 
   it('every program exercise has muscles', () => {
