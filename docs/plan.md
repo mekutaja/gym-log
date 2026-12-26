@@ -213,6 +213,10 @@ alternating), and layout B of three: a switch at the top of Program (A was on To
 - Applied when a workout is made (`src/domain/training.ts`); the program keeps its own numbers.
 - A new rep range outside the old one: the weight is worked out again from last time (`suggest.ts`).
 
+## 3m. Rest timer opens full screen (done 26.12.2026)
+Owner's request, with a switch in Settings. Layout B of three: a switch inside Rest timer (A was its own box,
+C a Small / Full screen choice). Off by default (my choice). Stays small when a better-weight offer needs a tap.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

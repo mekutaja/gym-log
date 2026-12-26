@@ -61,6 +61,11 @@ export function renderSettings(ctx: Ctx): HTMLElement {
     onchange: () => void store.setSettings({ ...store.data.settings, trackRir: rir.checked }),
   });
 
+  const full = h<HTMLInputElement>('input.switch', {
+    type: 'checkbox', checked: s.fullRest, role: 'switch',
+    onchange: () => void store.setSettings({ ...store.data.settings, fullRest: full.checked }),
+  });
+
   const exportJson = async () => {
     const ok = await saveFile(`gym-log-${today}.json`, toBackupJson(store.data, Date.now()), 'application/json');
     if (ok) {
@@ -120,7 +125,8 @@ export function renderSettings(ctx: Ctx): HTMLElement {
       h('h2', null, 'Rest timer'),
       h('p.muted.small', null, 'Longer rest for big lifts (bench, squat, rows…), shorter for small ones (curls, raises…). Set per exercise in Program.'),
       s.training === 'strength' ? h('p.muted.small', null, `With Strength, big lifts rest at least ${STRENGTH_REST} s.`) : null,
-      h('div.grid2', null, restInput('compound', 'Big lifts (s)'), restInput('isolation', 'Small lifts (s)'))),
+      h('div.grid2', null, restInput('compound', 'Big lifts (s)'), restInput('isolation', 'Small lifts (s)')),
+      h('label.switch-row.in-panel', null, h('span', null, h('b', null, 'Open full screen'), h('span.muted.small', null, 'When you log a set.')), full)),
     h('section.panel', null,
       h('h2', null, 'Lighter week'),
       h('p.muted.small', null, 'One set fewer per exercise. Suggested on Today when your key lifts stop going up, at most every 6 weeks and at the latest every 8.'),
