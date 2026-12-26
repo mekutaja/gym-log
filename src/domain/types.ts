@@ -23,7 +23,9 @@ export interface Exercise {
   compound?: boolean;
   /** Done with bodyweight: kg starts at 0 (BW). */
   bodyweight?: boolean;
-  /** Decides the weight steps. Dumbbells: +1 kg up to 10 kg, then +2 kg. Weight is per dumbbell. */
+  /** Weight stack on a cable: only multiples of the step exist. */
+  stack?: boolean;
+  /** Decides the weight steps. Dumbbells: 1 kg up to 10 kg plus 2.5 and 7.5, then 2 kg. Weight is per dumbbell. */
   equipment?: Equipment;
 }
 

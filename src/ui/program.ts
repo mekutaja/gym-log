@@ -73,7 +73,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('option', { value: 'barbell', selected: ex?.equipment === 'barbell' }, 'Barbell'),
       h('option', { value: 'dumbbell', selected: ex?.equipment === 'dumbbell' }, 'Dumbbells (kg each)'),
       h('option', { value: 'other', selected: ex?.equipment !== 'barbell' && ex?.equipment !== 'dumbbell' }, 'Machine / cable / other'));
-    const dbNote = h('p.muted.small', null, 'Dumbbells: log one dumbbell. Steps +1 kg up to 10 kg, then +2 kg.');
+    const dbNote = h('p.muted.small', null, 'Dumbbells: log one dumbbell. Steps 1, 2, 2.5, 3 … 7, 7.5, 8, 9, 10, then +2 kg.');
     const showStep = () => {
       const isDb = equip.value === 'dumbbell';
       inc.hidden = isDb;

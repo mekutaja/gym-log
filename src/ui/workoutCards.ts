@@ -8,6 +8,8 @@ import type { ExerciseLog, Region, Session, Target } from '../domain/types';
 import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
 import { icon } from './icons';
+import { swipeWeight } from '../domain/overload';
+import { stepValue } from '../domain/spin';
 import { spinBox, spinHint } from './spin';
 import { canSwap, openStandIns } from './standIn';
 import type { Ctx } from './today';
@@ -284,9 +286,9 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       s
         ? h('div.fx-boxes', null,
             h('div', null, h('span.fx-label', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'),
-              spinBox(kg, { step: ex?.incrementKg ?? 2.5, min: 0, parse: parseKg, from: kgFrom })),
+              spinBox(kg, { move: (v, n) => swipeWeight(v, n, ex), min: 0, parse: parseKg, from: kgFrom })),
             h('div', null, h('span.fx-label', null, t ? `Reps · ${t.repMin === t.repMax ? t.repMax : `${t.repMin}–${t.repMax}`}` : 'Reps'),
-              spinBox(reps, { step: 1, min: 1, parse: parseReps, from: () => (hint === '' ? null : Number(hint)) })))
+              spinBox(reps, { move: (v, n) => stepValue(v, n, 1, 1), min: 1, parse: parseReps, from: () => (hint === '' ? null : Number(hint)) })))
         : null,
       !s ? null
         : waiting
@@ -391,8 +393,8 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       };
       const row = h(s.done ? `div.set-row.done${bests[i] ? '.best' : ''}` : spin ? 'div.set-row.spin-row' : 'div.set-row', null,
         h('span.idx', bests[i] ? { title: 'New best' } : null, i + 1),
-        spin ? spinBox(kg, { step: ex?.incrementKg ?? 2.5, min: 0, parse: parseKg, from: kgFrom }) : kg,
-        spin ? spinBox(reps, { step: 1, min: 1, parse: parseReps, from: () => (placeholder === '' ? null : Number(placeholder)) }) : reps,
+        spin ? spinBox(kg, { move: (v, n) => swipeWeight(v, n, ex), min: 0, parse: parseKg, from: kgFrom }) : kg,
+        spin ? spinBox(reps, { move: (v, n) => stepValue(v, n, 1, 1), min: 1, parse: parseReps, from: () => (placeholder === '' ? null : Number(placeholder)) }) : reps,
         check);
       if (spin) {
         const hint = spinHint();

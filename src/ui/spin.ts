@@ -1,4 +1,3 @@
-import { stepValue } from '../domain/spin';
 import { h } from './h';
 
 /** Finger travel per step. */
@@ -6,11 +5,11 @@ const STEP_PX = 26;
 const HINT_KEY = 'spinHintSeen';
 
 /**
- * Wraps a number input so a vertical swipe changes it by `step`, like a wheel:
+ * Wraps a number input so a vertical swipe moves it by `move`, like a wheel:
  * the value above (higher) comes in as you drag down. A tap still types.
  * Changes go through the input's own `input` event, so saving stays in one place.
  */
-export function spinBox(input: HTMLInputElement, opts: { step: number; min: number; parse: (s: string) => number | null; from: () => number | null }): HTMLElement {
+export function spinBox(input: HTMLInputElement, opts: { move: (v: number, steps: number) => number; min: number; parse: (s: string) => number | null; from: () => number | null }): HTMLElement {
   const up = h('span.spin-n.spin-up');
   const down = h('span.spin-n.spin-down');
   const box = h('div.spin', null, up, input, down);
@@ -18,8 +17,8 @@ export function spinBox(input: HTMLInputElement, opts: { step: number; min: numb
 
   const show = () => {
     const v = opts.parse(input.value) ?? opts.from();
-    up.textContent = v === null ? '' : fmt(stepValue(v, 1, opts.step, opts.min));
-    const d = v === null ? null : stepValue(v, -1, opts.step, opts.min);
+    up.textContent = v === null ? '' : fmt(opts.move(v, 1));
+    const d = v === null ? null : opts.move(v, -1);
     down.textContent = d === null || d === v ? '' : fmt(d);
   };
   input.addEventListener('input', show);
@@ -48,7 +47,7 @@ export function spinBox(input: HTMLInputElement, opts: { step: number; min: numb
       localStorage.setItem(HINT_KEY, '1');
       document.querySelectorAll('.spin-hint').forEach((x) => x.remove());
     }
-    const next = stepValue(start, Math.trunc(dy / STEP_PX), opts.step, opts.min);
+    const next = opts.move(start, Math.trunc(dy / STEP_PX));
     if (opts.parse(input.value) !== next) {
       input.value = fmt(next);
       input.dispatchEvent(new Event('input', { bubbles: true }));

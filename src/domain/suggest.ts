@@ -1,5 +1,5 @@
 import { doneSets, e1rm, bestE1rm } from './metrics';
-import { nextWeight, prevWeight } from './overload';
+import { nextWeight, prevWeight, roundDown } from './overload';
 import { lastEntry, lastLog } from './sessionBuilder';
 import type { Exercise, ExerciseLog, Session, Target } from './types';
 
@@ -71,12 +71,6 @@ const SIMILAR: Record<string, [string, number][]> = {
   'step-up': [['walking-lunge', 1], ['squat', 0.18]],
 };
 
-/** Down to a weight that exists: dumbbells by 1 kg up to 10 and then by 2, others by the exercise's step. */
-function roundDown(kg: number, ex: Exercise): number {
-  if (ex.equipment === 'dumbbell') return Math.max(1, kg <= 10 ? Math.floor(kg) : Math.floor(kg / 2) * 2);
-  return Math.max(ex.incrementKg, Math.floor(kg / ex.incrementKg + 1e-9) * ex.incrementKg);
-}
-
 /** Weight that should allow `reps` with about two left. */
 const forReps = (max: number, reps: number) => max / (1 + (reps + 2) / 30);
 
@@ -94,7 +88,13 @@ function toppedBefore(id: string, target: Target, sessions: Session[], at: numbe
 }
 
 /** `sessions`: only workouts before this one. */
-export function suggest(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id): Suggestion {
+export function suggest(ex: Exercise, target: Target, sessions: Session[], names?: (id: string) => string): Suggestion {
+  const s = fromLog(ex, target, sessions, names);
+  // A cable stack has no in-between weights, whatever was logged before.
+  return ex.stack && s.kg ? { ...s, kg: roundDown(s.kg, ex) } : s;
+}
+
+function fromLog(ex: Exercise, target: Target, sessions: Session[], names: (id: string) => string = (id) => id): Suggestion {
   const entry = lastEntry(sessions, ex.id);
   if (!entry) return firstTime(ex, target, sessions, names);
 
