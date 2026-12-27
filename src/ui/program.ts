@@ -59,6 +59,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const ex = store.exercise(o.exerciseId);
     const num = (label: string, value: number, step = '1', mode = 'numeric') =>
       h('label.field', null, label, h<HTMLInputElement>('input.num', { type: 'text', inputMode: mode, value, step }));
+    const name = h<HTMLInputElement>('input.text', { type: 'text', value: ex?.name ?? '', autocomplete: 'off', maxLength: 60 });
     const sets = num('Sets', o.sets);
     const repMin = num('Reps from', o.repMin);
     const repMax = num('Reps to', o.repMax);
@@ -92,12 +93,19 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           ctx.toast('Check the numbers: reps "to" must be at least reps "from"');
           return;
         }
-        if (ex) void store.updateExercise({ ...ex, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound', equipment: equip.value as Equipment });
+        const called = name.value.trim();
+        // Names must stay apart: typing one finds the exercise, and so does CSV import.
+        if (!called || store.data.exercises.some((x) => x.id !== ex?.id && x.name.toLowerCase() === called.toLowerCase())) {
+          ctx.toast(called ? `There is already an exercise called ${called}` : 'Give the exercise a name');
+          return;
+        }
+        if (ex) void store.updateExercise({ ...ex, name: called, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound', equipment: equip.value as Equipment });
         const options = slot.options.map((x, n): SlotOption => (n === j ? { ...x, sets: s, repMin: a, repMax: b } : x));
         editing = slot.role === 'rotate' ? { slot: i, opt: -1 } : null;
         saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));
       },
     },
+    h('label.field', null, 'Name', name),
     h('div.grid3', null, sets, repMin, repMax),
     shown(o, slot.role === 'main') !== o ? h('p.muted.small', null, `These are your Muscle numbers. Strength does ${formatTarget(shown(o, slot.role === 'main'))}.`) : null,
     h('label.field', null, 'Equipment', equip),

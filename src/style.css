@@ -573,3 +573,6 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 /* Four or more days: as wide as their names, and scrolling sideways when they don't fit. */
 .seg-days:has(> :nth-child(4)) { grid-auto-columns: minmax(max-content, 1fr); overflow-x: auto; scrollbar-width: none; }
 .seg-days:has(> :nth-child(4)) .seg-btn { padding: 0 14px; }
+
+/* The exercise's name in Program, filled like the other boxes there. */
+.slot-edit .field input.text { width: 100%; background: var(--surface-3); }
