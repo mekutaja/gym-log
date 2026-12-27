@@ -25,7 +25,7 @@ const CATALOG: Def[] = [
   ['db-fly', 'DB fly', 'upper', DB],
   ['triceps-pushdown', 'Triceps pushdown', 'upper'],
   ['overhead-cable-extension', 'Overhead cable extension (bar)', 'upper'],
-  ['lat-pulldown', 'Lat pulldown (neutral grip)', 'upper', C],
+  ['lat-pulldown', 'Lat pulldown', 'upper', C],
   ['seated-cable-row', 'Seated cable row', 'upper', C],
   ['chest-supported-db-row', 'Chest-supported DB row', 'upper', { ...C, ...DB }],
   ['one-arm-db-row', 'One-arm DB row', 'upper', { ...C, ...DB }],
@@ -107,12 +107,13 @@ const CATALOG: Def[] = [
 /** Multi-joint lifts get the longer rest. */
 export const COMPOUND_IDS = new Set(CATALOG.filter(([, , , x]) => x?.compound).map(([id]) => id));
 
-/** Names the first version used; renamed for the new program unless the owner changed them. */
+/** Names earlier versions used; moved to the current name unless the owner changed them. */
 export const OLD_NAMES: Record<string, string> = {
   'cable-fly': 'Cable fly / pec deck',
   'overhead-cable-extension': 'Overhead cable extension',
   'leg-curl': 'Leg curl',
   'calf-raise': 'Calf raises',
+  'lat-pulldown': 'Lat pulldown (neutral grip)',
 };
 
 export function defaultExercises(): Exercise[] {

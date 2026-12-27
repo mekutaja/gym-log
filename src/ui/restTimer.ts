@@ -18,6 +18,8 @@ export class RestTimerBar {
   private alerted = false;
   private ctx: AudioContext | null = null;
   private beeps: OscillatorNode[] = [];
+  /** When the end beep is due, on the audio clock (it stands still while audio is paused). */
+  private beepAt = 0;
   private cues: OscillatorNode[] = [];
   private hideAt = 0;
   /** Full-screen version, opened by tapping the bar: two equal layers, the orange one drains. */
@@ -54,7 +56,12 @@ export class RestTimerBar {
       }
     } catch { /* ignore */ }
     setInterval(() => this.tick(), 250);
-    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.tick());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      // iOS pauses audio when the app is left: wake it and put the beep back in the right place.
+      void this.ctx?.resume().then(() => this.timer && !this.alerted && remainingSec(this.timer, Date.now()) > 0 && this.scheduleBeep()).catch(() => {});
+      this.tick();
+    });
     this.tick();
   }
 
@@ -111,7 +118,8 @@ export class RestTimerBar {
       // Mix the beep over the user's music instead of stopping it (Safari 16.4+).
       if (nav.audioSession) nav.audioSession.type = 'transient';
       this.ctx ??= new AudioContext();
-      if (this.ctx.state !== 'running') void this.ctx.resume();
+      // A beep planned while audio was paused would be late: plan it again once it runs.
+      if (this.ctx.state !== 'running') void this.ctx.resume().then(() => !this.alerted && this.scheduleBeep()).catch(() => {});
     } catch { /* no audio: flash only */ }
   }
 
@@ -175,7 +183,11 @@ export class RestTimerBar {
     this.beeps = [];
     const ctx = this.ctx;
     if (!ctx || !this.timer) return;
-    const startAt = ctx.currentTime + Math.max(0, (this.timer.endsAt - Date.now()) / 1000);
+    this.beepAt = ctx.currentTime + Math.max(0, (this.timer.endsAt - Date.now()) / 1000);
+    this.beep(ctx, this.beepAt);
+  }
+
+  private beep(ctx: AudioContext, startAt: number): void {
     for (let i = 0; i < 3; i++) {
       const t = startAt + i * 0.25;
       const osc = ctx.createOscillator();
@@ -189,6 +201,15 @@ export class RestTimerBar {
       osc.stop(t + 0.2);
       this.beeps.push(osc);
     }
+  }
+
+  /** Time is up. If audio was paused on the way, the planned beep has not sounded: play it now. */
+  private catchUp(): void {
+    const ctx = this.ctx;
+    if (!ctx || (ctx.state === 'running' && ctx.currentTime > this.beepAt - 0.7)) return;
+    for (const o of this.beeps) try { o.stop(); } catch { /* already stopped */ }
+    this.beeps = [];
+    void ctx.resume().then(() => this.beep(ctx, ctx.currentTime)).catch(() => {});
   }
 
   private tick(): void {
@@ -214,6 +235,8 @@ export class RestTimerBar {
     this.fill.style.width = '0';
     if (!this.alerted) {
       this.alerted = true;
+      // Not for a rest that ran out long ago, while the app was closed.
+      if (now - t.endsAt < 5000) this.catchUp();
       this.setBig(false);
       this.hideAt = now + 15_000;
       this.el.classList.add('done');

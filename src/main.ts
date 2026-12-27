@@ -53,8 +53,8 @@ async function boot() {
   const timer = new RestTimerBar();
   const view = h('div.view');
   const tabs = h('nav.tabbar', null, ROUTES.map((r) => h('a.tab', { href: `#/${r.id === 'today' ? '' : r.id}`, 'data-route': r.id }, icon(r.id, 22), h('span', null, r.label))));
-  // iOS allows audio only from a tap: unlock on the first touch anywhere.
-  document.addEventListener('pointerdown', () => timer.unlockAudio(), { once: true });
+  // iOS allows audio only from a tap, and pauses it after calls and app switches: unlock on every touch.
+  document.addEventListener('pointerdown', () => timer.unlockAudio());
 
   // Keep the screen on while a workout is in progress, so no unlock between sets.
   const awake = new ScreenAwake((navigator as Navigator & { wakeLock?: WakeLockApi }).wakeLock, () => document.visibilityState === 'visible');
