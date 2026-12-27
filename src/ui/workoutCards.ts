@@ -207,12 +207,19 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     if (!ex || !opts.live || session.deload || keptWeight.has(log.exerciseId)) return null;
     const fix = firstSetFix(log, ex);
     if (!fix) return null;
-    const { kg, reps } = log.sets[0];
+    const kg = log.sets[0].kg!;
+    const keep = () => { keptWeight.add(log.exerciseId); renderCards(); };
+    // The suggested weight, to scroll to another one the machine or rack has.
+    const pick = h<HTMLInputElement>('input.num', { type: 'text', inputMode: 'decimal', enterKeyHint: 'done', autocomplete: 'off', value: fix.kg, 'aria-label': 'Weight for the next sets, kg' });
+    const use = () => {
+      const to = parseKg(pick.value) || fix.kg;
+      if (to === kg) return keep();
+      change(index, { ...log, sets: fillForward(log.sets, 1, to) }, true);
+    };
     return h('div.fix', null,
-      h('p', null, h('b', null, `${reps} reps, that was ${fix.light ? 'light' : 'heavy'}.`), ` Go ${fix.light ? 'up' : 'down'} for the next sets?`),
-      h('div', null,
-        h('button.primary', { type: 'button', onclick: () => change(index, { ...log, sets: fillForward(log.sets, 1, fix.kg) }, true) }, `Use ${fix.kg} kg`),
-        h('button', { type: 'button', onclick: () => { keptWeight.add(log.exerciseId); renderCards(); } }, `Keep ${kg}`)));
+      h('p', null, h('b', null, `That was ${fix.light ? 'light' : 'heavy'}`), h('button.fix-keep', { type: 'button', onclick: keep }, `Keep ${kg}`)),
+      spinBox(pick, { move: (v, n) => swipeWeight(v, n, ex), min: 0, parse: parseKg, from: () => fix.kg }),
+      h('button.primary.fix-use', { type: 'button', onclick: use }, 'Use'));
   };
 
   const openFocus = (index: number) => {
