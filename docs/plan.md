@@ -278,3 +278,7 @@ B a big question in place of "Next"). Only with "Track reps left" on.
 - Popular lifts added for other people's gyms; offered as swaps only after the usual ones, until done once.
 - "That was light/heavy" box (27.12.2026): owner picked a slim strip with a small swipe wheel and "Use". Rejected:
   bigger wheels (too bulky) and filling the weight in without a tap ("no decisions on behalf of the user").
+
+## Smarter suggestions (27.12.2026, owner picked goal A and break B)
+- Weight stays: "Today 60 kg × 9". One rep over the weakest set; two if every set had 2+ reps left; the same with 0 left.
+- 3+ weeks since an exercise: the slim strip offers about 10% less (rule of thumb). Only used if tapped.

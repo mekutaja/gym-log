@@ -1,10 +1,10 @@
 import { restFor, trainTarget } from '../domain/training';
 import { doneSets } from '../domain/metrics';
 import { newBests } from '../domain/records';
-import { firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
+import { breakOffer, firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
 import { isFinished, nextUnfinished, upNext } from '../domain/today';
 import { addSet, fillForward, formatLastTime, lastEntry, lastLog, lastTimeGroups, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
-import type { ExerciseLog, Region, Session, Target } from '../domain/types';
+import type { Exercise, ExerciseLog, Region, Session, Target } from '../domain/types';
 import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
 import { icon } from './icons';
@@ -15,7 +15,8 @@ import { canSwap, openStandIns } from './standIn';
 import type { Ctx } from './today';
 
 /** "Last time | Today" with the reason below. */
-function nextBox(tip: Suggestion, target: Target, last: { at: number; log: ExerciseLog } | null, now: number, onTap: () => void): HTMLElement {
+function nextBox(tip: Suggestion, target: Target, last: { at: number; log: ExerciseLog } | null, now: number, onTap: () => void, away: boolean): HTMLElement {
+  const goal = away ? undefined : tip.reps;
   const reps = target.repMin === target.repMax ? `${target.repMax}` : `${target.repMin}–${target.repMax}`;
   return h('div.next', { onclick: onTap },
     h('div.next-cols', null,
@@ -27,8 +28,9 @@ function nextBox(tip: Suggestion, target: Target, last: { at: number; log: Exerc
         h('span.last-label', null, 'Today'),
         h('p.next-kg', null,
           tip.kg === null ? 'Find your weight' : tip.kg === 0 ? 'Bodyweight' : `${tip.kg} kg`,
-          tip.kg === null ? null : h('small', null, ` × ${reps}`)))),
-    h('p.next-why', null, tip.why));
+          tip.kg === null ? null : goal ? h('span.next-goal', null, ` × ${goal}`) : h('small', null, ` × ${reps}`)))),
+    // After a break, last time's goal is out of date.
+    h('p.next-why', null, away && tip.reps ? `Get every set to ${target.repMax} reps, then go up` : tip.why));
 }
 
 /**
@@ -52,6 +54,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
   let justLogged: { id: string; set: number } | null = null;
   /** "Keep" was tapped on the weight offer. */
   const keptWeight = new Set<string>();
+  const keptBreak = new Set<string>();
   /** The exercise shown big, and the set picked there (null: the next open one). */
   let focus: number | null = null;
   let focusSet: number | null = null;
@@ -208,17 +211,34 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const fix = firstSetFix(log, ex);
     if (!fix) return null;
     const kg = log.sets[0].kg!;
-    const keep = () => { keptWeight.add(log.exerciseId); renderCards(); };
-    // The suggested weight, to scroll to another one the machine or rack has.
-    const pick = h<HTMLInputElement>('input.num', { type: 'text', inputMode: 'decimal', enterKeyHint: 'done', autocomplete: 'off', value: fix.kg, 'aria-label': 'Weight for the next sets, kg' });
+    return weightStrip(ex, `That was ${fix.light ? 'light' : 'heavy'}`, kg, fix.kg,
+      () => { keptWeight.add(log.exerciseId); renderCards(); },
+      (to) => change(index, { ...log, sets: fillForward(log.sets, 1, to) }, true));
+  };
+
+  /** Before the first set after weeks off: a lighter weight, only if tapped. Gone once the weight is changed. */
+  const breakStrip = (index: number): HTMLElement | null => {
+    const log = session.exercises[index];
+    const ex = store.exercise(log.exerciseId);
+    if (!ex || !log.target || !opts.live || session.deload || keptBreak.has(log.exerciseId) || doneSets(log).length) return null;
+    const off = breakOffer(ex, prior(), session.startedAt);
+    const kg = log.sets[0]?.kg;
+    if (!off || !kg || off.kg >= kg || kg !== suggest(ex, log.target, prior()).kg) return null;
+    const keep = () => { keptBreak.add(log.exerciseId); renderCards(); };
+    return weightStrip(ex, `${off.weeks} weeks off`, kg, off.kg, keep, (to) => change(index, { ...log, sets: fillForward(log.sets, 0, to) }, true));
+  };
+
+  /** A slim strip: what happened, a weight to swipe, and Use. Keep leaves things as they are. */
+  const weightStrip = (ex: Exercise, title: string, kg: number, offer: number, keep: () => void, apply: (kg: number) => void): HTMLElement => {
+    const pick = h<HTMLInputElement>('input.num', { type: 'text', inputMode: 'decimal', enterKeyHint: 'done', autocomplete: 'off', value: offer, 'aria-label': 'Weight for the next sets, kg' });
     const use = () => {
-      const to = parseKg(pick.value) || fix.kg;
+      const to = parseKg(pick.value) || offer;
       if (to === kg) return keep();
-      change(index, { ...log, sets: fillForward(log.sets, 1, to) }, true);
+      apply(to);
     };
     return h('div.fix', null,
-      h('p', null, h('b', null, `That was ${fix.light ? 'light' : 'heavy'}`), h('button.fix-keep', { type: 'button', onclick: keep }, `Keep ${kg}`)),
-      spinBox(pick, { move: (v, n) => swipeWeight(v, n, ex), min: 0, parse: parseKg, from: () => fix.kg }),
+      h('p', null, h('b', null, title), h('button.fix-keep', { type: 'button', onclick: keep }, `Keep ${kg}`)),
+      spinBox(pick, { move: (v, n) => swipeWeight(v, n, ex), min: 0, parse: parseKg, from: () => offer }),
       h('button.primary.fix-use', { type: 'button', onclick: use }, 'Use'));
   };
 
@@ -289,6 +309,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       tip && tip.kg === null ? h('p.fx-last', null, tip.why) : null,
       note,
       h('div.fx-sets', null, tiles),
+      breakStrip(index),
       fixOffer(index),
       s
         ? h('div.fx-boxes', null,
@@ -480,8 +501,9 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
           },
         }, icon('more', 22)) : null,
       ),
-      tip && log.target ? nextBox(tip, log.target, lastAt, session.startedAt, () => openFocus(index)) : h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
+      tip && log.target ? nextBox(tip, log.target, lastAt, session.startedAt, () => openFocus(index), !!ex && !!breakOffer(ex, prior(), session.startedAt)) : h('p.last', null, lastText ? [h('span.last-label', null, 'Last'), lastText] : 'First time'),
       swapRow,
+      breakStrip(index),
       log.sets.length && log.sets.every((x) => x.secs != null) ? null : h('div.set-head', null, h('span', null, 'Set'), h('span', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'), h('span', null, 'Reps'), h('span')),
       rows,
       note,

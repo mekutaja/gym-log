@@ -179,6 +179,7 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .next-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .next p { margin: 4px 0 0; font-size: 15px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .next .next-date { font-size: 13px; color: var(--text-3); }
+.next .next-goal { color: var(--text-2); }
 .next .next-kg { font-size: 20px; font-weight: 750; color: var(--accent); line-height: 1.2; }
 .next small { font-size: 14px; font-weight: 600; color: var(--text-2); }
 .next .next-why { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 14px; }

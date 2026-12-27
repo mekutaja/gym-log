@@ -1,7 +1,24 @@
+import { dateKey, daysBetweenKeys } from '../lib/dates';
 import { doneSets, e1rm, bestE1rm } from './metrics';
 import { nextWeight, prevWeight, roundDown } from './overload';
 import { lastEntry, lastLog } from './sessionBuilder';
-import type { Exercise, ExerciseLog, Session, Target } from './types';
+import type { Exercise, ExerciseLog, Session, SetEntry, Target } from './types';
+
+/** This long since an exercise was last done counts as a break. */
+const BREAK_DAYS = 21;
+/** How much of the old weight to offer after a break. A rule of thumb. */
+const BREAK_SHARE = 0.9;
+
+/** After a break: the weeks off and a lighter weight to offer, else null. It is only offered, never filled in. */
+export function breakOffer(ex: Exercise, sessions: Session[], now: number): { weeks: number; kg: number } | null {
+  const entry = lastEntry(sessions, ex.id);
+  if (!entry) return null;
+  const days = daysBetweenKeys(dateKey(new Date(entry.at)), dateKey(new Date(now)));
+  const top = Math.max(0, ...doneSets(entry.log).map((s) => s.kg ?? 0));
+  if (days < BREAK_DAYS || top <= 0) return null;
+  const kg = roundDown(top * BREAK_SHARE, ex);
+  return kg < top ? { weeks: Math.floor(days / 7), kg } : null;
+}
 
 /** What to use today for one exercise, and why. */
 export interface Suggestion {
@@ -10,6 +27,8 @@ export interface Suggestion {
   /** 0 is bodyweight, null means there is no number to give. */
   kg: number | null;
   why: string;
+  /** Reps to aim for on every set, when the weight stays. */
+  reps?: number;
 }
 
 /**
@@ -134,7 +153,20 @@ export function suggest(ex: Exercise, target: Target, sessions: Session[], names
     }
     return { kind: 'same', kg: top, why: `Get every set to at least ${target.repMin} reps` };
   }
-  return { kind: 'same', kg: top, why: `Get every set to ${target.repMax} reps, then go up` };
+  return { kind: 'same', kg: top, ...repGoal(sets, target) };
+}
+
+/** One rep more than the weakest set; two if every set had 2 or more left; no more if one had nothing left. */
+function repGoal(sets: SetEntry[], target: Target): { reps: number; why: string } {
+  const base = Math.min(...sets.map((s) => s.reps!));
+  const left = sets.flatMap((s) => (s.rir === undefined || s.rir === null ? [] : [s.rir]));
+  const spare = left.length ? Math.min(...left) : null;
+  const reps = Math.min(target.repMax, base + (spare === 0 ? 0 : spare !== null && spare >= 2 ? 2 : 1));
+  const up = reps - base;
+  const why = up === 0 ? 'Same again. Nothing was left last time'
+    : up === 2 ? 'Two more than last time. You had some left'
+    : 'One more rep than last time';
+  return { reps, why };
 }
 
 /**
