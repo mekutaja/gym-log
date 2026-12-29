@@ -269,7 +269,7 @@ three: groups on top, list below (B pick a group first, one tap more; C tap the 
 Owner's request: hold to drag an exercise up or down, swipe left for a remove button, without opening it. Picked B of three:
 a handle on the right and a round bin (A no arrows and a wide "Remove", C keep the arrows). `src/ui/rows.ts`.
 Hold anywhere on the row, or pull the handle right away. The Main lift has no handle and stays first. Removing asks nothing
-and has Undo; adding it again later brings back its sets and reps (owner asked). "Move up" and "Move down" are inside the opened exercise, for anyone who can't drag.
+and has Undo; the exercises of a rotation work the same way (owner asked). A long hold never opens an exercise. Adding it again later brings back its sets and reps (owner asked). "Move up" and "Move down" are inside the opened exercise, for anyone who can't drag.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

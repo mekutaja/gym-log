@@ -86,3 +86,12 @@ export function putBack(slots: Slot[], slot: Slot, index: number): Slot[] {
   const at = Math.min(Math.max(index, main ? 1 : 0), slots.length);
   return [...slots.slice(0, at), it, ...slots.slice(at)];
 }
+
+/** Undo for one exercise of a rotation: back among the others, wherever that rotation is now. Gone or no longer a rotation: nothing. */
+export function putOptionBack(slots: Slot[], were: SlotOption[], index: number): Slot[] {
+  const it = were[index];
+  const rest = were.filter((_, n) => n !== index).map((o) => o.exerciseId);
+  if (slots.some((s) => s.options.some((o) => o.exerciseId === it.exerciseId))) return slots;
+  const i = slots.findIndex((s) => s.role === 'rotate' && s.options.some((o) => rest.includes(o.exerciseId)));
+  return slots.map((s, n) => (n === i ? { ...s, options: [...s.options.slice(0, index), it, ...s.options.slice(index)] } : s));
+}

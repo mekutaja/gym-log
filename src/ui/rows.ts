@@ -22,6 +22,7 @@ interface Rows {
 
 /** Hold a row (or pull its handle) to move it; swipe it left for a bin. Each li has its row in .slot-row. */
 export function movableRows(list: HTMLElement, o: Rows): void {
+  list.classList.add('rows');
   const items = () => [...list.children] as HTMLElement[];
   const rowOf = (li: HTMLElement) => li.querySelector<HTMLElement>('.slot-row')!;
   let press: { id: number; x: number; y: number; i: number; li: HTMLElement; hold: number; from: number; grip: boolean } | null = null;
@@ -74,10 +75,11 @@ export function movableRows(list: HTMLElement, o: Rows): void {
   };
   const lift = () => {
     if (!press || mode) return;
+    // A long hold is never a tap, also on a row that can't move.
+    eatClick = true;
     if (press.i < o.firstMovable || items().length - o.firstMovable < 2) return;
     shut();
     mode = 'drag';
-    eatClick = true;
     const rects = items().map((li) => li.getBoundingClientRect());
     drag = { to: press.i, y: press.y, startY: press.y + window.scrollY, tops: rects.map((r) => r.top + window.scrollY), heights: rects.map((r) => r.height), raf: 0 };
     list.classList.add('dragging');
@@ -109,19 +111,18 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     press = null;
     mode = null;
     drag = null;
-    // The click comes right after; if none does, the next tap must count.
-    setTimeout(() => { eatClick = false; }, 60);
   };
 
   list.addEventListener('pointerdown', (e) => {
+    // The click of a hold or swipe can come late (iPhone), so it is ignored until the next touch.
+    eatClick = false;
     const at = e.target as Element;
-    const li = at.closest<HTMLElement>('.slots > li');
-    if (press || !li || e.button || !at.closest('.slot-row')) return;
+    const li = items().find((x) => x.contains(at));
+    if (press || !li || e.button || !rowOf(li).contains(at)) return;
     const i = items().indexOf(li);
     if (opened === li) {
       // Tapping the row that is swiped open only closes it.
       eatClick = true;
-      setTimeout(() => { eatClick = false; }, 500);
       return shut();
     }
     if (o.isOpen(i)) return;
@@ -160,7 +161,6 @@ export function movableRows(list: HTMLElement, o: Rows): void {
   list.addEventListener('contextmenu', (e) => { if (press || mode) e.preventDefault(); });
   list.addEventListener('click', (e) => {
     if (!eatClick || (e.target as Element).closest('.bin')) return;
-    eatClick = false;
     e.preventDefault();
     e.stopPropagation();
   }, true);

@@ -1,5 +1,5 @@
 import { TRAINING_HOW, trainTarget } from '../domain/training';
-import { moveSlot, optionBefore, putBack, setRole } from '../domain/program';
+import { moveSlot, optionBefore, putBack, putOptionBack, setRole } from '../domain/program';
 import { planName, planOf } from '../domain/plans';
 import { popularFor } from '../domain/popular';
 import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption, type Training } from '../domain/types';
@@ -51,24 +51,35 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     void store.setProgram({ ...program, days: { ...program.days, [currentDay]: next } });
     ctx.rerender();
   };
-  /** Take a position out now, with Undo instead of a question. */
-  const remove = (i: number) => {
+  const undoToast = (gone: SlotOption[], back: (now: Slot[]) => Slot[]) => {
     const day = currentDay;
-    const gone = slots[i];
-    gone.options.forEach((o) => removed.set(o.exerciseId, o));
-    editing = null;
-    saveSlots(slots.filter((_, n) => n !== i));
+    gone.forEach((o) => removed.set(o.exerciseId, o));
     document.querySelectorAll('.toast.undo').forEach((x) => x.remove());
-    const el = h('div.toast.undo', { role: 'status' }, h('span', null, `${gone.options.map((o) => exName(o.exerciseId)).join(' / ')} removed`), h('button', { type: 'button', onclick: () => {
+    const el = h('div.toast.undo', { role: 'status' }, h('span', null, `${gone.map((o) => exName(o.exerciseId)).join(' / ')} removed`), h('button', { type: 'button', onclick: () => {
       el.remove();
       const now = store.data.program;
       if (!now.days[day]) return;
       editing = null;
-      void store.setProgram({ ...now, days: { ...now.days, [day]: putBack(now.days[day], gone, i) } });
+      void store.setProgram({ ...now, days: { ...now.days, [day]: back(now.days[day]) } });
       ctx.rerender();
     } }, 'Undo'));
     document.body.append(el);
     setTimeout(() => el.remove(), 6000);
+  };
+  /** Take a position out now, with Undo instead of a question. */
+  const remove = (i: number) => {
+    const gone = slots[i];
+    editing = null;
+    saveSlots(slots.filter((_, n) => n !== i));
+    undoToast(gone.options, (now) => putBack(now, gone, i));
+  };
+  /** The same for one exercise of a rotation; the rest keep taking turns. */
+  const removeOption = (i: number, j: number) => {
+    const { options } = slots[i];
+    if (options.length === 1) return remove(i);
+    editing = { slot: i, opt: -1 };
+    saveSlots(slots.map((x, n) => (n === i ? { ...x, options: options.filter((_, m) => m !== j) } : x)));
+    undoToast([options[j]], (now) => putOptionBack(now, options, j));
   };
   const firstMovable = slots[0]?.role === 'main' ? 1 : 0;
 
@@ -157,6 +168,34 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('button.primary', { type: 'submit' }, 'Save')));
   };
 
+  /** The exercises of a rotation: move and remove like the rows of the day. */
+  const optionRows = (i: number): HTMLElement => {
+    const { options } = slots[i];
+    const at = (j: number) => editing?.slot === i && editing.opt === j;
+    const list = h('ul.opts', null, options.map((o, j) => h(at(j) ? 'li.on' : 'li', null,
+      h('div.slot-row', null,
+        h('button.opt-row', {
+          type: 'button',
+          'aria-expanded': String(at(j)),
+          onclick: () => { editing = { slot: i, opt: at(j) ? -1 : j }; ctx.rerender(); },
+        }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(shown(o, false), store.exercise(o.exerciseId)))),
+        at(j) || options.length < 2 ? null : h('span.grip', { 'aria-hidden': 'true' }, icon('grip', 22))),
+      at(j) ? optionForm(i, j) : null)));
+    movableRows(list, {
+      firstMovable: 0,
+      name: (j) => exName(options[j].exerciseId),
+      isOpen: at,
+      move: (from, to) => {
+        const next = [...options];
+        next.splice(to, 0, ...next.splice(from, 1));
+        editing = { slot: i, opt: -1 };
+        saveSlots(slots.map((x, n) => (n === i ? { ...x, options: next } : x)));
+      },
+      remove: (j) => removeOption(i, j),
+    });
+    return list;
+  };
+
   const addOption = (i: number) => {
     const slot = slots[i];
     const input = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Exercise name', autocomplete: 'off' });
@@ -210,13 +249,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
 
     const body = slot.role === 'rotate'
       ? [
-          h('ul.opts', null, slot.options.map((o, j) => h('li', null,
-            h(j === opt ? 'button.opt-row.on' : 'button.opt-row', {
-              type: 'button',
-              'aria-expanded': String(j === opt),
-              onclick: () => { editing = { slot: i, opt: j === opt ? -1 : j }; ctx.rerender(); },
-            }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(shown(o, false), store.exercise(o.exerciseId)))),
-            j === opt ? optionForm(i, j) : null))),
+          optionRows(i),
           h('p.field-label.pad', null, 'Add an exercise to this rotation'),
           addOption(i),
         ]

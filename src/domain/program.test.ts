@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultData, defaultProgram } from './defaults';
 import { EXERCISE_MUSCLES } from './muscles';
-import { findOption, mainLifts, moveSlot, optionBefore, pickOption, planDay, putBack, setRole } from './program';
+import { findOption, mainLifts, moveSlot, optionBefore, pickOption, planDay, putBack, putOptionBack, setRole } from './program';
 import { startSession, swapExercise } from './sessionBuilder';
 import { log, session, sets } from './testkit';
 import type { Slot } from './types';
@@ -102,6 +102,13 @@ describe('moving and removing a position', () => {
     expect(names(moveSlot(day, 0, 2))).toBe('mbcd');
     expect(names(moveSlot(day.slice(1), 2, 0))).toBe('dbc');
     expect(names(day)).toBe('mbcd');
+  });
+  it('puts an exercise back in its rotation', () => {
+    const without = [day[0], { ...rot, options: rot.options.filter((_, n) => n !== 1) }];
+    expect(putOptionBack(without, rot.options, 1)[1]).toEqual(rot);
+    expect(putOptionBack([day[0], rot], rot.options, 1)).toEqual([day[0], rot]);
+    expect(putOptionBack([day[0], { ...without[1], role: 'keep' }], rot.options, 1)[1].options).toHaveLength(2);
+    expect(putOptionBack(day, rot.options, 1)).toEqual(day);
   });
   it('adds one back with the sets and reps it was last done with', () => {
     const t = { sets: 4, repMin: 6, repMax: 8 };
