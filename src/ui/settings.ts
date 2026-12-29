@@ -7,6 +7,7 @@ import { requestPersistentStorage } from '../storage';
 import { AREAS } from '../domain/joints';
 import { h } from './h';
 import { jointNotes } from './hurts';
+import { openStartOver } from './startOver';
 import type { Ctx } from './today';
 
 /** Share sheet where it can take files (iOS: Save to Files), else a download. */
@@ -141,5 +142,9 @@ export function renderSettings(ctx: Ctx): HTMLElement {
       h('label.switch-row', null,
         h('span', null, h('h2', null, 'Track reps left'), h('span.muted.small', null, 'After logging a set, tap how many more reps you could have done (0–3+). Optional.')),
         rir)),
+    h('section.panel', null,
+      h('h2', null, 'Start over'),
+      h('p.muted.small', null, 'Deletes your workouts, program and settings from this phone, and asks for a plan again.'),
+      h('button.secondary.wide.danger.start-over-btn', { type: 'button', onclick: () => openStartOver(ctx, exportJson) }, 'Start over')),
     h('p.muted.small.center', null, `Simple Gym Log · ${__APP_VERSION__}`));
 }

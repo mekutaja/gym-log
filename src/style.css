@@ -425,6 +425,11 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .fx-label { position: absolute; z-index: 1; top: 15px; left: 0; right: 0; text-align: center; pointer-events: none; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
 .fx-boxes .spin { height: 232px; padding-top: 24px; gap: 12px; background: var(--surface); border-color: var(--line); border-radius: 24px; }
 .fx-boxes .spin input.num { height: 84px; font-size: 64px; font-weight: 800; letter-spacing: -0.04em; }
+/* "102.5" does not fit a narrow phone at full size: only as big as the box allows. */
+.fx-boxes > div { container-type: inline-size; }
+.fx-boxes .spin input.num[data-len="4"] { font-size: min(64px, 41cqw); }
+.fx-boxes .spin input.num[data-len="5"] { font-size: min(64px, 32cqw); }
+.fx-boxes .spin input.num[data-len="6"] { font-size: min(64px, 26cqw); }
 .fx-boxes .spin-n { height: 28px; line-height: 28px; font-size: 22px; }
 .fx-cta { display: flex; width: 100%; min-height: 64px; margin-top: 14px; border-radius: 18px; font-size: 20px; font-weight: 750; }
 .focus .rir-row { margin-top: 14px; }
@@ -563,6 +568,13 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .sheet .plan-row { min-height: 72px; }
 .sheet .plan-row b { font-size: 19px; }
 .page-head.with-plan { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+
+/* ---------- Start over ---------- */
+.start-over-btn { margin-top: 12px; }
+.goes { list-style: none; margin-top: 20px; margin-bottom: 0; padding: 0; }
+.goes li { padding: 16px 4px; border-top: 1px solid var(--line); font-weight: 600; }
+.start-over .secondary { display: flex; margin-top: 16px; }
+.delete { background: var(--danger); color: #2a0505; }
 
 /* ---------- Add to Home Screen ---------- */
 .steps { list-style: none; margin-top: 22px; margin-bottom: 0; padding: 0; display: grid; gap: 18px; }

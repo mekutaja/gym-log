@@ -243,6 +243,14 @@ Run through on two simulated Android phones. Not yet on a real one: keyboard wit
 - **Back button** (done, logic only): closes what is open, top first, then the workout to Today, then leaves the app.
   `src/lib/back.ts`; a close button takes part by having `data-back`. Android only, the iPhone app is untouched.
 
+- **Long weights** such as 102.5 get a slightly smaller number when the box is narrow (owner picked A of three; B a wider kg
+  box, C small decimals).
+
+## 3q. Start over (done 29.12.2026)
+Owner's request: reset, so you start from the beginning. Its own box at the bottom of Settings (B of three; A a red line,
+C inside Backup), then a full page that lists what goes, with "Back up first" (B of three; A a sheet, rejected because the two
+buttons were too close together, C type "delete"). Everything on the phone goes, then the first screen. `src/ui/startOver.ts`.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

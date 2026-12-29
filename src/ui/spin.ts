@@ -2,7 +2,7 @@ import { h } from './h';
 
 /** Finger travel per step. */
 const STEP_PX = 26;
-const HINT_KEY = 'spinHintSeen';
+export const HINT_KEY = 'spinHintSeen';
 
 /**
  * Wraps a number input so a vertical swipe moves it by `move`, like a wheel:
@@ -16,6 +16,8 @@ export function spinBox(input: HTMLInputElement, opts: { move: (v: number, steps
   const fmt = (n: number) => String(n);
 
   const show = () => {
+    // Long numbers get a smaller size in the big boxes (style.css).
+    input.dataset.len = String(input.value.length);
     const v = opts.parse(input.value) ?? opts.from();
     up.textContent = v === null ? '' : fmt(opts.move(v, 1));
     const d = v === null ? null : opts.move(v, -1);
