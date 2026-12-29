@@ -1,5 +1,6 @@
 import { deleteSession, loadAll, openDb, replaceAll, saveMeta, saveSession } from './data/db';
 import { staleSessions } from './domain/today';
+import { workOf, type Muscle } from './domain/muscles';
 import type { AppData, BodyweightEntry, Exercise, Program, Region, Session, Settings } from './domain/types';
 
 /** In-memory copy of everything, written through to IndexedDB on every change. */
@@ -64,14 +65,18 @@ export class Store {
   }
 
   /** Find an exercise by name (case-insensitive) or add it to the catalog. */
-  async ensureExercise(name: string, region: Region): Promise<Exercise> {
+  async ensureExercise(name: string, region: Region, muscle?: Muscle): Promise<Exercise> {
     const clean = name.trim();
     const found = this.data.exercises.find((e) => e.name.toLowerCase() === clean.toLowerCase());
-    if (found) return found;
+    if (found) {
+      // Added earlier without a muscle: now it has one.
+      if (muscle && !workOf(found.id, [found])) await this.updateExercise({ ...found, muscle });
+      return this.exercise(found.id)!;
+    }
     const base = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'exercise';
     let id = base;
     for (let k = 2; this.exercise(id); k++) id = `${base}-${k}`;
-    const ex: Exercise = { id, name: clean, region, incrementKg: region === 'upper' ? 2.5 : 5 };
+    const ex: Exercise = { id, name: clean, region, incrementKg: region === 'upper' ? 2.5 : 5, ...(muscle ? { muscle } : {}) };
     this.data.exercises = [...this.data.exercises, ex];
     await this.write(saveMeta(this.db, 'exercises', this.data.exercises));
     return ex;

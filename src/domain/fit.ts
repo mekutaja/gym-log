@@ -1,6 +1,6 @@
 import { restFor } from './training';
 import { finishEstimate } from './eta';
-import { EXERCISE_MUSCLES, muscleWeek, type Muscle } from './muscles';
+import { muscleWeek, workOf, type Muscle } from './muscles';
 import { isLogged } from './rotation';
 import type { AppData, ExerciseLog, Session } from './types';
 
@@ -64,13 +64,13 @@ export function fitTo(session: Session, data: AppData, mins: number, now: number
   const whole = restoreCut(session);
   const t = timer(whole, data, now);
   const logs = whole.exercises.map((l) => ({ ...l }));
-  const week = muscleWeek(data.sessions.filter((s) => s.id !== session.id), new Date(now)).sets;
+  const week = muscleWeek(data.sessions.filter((s) => s.id !== session.id), new Date(now), data.exercises).sets;
   const value = (i: number) => {
     const l = logs[i];
     const n = l.sets.length;
-    const today = (m: Muscle) => logs.reduce((k, o, j) => k + (j !== i && EXERCISE_MUSCLES[o.exerciseId]?.primary.includes(m) ? o.sets.length : 0), 0);
+    const today = (m: Muscle) => logs.reduce((k, o, j) => k + (j !== i && workOf(o.exerciseId, data.exercises)?.primary.includes(m) ? o.sets.length : 0), 0);
     const need = (m: Muscle) => 1 / (1 + (week[m] + today(m)) / 6);
-    const work = EXERCISE_MUSCLES[l.exerciseId];
+    const work = workOf(l.exerciseId, data.exercises);
     const v = (work?.primary ?? []).reduce((s, m) => s + need(m), 0) + (work?.secondary ?? []).reduce((s, m) => s + need(m) / 2, 0);
     return ((v || 0.5) * (i === 0 ? 2 : 1) * (WORTH[n - 1] ?? 0.15)) / t.setCost(l, n === 1);
   };

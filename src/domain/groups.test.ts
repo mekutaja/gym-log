@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { fromCsv } from '../data/csv';
+import { defaultData, defaultExercises } from './defaults';
+import { BODY, bodyGroup, groupsFor, inGroup, searchExercises } from './groups';
+import { normalizeExercises } from './migrate';
+import { EXERCISE_MUSCLES, muscleWeek } from './muscles';
+import { log, session, sets } from './testkit';
+
+const all = defaultExercises();
+const labels = (d: string) => groupsFor(d).map((x) => x.label);
+
+describe('exercise groups', () => {
+  it('only offers what fits the day', () => {
+    expect(labels('Push')).toEqual(['Chest', 'Shoulders', 'Triceps']);
+    expect(labels('Pull A')).toEqual(['Back', 'Biceps', 'Rear delts', 'Forearms']);
+    expect(labels('Legs')).toEqual(['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs']);
+    expect(labels('Lower')).toEqual(labels('Legs'));
+    expect(labels('Upper')).toEqual(['Chest', 'Back', 'Shoulders', 'Arms']);
+    expect(labels('Full body A')).toEqual(BODY.map((b) => b.label));
+    expect(labels('Monday')).toEqual(BODY.map((b) => b.label));
+    expect(labels('Back & Biceps')).toEqual(['Back', 'Biceps']);
+    expect(labels('Triceps and chest')).toEqual(['Triceps', 'Chest']);
+    expect(labels('Selja päev')).toEqual(['Back']);
+    expect(labels('Õlad + käed')).toEqual(['Shoulders', 'Biceps', 'Triceps', 'Forearms']);
+    expect(labels('Jalad')).toEqual(labels('Legs'));
+  });
+  it('puts every exercise in exactly one group of the body, with known muscles', () => {
+    expect(all).toHaveLength(113);
+    expect(new Set(all.map((e) => e.name.toLowerCase())).size).toBe(113);
+    for (const e of all) {
+      expect(BODY.filter((b) => inGroup(b, [e]).length && bodyGroup(e) === b), e.id).toHaveLength(1);
+      if (e.id !== 'hip-adduction-machine') expect(EXERCISE_MUSCLES[e.id], e.id).toBeDefined();
+    }
+  });
+  it('never shows chest or triceps exercises among the pulling groups', () => {
+    const pull = groupsFor('Pull').flatMap((x) => inGroup(x, all));
+    expect(pull.filter((e) => EXERCISE_MUSCLES[e.id].primary.some((m) => m === 'chest' || m === 'triceps'))).toEqual([]);
+  });
+  it("finds a friend's exercises by the names in his own sheet", () => {
+    const want: Record<string, string> = {
+      'Row Machine': 'seated-row-machine', 'Cable Lateral Pulldown': 'lat-pulldown', 'Cable Row': 'seated-cable-row', 'Preacher Curls': 'preacher-curl',
+      'Dumbbell Hammer Curls': 'hammer-curl', 'T-Row Bar': 't-bar-row', 'One Hand Pulldown Machine': 'one-arm-pulldown', 'Cable Wide Row': 'wide-grip-cable-row',
+      'Cable Bar Biceps Curls': 'cable-curl', 'Cable One Hand Biceps': 'one-arm-cable-curl', 'Hack Squat': 'hack-squat', 'Machine Leg Curls': 'leg-curl',
+      'Machine Leg Extension': 'leg-extension', 'Machine Abductor': 'hip-abduction', 'Machine Adductor': 'hip-adduction-machine', 'Seated Calf Raises Machine': 'seated-calf-raise',
+      'Standing Calf Raises': 'calf-raise', 'Bulgarian Split Squat': 'split-squat', 'Weighted Bench ABS': 'decline-situp', 'Cable ABS': 'cable-crunch',
+      'Incline Chest Press Machine': 'incline-chest-press-machine', 'Wide Chest Press Machine': 'wide-chest-press-machine', 'Machine Chest Press': 'machine-chest-press',
+      'Smith Chest Press': 'smith-machine-bench-press', 'Smith Shoulder Press': 'smith-machine-shoulder-press', 'Machine Shoulder Press': 'machine-shoulder-press',
+      'Cable Rope Triceps Pulldown': 'triceps-pushdown', 'Cable Bar Triceps Overhead': 'overhead-cable-extension', 'Cable One Hand Triceps': 'one-arm-cable-triceps',
+      'Cable One Hand Lateral Raise': 'cable-lateral-raise', 'Dumbbell Lateral Raises': 'lateral-raise', 'Dumbbell Rear Delt Fly': 'db-reverse-fly', 'Cable One Hand Rear Delt': 'cable-rear-delt-fly',
+    };
+    expect(Object.keys(want)).toHaveLength(33);
+    for (const [typed, id] of Object.entries(want)) expect(searchExercises(typed, all).map((e) => e.id), typed).toContain(id);
+    expect(searchExercises('bench', all)[0].id).toBe('bench-press');
+    expect(searchExercises('pull up', all).map((e) => e.id)).toContain('pull-up');
+    expect(searchExercises('zzz', all)).toEqual([]);
+  });
+  it("counts someone's own exercise for the muscle they picked", () => {
+    const mine = { id: 'sled-push', name: 'Sled push', region: 'lower' as const, incrementKg: 5, muscle: 'quads' as const };
+    const s = [session('a', '2026-12-16T17:00Z', [log('sled-push', sets('0x10', '0x10'))])];
+    const week = muscleWeek(s, new Date('2026-12-18T12:00Z'), [mine]);
+    expect(week.sets.quads).toBe(2);
+    expect(week.unmapped).toEqual([]);
+    expect(inGroup(groupsFor('Legs')[0], [mine])).toEqual([mine]);
+    expect(muscleWeek(s, new Date('2026-12-18T12:00Z'), [{ ...mine, muscle: 'toes' as never }]).unmapped).toEqual(['sled-push']);
+  });
+  it('an exercise made by an earlier CSV import becomes the new one, and old names still import', () => {
+    const made = (id: string, name: string) => ({ id, name, region: 'upper' as const, incrementKg: 2.5 });
+    const ex = normalizeExercises([made('one-arm-cable-triceps', 'One-arm cable triceps'), made('hip-adduction-machine', 'Hip adduction machine')]);
+    expect(ex).toHaveLength(113);
+    expect(ex[0].perSide).toBe(true);
+    expect(ex[1].name).toBe('Hip adduction (knees in)');
+    const csv = ['session_id,date,time,day,exercise,set,kg,reps,e1rm,note', ...['Hip abduction machine', 'Hip adduction machine', 'One-arm pulldown'].map((n) => `x,2026-12-01,18:00,legs,${n},1,60,10,80,`)].join('\n');
+    const got = fromCsv(csv, defaultData());
+    expect(got.newExercises).toEqual([]);
+    expect(got.sessions[0].exercises.map((e) => e.exerciseId)).toEqual(['hip-abduction', 'hip-adduction-machine', 'one-arm-pulldown']);
+  });
+});

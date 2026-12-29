@@ -112,7 +112,7 @@ let lastWeek = false;
 export function bodyMap(ctx: Ctx): HTMLElement {
   const now = new Date();
   const when = lastWeek ? new Date(now.getTime() - 7 * 86_400_000) : now;
-  const week = muscleWeek(ctx.store.data.sessions, when);
+  const week = muscleWeek(ctx.store.data.sessions, when, ctx.store.data.exercises);
   const level = (m: Muscle) => muscleLevel(week.sets[m]);
   const monday = mondayOfKey(weekStartKey(when));
   const sunday = new Date(Date.parse(`${monday}T12:00:00Z`) + 6 * 86_400_000);

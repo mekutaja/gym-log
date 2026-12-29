@@ -13,7 +13,7 @@ const level = (n: number) => (n <= 0 ? 0 : n < 2 ? 1 : n < 4 ? 2 : n < 6 ? 3 : 4
 /** What the workout amounted to. Shown once, after Finish. */
 export function openFinished(ctx: Ctx, session: Session): void {
   const { store } = ctx;
-  const r = summarize(session, store.data.sessions);
+  const r = summarize(session, store.data.sessions, store.data.exercises);
   const name = (id: string) => store.exercise(id)?.name ?? id;
   const close = () => { root.remove(); document.removeEventListener('keydown', esc); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };

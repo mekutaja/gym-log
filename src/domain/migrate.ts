@@ -57,6 +57,7 @@ export function normalizeExercises(list: Exercise[]): Exercise[] {
       const equipment = catalog.get(x.id)?.equipment ?? 'other';
       x = { ...x, equipment, ...(equipment === 'barbell' && x.incrementKg === 5 ? { incrementKg: 2.5 } : {}) };
     }
+    if (x.perSide === undefined && catalog.get(x.id)?.perSide) x = { ...x, perSide: true };
     // One short-lived version gave cables a 5 kg step; back to 2.5 (owner, 26.12.2026).
     const { stack, ...rest } = x as Exercise & { stack?: boolean };
     if (stack !== undefined) x = { ...rest, ...(rest.incrementKg === 5 ? { incrementKg: 2.5 } : {}) };

@@ -1,0 +1,117 @@
+import { BODY, bodyGroup, groupsFor, inGroup, searchExercises, type Group } from '../domain/groups';
+import { topSet } from '../domain/metrics';
+import { MUSCLES, MUSCLE_LABEL, type Muscle } from '../domain/muscles';
+import { lastLog } from '../domain/sessionBuilder';
+import type { Exercise, Session } from '../domain/types';
+import { h } from './h';
+import { icon } from './icons';
+import type { Ctx } from './today';
+
+const ALL: Group = { id: 'all', label: 'All', muscles: [] };
+const LOWER_BODY: Muscle[] = ['quads', 'hamstrings', 'glutes', 'calves'];
+
+interface Pick {
+  /** "Pull", "Full body A": the title, and which groups are offered. */
+  day: string;
+  /** Exercises it has now. */
+  inDay: () => string[];
+  /** Workouts that count as done before. */
+  prior: () => Session[];
+  /** Stay open after a pick, to add several. */
+  many: boolean;
+  add: (ex: Exercise) => void;
+}
+
+/** The exercise list: the groups that fit the day on top, what was done before first. */
+export function openPick(ctx: Ctx, o: Pick): void {
+  const { store } = ctx;
+  const groups = [...groupsFor(o.day), ALL];
+  let group = groups[0];
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
+  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+
+  const pick = (ex: Exercise) => {
+    o.add(ex);
+    if (o.many) draw();
+    else close();
+  };
+  const last = (ex: Exercise): string | null => {
+    const log = lastLog(o.prior(), ex.id);
+    const top = log && topSet(log);
+    return top ? (top.kg ? `Last ${top.kg} kg × ${top.reps}` : `Last ${top.reps} reps`) : null;
+  };
+  const row = (ex: Exercise) => {
+    const there = o.inDay().includes(ex.id);
+    const sub = there ? `Already in ${o.day}` : last(ex);
+    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `Add ${ex.name}`, onclick: () => pick(ex) },
+      h('span', null, h('b', null, ex.name), sub ? h('small', null, sub) : null), icon(there ? 'check' : 'plus', 22));
+  };
+  const section = (title: string, list: Exercise[]) => (list.length ? [h('p.section-label', null, title), ...list.map(row)] : []);
+
+  const search = h<HTMLInputElement>('input.text', { type: 'search', placeholder: 'Search', 'aria-label': 'Search exercises', autocomplete: 'off', enterKeyHint: 'search', oninput: () => { draw(); list.scrollTop = 0; } });
+  const chips = h('div.chips', { role: 'tablist', 'aria-label': 'Muscle groups' });
+  const list = h('div.pick-list');
+  const own = (text: string) => h('button.dashed.wide', { type: 'button', onclick: () => ownForm(text) }, icon('plus', 20), text ? `Add “${text}”` : 'Add your own');
+
+  const draw = () => {
+    const all = store.data.exercises;
+    const text = search.value.trim();
+    chips.replaceChildren(...groups.map((g) => {
+      const on = !text && g === group;
+      return h(on ? 'button.on' : 'button', { type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => { group = g; search.value = ''; draw(); list.scrollTop = 0; } }, g.label);
+    }));
+    if (text) {
+      const found = searchExercises(text, all);
+      const same = all.some((e) => e.name.toLowerCase() === text.toLowerCase());
+      list.replaceChildren(...found.map(row), ...(found.length ? [] : [h('p.muted.pick-none', null, 'Not in the list yet.')]), ...(same ? [] : [own(text)]));
+      return;
+    }
+    const inDay = o.inDay();
+    const before = (e: Exercise) => !inDay.includes(e.id) && !!lastLog(o.prior(), e.id);
+    const shown = group === ALL ? all : inGroup(group, all);
+    const done = shown.filter(before);
+    const rest = shown.filter((e) => !before(e));
+    const more = group === ALL
+      ? [...BODY.flatMap((b) => section(b.label, inGroup(b, rest.filter((e) => bodyGroup(e) === b)))), ...section('Other', rest.filter((e) => !bodyGroup(e)))]
+      : section(`${done.length ? 'More for' : 'For'} ${group.label.toLowerCase()}`, rest);
+    list.replaceChildren(...section('Done before', done), ...more, own(''));
+  };
+
+  /** Someone's own exercise: a name, and the muscle, so it counts on the muscle map. */
+  const ownForm = (text: string) => {
+    const name = h<HTMLInputElement>('input.text', { type: 'text', value: text, placeholder: 'Exercise name', autocomplete: 'off', maxLength: 60 });
+    const muscle = h<HTMLSelectElement>('select', null, h('option', { value: '' }, 'Choose'),
+      MUSCLES.map((m) => h('option', { value: m }, MUSCLE_LABEL[m])), h('option', { value: 'none' }, 'Not on this list'));
+    // Opened from a group with one muscle: that is the likely one.
+    if (group.muscles.length === 1 && !text) muscle.value = group.muscles[0];
+    const form = h('form.pick-own', { onsubmit: async (e: Event) => {
+      e.preventDefault();
+      if (!name.value.trim()) return name.focus();
+      if (!muscle.value) return ctx.toast('Choose the muscle it works most');
+      const m = muscle.value === 'none' ? undefined : (muscle.value as Muscle);
+      const ex = await store.ensureExercise(name.value, m && LOWER_BODY.includes(m) ? 'lower' : 'upper', m);
+      if (o.inDay().includes(ex.id)) return ctx.toast(`${ex.name} is already in ${o.day}`);
+      search.value = '';
+      show(false);
+      pick(ex);
+    } },
+    h('label.field', null, 'Name', name),
+    h('label.field', null, 'Which muscle does it work most?', muscle),
+    h('div.row', null,
+      h('button.ghost', { type: 'button', 'data-back': true, onclick: () => { show(false); draw(); } }, 'Cancel'),
+      h('button.primary', { type: 'submit' }, 'Add')));
+    list.replaceChildren(form);
+    show(true);
+    if (!text) name.focus();
+  };
+  const show = (own: boolean) => { search.hidden = own; chips.hidden = own; };
+
+  const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } },
+    h('div.sheet.pick', { role: 'dialog', 'aria-label': `Add to ${o.day}` },
+      h('div.pick-head', null, h('h2', null, `Add to ${o.day}`),
+        h('button.round', { type: 'button', 'aria-label': 'Close', 'data-back': true, onclick: close }, icon('x', 22))),
+      search, chips, list));
+  draw();
+  document.addEventListener('keydown', esc);
+  document.body.append(wrap);
+}

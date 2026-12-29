@@ -4,10 +4,11 @@ import { newBests } from '../domain/records';
 import { breakOffer, firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
 import { isFinished, nextUnfinished, upNext } from '../domain/today';
 import { addSet, fillForward, formatLastTime, lastEntry, lastLog, lastTimeGroups, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
-import type { Exercise, ExerciseLog, Region, Session, SetEntry, Target } from '../domain/types';
-import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
+import type { Exercise, ExerciseLog, Session, SetEntry, Target } from '../domain/types';
+import { dateLine, daysAgo, formatTarget, parseKg, parseReps, sessionName } from './format';
 import { h } from './h';
 import { icon } from './icons';
+import { openPick } from './pick';
 import { swipeWeight } from '../domain/overload';
 import { stepValue } from '../domain/spin';
 import { spinBox, spinHint } from './spin';
@@ -571,39 +572,18 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
 
 function addExercise(ctx: Ctx, session: Session, prior: () => Session[], onAdded: () => void): HTMLElement {
   const { store } = ctx;
-  const listId = 'exercise-names';
-  const input = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Exercise name', list: listId, autocomplete: 'off', enterKeyHint: 'done' });
-  input.setAttribute('list', listId);
-  const region = h<HTMLSelectElement>('select', { 'aria-label': 'Body part' },
-    h('option', { value: 'upper' }, 'Upper body (+2.5 kg)'),
-    h('option', { value: 'lower' }, 'Lower body (+5 kg)'));
-  const form = h('form.add-ex', {
-    hidden: true,
-    onsubmit: async (e: Event) => {
-      e.preventDefault();
-      if (!input.value.trim()) return input.focus();
-      const ex = await store.ensureExercise(input.value, region.value as Region);
-      const last = lastLog(prior(), ex.id);
-      session.exercises.push(newExerciseLog(ex.id, null, last, session.deload));
-      void store.putSession(session);
-      input.value = '';
-      form.hidden = true;
-      toggle.hidden = false;
-      onAdded();
-    },
-  },
-  h('datalist', { id: listId }, store.data.exercises.map((e) => h('option', { value: e.name }))),
-  input, region,
-  h('div.row', null,
-    h('button.ghost', { type: 'button', onclick: () => { form.hidden = true; toggle.hidden = false; } }, 'Cancel'),
-    h('button.primary', { type: 'submit' }, 'Add')));
-  const toggle = h('button.dashed.wide', {
+  return h('button.dashed.wide', {
     type: 'button',
-    onclick: () => {
-      form.hidden = false;
-      toggle.hidden = true;
-      input.focus();
-    },
+    onclick: () => openPick(ctx, {
+      day: sessionName(session),
+      inDay: () => session.exercises.map((l) => l.exerciseId),
+      prior,
+      many: false,
+      add: (ex) => {
+        session.exercises.push(newExerciseLog(ex.id, null, lastLog(prior(), ex.id), session.deload, undefined, !!ex.bodyweight));
+        void store.putSession(session);
+        onAdded();
+      },
+    }),
   }, icon('plus', 20), 'Add exercise');
-  return h('div', null, toggle, form);
 }

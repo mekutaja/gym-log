@@ -251,6 +251,19 @@ Owner's request: reset, so you start from the beginning. Its own box at the bott
 C inside Backup), then a full page that lists what goes, with "Back up first" (B of three; A a sheet, rejected because the two
 buttons were too close together, C type "delete"). Everything on the phone goes, then the first screen. `src/ui/startOver.ts`.
 
+## 3r. Exercise list (done 29.12.2026)
+The first friend's feedback: too few exercises, and they should be grouped, so a back day shows back only. Owner picked A of
+three: groups on top, list below (B pick a group first, one tap more; C tap the muscle on the body, takes half the screen).
+- "Add exercise" in Program and in a workout opens the list. Groups come from the day's name (`src/domain/groups.ts`); Pull never
+  offers chest or triceps (owner). All shows everything, search looks everywhere and knows other names ("one hand" = "one-arm").
+  Done before comes first, with the last top set. Own exercises ask for a muscle, so they count on the map.
+- 27 new exercises, 113 in all: the six from the friend's log, and common machine and cable ones. Muscles checked against ExRx,
+  with fitness sites for pendulum squat, reverse lunge and low-to-high fly. Joint load is our own judgement, like the rest.
+  Hanging leg raise counts for abs like the knee raise; ExRx has the hip flexors as its main muscle.
+- Left out: assisted pull-up, because more kg means easier there and the weight advice would point the wrong way.
+- Hip adduction works the inner thigh, which is not on the map: listed under Legs, shown as not counted.
+- Renamed: One-arm lat pulldown, Hip abduction (knees out), Hip adduction (knees in). Old names still import.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

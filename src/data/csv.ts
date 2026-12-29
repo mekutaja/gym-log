@@ -1,5 +1,6 @@
 import { dateKey, formatTime, localToEpoch } from '../lib/dates';
 import { e1rm } from '../domain/metrics';
+import { OLD_NAMES } from '../domain/defaults';
 import { findOption } from '../domain/program';
 import { isSessionDay, type AppData, type Exercise, type ExerciseLog, type Session } from '../domain/types';
 
@@ -73,6 +74,11 @@ export function fromCsv(text: string, data: AppData): { sessions: Session[]; new
     throw new Error(`The CSV header must start with: ${CSV_HEADER.slice(0, REQUIRED_COLUMNS).join(',')}`);
 
   const byName = new Map(data.exercises.map((e) => [e.name.toLowerCase(), e]));
+  // A file from before an exercise was renamed.
+  for (const e of data.exercises) {
+    const old = OLD_NAMES[e.id]?.toLowerCase();
+    if (old && !byName.has(old)) byName.set(old, e);
+  }
   const ids = new Set(data.exercises.map((e) => e.id));
   const newExercises: Exercise[] = [];
   const sessions = new Map<string, Session>();

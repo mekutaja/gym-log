@@ -216,8 +216,6 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .swap-chip { min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-size: 15px; font-weight: 600; border: 1px solid var(--line); }
 .swap-chip:active { background: var(--accent); color: var(--accent-ink); }
 
-.add-ex { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); padding: 16px; border-radius: var(--r-lg); margin: 12px 0; }
-.add-ex .row { justify-content: flex-end; }
 .finish { margin-top: 14px; min-height: 56px; font-size: 18px; }
 .shake { animation: shake 0.35s; }
 .ask { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
@@ -568,6 +566,29 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .sheet .plan-row { min-height: 72px; }
 .sheet .plan-row b { font-size: 19px; }
 .page-head.with-plan { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+
+/* ---------- Exercise list ---------- */
+.pick { height: 90dvh; display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
+.pick-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.pick-head h2 { margin: 0; }
+.pick > * { flex: none; }
+.pick > .pick-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -18px; padding: 0 18px calc(env(safe-area-inset-bottom) + 24px); }
+.pick-list > * { flex: none; }
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: 14px -18px 0; padding: 0 18px 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chips[hidden] { display: none; }
+.chips button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; font-size: 16px; }
+.chips .on { background: var(--accent); color: var(--accent-ink); }
+.pick-list .section-label { margin: 18px 0 6px; }
+.pick-list .dashed { margin-top: 18px; }
+.pick-row { width: 100%; justify-content: space-between; gap: 12px; min-height: 58px; padding: 6px 4px; border-radius: 0; background: transparent; border-top: 1px solid var(--line); text-align: left; }
+.pick-row b { display: block; font-size: 16px; font-weight: 600; }
+.pick-row small { display: block; margin-top: 1px; font-size: 14px; font-weight: 400; color: var(--text-2); }
+.pick-row .ico { flex: none; color: var(--accent); }
+.pick-row:disabled { opacity: .45; }
+.pick-none { margin: 18px 0 0; }
+.pick-own { display: grid; gap: 14px; margin-top: 4px; }
+.pick-own .row { justify-content: flex-end; }
 
 /* ---------- Start over ---------- */
 .start-over-btn { margin-top: 12px; }

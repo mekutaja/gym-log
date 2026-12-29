@@ -37,7 +37,7 @@ describe('standInsFor', () => {
   it('puts the higher tier first, and other equipment before the same station', () => {
     const d = make();
     expect(ids(d, session('a', '2026-02-01T10:00:00Z', [log('bench-press', sets('60'))]), 'bench-press')).toEqual(['machine-chest-press', 'incline-db-press', 'pec-deck']);
-    expect(ids(d, session('a', '2026-02-01T10:00:00Z', [log('overhead-cable-extension', sets('20'))]), 'overhead-cable-extension')).toEqual(['db-overhead-extension', 'triceps-pushdown']);
+    expect(ids(d, session('a', '2026-02-01T10:00:00Z', [log('overhead-cable-extension', sets('20'))]), 'overhead-cable-extension')).toEqual(['db-overhead-extension', 'triceps-pushdown', 'seated-dip-machine']);
   });
 
   it('offers nothing for an exercise it does not know', () => {

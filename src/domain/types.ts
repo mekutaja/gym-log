@@ -1,3 +1,5 @@
+import type { Muscle } from './muscles';
+
 /** Days of the full body plan. */
 export const DAY_TYPES = ['a', 'b', 'c'] as const;
 const PLAN_DAYS = [...DAY_TYPES, 'upper', 'lower', 'push', 'pull', 'legs'] as const;
@@ -25,6 +27,8 @@ export interface Exercise {
   bodyweight?: boolean;
   /** Decides the weight steps. Dumbbells: 1 kg up to 10 kg plus 2.5 and 7.5, then 2 kg. Weight is per dumbbell. */
   equipment?: Equipment;
+  /** Someone's own exercise: the muscle they said it works most. */
+  muscle?: Muscle;
 }
 
 export type Equipment = 'barbell' | 'dumbbell' | 'other';

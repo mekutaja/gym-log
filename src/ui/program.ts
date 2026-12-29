@@ -7,6 +7,7 @@ import { dayName, dayTab, exerciseCount, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import { openChangePlan } from './plan';
+import { openPick } from './pick';
 import { openReplace } from './standIn';
 import type { Ctx } from './today';
 
@@ -221,20 +222,25 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         }, ex.name, icon('plus', 22))))
     : null;
 
-  const nameInput = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Exercise name', autocomplete: 'off' });
-  nameInput.setAttribute('list', 'program-names');
-  const add = h('form.add-ex', {
-    onsubmit: async (e: Event) => {
-      e.preventDefault();
-      if (!nameInput.value.trim()) return nameInput.focus();
-      const ex = await store.ensureExercise(nameInput.value, 'upper');
-      if (slots.some((s) => s.options.some((o) => o.exerciseId === ex.id))) return ctx.toast(`${ex.name} is already in ${dayTab(program, currentDay)}`);
-      editing = { slot: slots.length, opt: 0 };
-      saveSlots([...slots, { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] }]);
+  const add = h('button.dashed.wide', {
+    type: 'button',
+    onclick: () => {
+      const day = currentDay;
+      const now = () => store.data.program.days[day];
+      openPick(ctx, {
+        day: dayName(program, day),
+        inDay: () => now().flatMap((s) => s.options.map((o) => o.exerciseId)),
+        prior: () => store.data.sessions,
+        many: true,
+        add: (ex) => {
+          editing = null;
+          const slot: Slot = { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] };
+          void store.setProgram({ ...store.data.program, days: { ...store.data.program.days, [day]: [...now(), slot] } });
+          ctx.rerender();
+        },
+      });
     },
-  },
-  h('p.field-label', null, popular.length ? 'Or type another' : `Add to ${dayTab(program, currentDay)}`),
-  h('div.row', null, nameInput, h('button.primary', { type: 'submit' }, 'Add')));
+  }, icon('plus', 20), 'Add exercise');
 
   const total = slots.reduce((n, s) => n + (s.options[0] ? shown(s.options[0], s.role === 'main').sets : 0), 0);
   // With many days the tabs scroll sideways: keep the open one in view.

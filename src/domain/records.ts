@@ -1,7 +1,7 @@
-import { EXERCISE_MUSCLES, MUSCLES, type Muscle } from './muscles';
+import { MUSCLES, workOf, type Muscle } from './muscles';
 import { doneSets, e1rm, loggedSets } from './metrics';
 import { lastLog } from './sessionBuilder';
-import type { ExerciseLog, Session } from './types';
+import type { Exercise, ExerciseLog, Session } from './types';
 
 const before = (sessions: Session[], s: Session) => sessions.filter((x) => x.id !== s.id && x.startedAt < s.startedAt);
 
@@ -51,14 +51,14 @@ export interface Summary {
 }
 
 /** What a finished workout amounted to, next to the last time each exercise was done. */
-export function summarize(session: Session, sessions: Session[]): Summary {
+export function summarize(session: Session, sessions: Session[], exercises: Exercise[] = []): Summary {
   const prior = before(sessions, session);
   const muscles = Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;
   const gains: Gain[] = [];
   let compared = 0;
   for (const log of session.exercises) {
     const n = loggedSets(log).length;
-    const work = EXERCISE_MUSCLES[log.exerciseId];
+    const work = workOf(log.exerciseId, exercises);
     for (const m of work?.primary ?? []) muscles[m] += n;
     for (const m of work?.secondary ?? []) muscles[m] += n / 2;
     const now = doneSets(log);

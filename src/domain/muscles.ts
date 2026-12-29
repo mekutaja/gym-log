@@ -1,6 +1,6 @@
 import { weekStartKey } from '../lib/dates';
 import { loggedSets } from './metrics';
-import type { Session } from './types';
+import type { Exercise, Session } from './types';
 
 export const MUSCLES = [
   'chest', 'frontDelt', 'sideDelt', 'rearDelt', 'biceps', 'triceps', 'forearms', 'abs',
@@ -16,7 +16,7 @@ export const MUSCLE_LABEL: Record<Muscle, string> = {
 };
 
 /** Muscles worked: a set counts 1 for each primary muscle and ½ for each secondary one. */
-interface Work { primary: Muscle[]; secondary?: Muscle[] }
+export interface Work { primary: Muscle[]; secondary?: Muscle[] }
 
 const ABS: Work = { primary: ['abs'] };
 const ROW: Work = { primary: ['upperBack', 'lats'], secondary: ['biceps', 'rearDelt'] };
@@ -100,20 +100,53 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'front-raise': { primary: ['frontDelt'] },
   'barbell-shrug': { primary: ['upperBack'], secondary: ['forearms'] },
   'db-shrug': { primary: ['upperBack'], secondary: ['forearms'] },
+  // Checked against ExRx, and fitness sites where it has no page (docs/plan.md 3r)
+  'incline-chest-press-machine': { primary: ['chest', 'frontDelt'], secondary: ['triceps'] },
+  'wide-chest-press-machine': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
+  'incline-smith-press': { primary: ['chest', 'frontDelt'], secondary: ['triceps'] },
+  'decline-bench-press': { primary: ['chest'], secondary: ['frontDelt', 'triceps'] },
+  'low-to-high-cable-fly': FLY,
+  'close-grip-pulldown': { primary: ['lats'], secondary: ['biceps', 'upperBack'] },
+  'straight-arm-pulldown': { primary: ['lats'], secondary: ['rearDelt'] },
+  'one-arm-cable-row': ROW,
+  'inverted-row': ROW,
+  'smith-machine-shoulder-press': SHOULDER_PRESS,
+  'machine-lateral-raise': { primary: ['sideDelt'] },
+  'upright-row': { primary: ['sideDelt'], secondary: ['frontDelt', 'upperBack', 'biceps'] },
+  'one-arm-cable-curl': CURL,
+  'one-arm-cable-triceps': { primary: ['triceps'] },
+  'machine-curl': CURL,
+  'concentration-curl': CURL,
+  'reverse-curl': { primary: ['forearms'], secondary: ['biceps'] },
+  'wrist-curl': { primary: ['forearms'] },
+  'seated-dip-machine': { primary: ['triceps'], secondary: ['chest', 'frontDelt'] },
+  'reverse-lunge': SINGLE_LEG,
+  'pendulum-squat': { primary: ['quads'], secondary: ['glutes'] },
+  'standing-leg-curl': { primary: ['hamstrings'] },
+  'cable-glute-kickback': { primary: ['glutes'], secondary: ['hamstrings'] },
+  'good-morning': { primary: ['hamstrings'], secondary: ['glutes', 'lowerBack'] },
+  'machine-crunch': ABS,
+  'hanging-leg-raise': { primary: ['abs'], secondary: ['forearms'] },
   'cable-crunch': ABS, 'ab-wheel': { primary: ['abs'], secondary: ['lats'] }, 'decline-situp': ABS,
   'pallof-press': ABS, 'cable-woodchop': ABS, 'dead-bug': ABS,
   'hanging-knee-raise': { primary: ['abs'], secondary: ['forearms'] }, 'lying-leg-raise': ABS, 'reverse-crunch': ABS,
   'russian-twist': ABS, 'side-bend': ABS, 'heel-taps': ABS,
 };
 
+/** What an exercise works: the table, or for someone's own exercise the muscle they picked. */
+export function workOf(id: string, exercises: Exercise[]): Work | undefined {
+  const own = EXERCISE_MUSCLES[id] ? undefined : exercises.find((e) => e.id === id)?.muscle;
+  return own && MUSCLES.includes(own) ? { primary: [own] } : EXERCISE_MUSCLES[id];
+}
+
 export interface MuscleWeek {
   sets: Record<Muscle, number>;
-  /** Exercises logged that week with no muscle mapping (custom ones). */
+  /** Exercises logged that week with no muscle known. */
   unmapped: string[];
 }
 
 /** Logged sets per muscle in the week (Monday–Sunday) of `weekOf`, in-progress workouts included. */
-export function muscleWeek(sessions: Session[], weekOf: Date): MuscleWeek {
+export function muscleWeek(sessions: Session[], weekOf: Date, exercises: Exercise[] = []): MuscleWeek {
   const key = weekStartKey(weekOf);
   const sets = Object.fromEntries(MUSCLES.map((m) => [m, 0])) as Record<Muscle, number>;
   const unmapped = new Set<string>();
@@ -122,7 +155,7 @@ export function muscleWeek(sessions: Session[], weekOf: Date): MuscleWeek {
     for (const e of s.exercises) {
       const n = loggedSets(e).length;
       if (!n) continue;
-      const w = EXERCISE_MUSCLES[e.exerciseId];
+      const w = workOf(e.exerciseId, exercises);
       if (!w) {
         unmapped.add(e.exerciseId);
         continue;
