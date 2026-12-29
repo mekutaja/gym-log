@@ -243,8 +243,21 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .seg-btn.on { background: var(--accent); color: var(--accent-ink); }
 .slots { list-style: none; margin: 0 0 14px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
 .slots li + li { border-top: 1px solid var(--line); }
-.slots li.editing { background: var(--surface-2); }
-.slot-row { display: grid; grid-template-columns: 1fr 44px 44px; gap: 2px; padding: 4px 6px 4px 0; }
+.slots > li.editing { background: var(--surface-2); }
+.slot-row { display: grid; grid-template-columns: 1fr auto; padding: 4px 6px 4px 0; background: inherit; touch-action: pan-y;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.slot-row > * { touch-action: inherit; }
+.slots > li { position: relative; overflow: hidden; background: var(--surface); }
+.grip { display: grid; place-items: center; width: 48px; color: var(--text-3); cursor: grab; }
+.slot-row > .grip { touch-action: none; }
+.bin { position: absolute; right: 12px; top: 50%; width: 48px; min-height: 48px; height: 48px; margin-top: -24px; padding: 0; border-radius: 50%; background: var(--danger); color: #2a0505; }
+.slots.dragging { overflow: visible; }
+.slots.dragging > li:first-child { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.slots.dragging > li:last-child { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.slots.dragging > li:not(.lifted) { transition: transform .18s ease-out; }
+.slots.dragging > li.lifted { z-index: 5; margin: 0 -6px; padding: 0 6px; border: 1px solid var(--accent); border-radius: var(--r-lg); background: var(--surface-3); box-shadow: 0 14px 34px #000c; }
+.steps-row { margin-top: 10px; }
+.steps-row button { padding: 0 8px; white-space: nowrap; }
 .slot-main { display: grid; justify-content: stretch; justify-items: start; gap: 2px; padding: 10px 16px; background: transparent; text-align: left; font-weight: 400; }
 .slot-main:active:not(:disabled) { transform: none; }
 .slot-name { font-weight: 650; }

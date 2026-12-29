@@ -1,5 +1,5 @@
 import { TRAINING_HOW, trainTarget } from '../domain/training';
-import { setRole } from '../domain/program';
+import { moveSlot, optionBefore, putBack, setRole } from '../domain/program';
 import { planName, planOf } from '../domain/plans';
 import { popularFor } from '../domain/popular';
 import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption, type Training } from '../domain/types';
@@ -8,12 +8,16 @@ import { h } from './h';
 import { icon } from './icons';
 import { openChangePlan } from './plan';
 import { openPick } from './pick';
+import { movableRows } from './rows';
 import { openReplace } from './standIn';
 import type { Ctx } from './today';
 
 let currentDay: DayType = 'a';
 /** Open position, and which of its exercises is being edited (-1: none yet). */
 let editing: { slot: number; opt: number } | null = null;
+
+/** Removed since the app was opened: adding one back gives it the sets and reps it had. */
+const removed = new Map<string, SlotOption>();
 
 /** Show this day when Program opens. */
 export function showDay(d: DayType): void {
@@ -47,13 +51,26 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     void store.setProgram({ ...program, days: { ...program.days, [currentDay]: next } });
     ctx.rerender();
   };
-  const move = (i: number, d: number) => {
-    const next = [...slots];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
+  /** Take a position out now, with Undo instead of a question. */
+  const remove = (i: number) => {
+    const day = currentDay;
+    const gone = slots[i];
+    gone.options.forEach((o) => removed.set(o.exerciseId, o));
     editing = null;
-    saveSlots(next);
+    saveSlots(slots.filter((_, n) => n !== i));
+    document.querySelectorAll('.toast.undo').forEach((x) => x.remove());
+    const el = h('div.toast.undo', { role: 'status' }, h('span', null, `${gone.options.map((o) => exName(o.exerciseId)).join(' / ')} removed`), h('button', { type: 'button', onclick: () => {
+      el.remove();
+      const now = store.data.program;
+      if (!now.days[day]) return;
+      editing = null;
+      void store.setProgram({ ...now, days: { ...now.days, [day]: putBack(now.days[day], gone, i) } });
+      ctx.rerender();
+    } }, 'Undo'));
+    document.body.append(el);
+    setTimeout(() => el.remove(), 6000);
   };
-  const hasMain = slots[0]?.role === 'main';
+  const firstMovable = slots[0]?.role === 'main' ? 1 : 0;
 
   const tabs = h('div.seg.seg-days', { role: 'tablist' },
     program.order.map((d) => h(d === currentDay ? 'button.seg-btn.on' : 'button.seg-btn', {
@@ -126,6 +143,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         onclick: () => {
           const where = lastOne ? dayTab(program, currentDay) : 'this rotation';
           if (!confirm(`Remove ${exName(o.exerciseId)} from ${where}? Its history stays.`)) return;
+          removed.set(o.exerciseId, o);
           if (lastOne) {
             editing = null;
             saveSlots(slots.filter((_, n) => n !== i));
@@ -170,8 +188,8 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       },
       h('span.slot-name', null, h(`span.role.role-${slot.role}`, null, ROLE_LABEL[slot.role]), title),
       h('span.slot-sub', null, sub)),
-      h('button.icon', { type: 'button', disabled: slot.role === 'main' || i === 0 || (i === 1 && hasMain), 'aria-label': `Move ${title} up`, onclick: () => move(i, -1) }, icon('up', 20)),
-      h('button.icon', { type: 'button', disabled: slot.role === 'main' || i === slots.length - 1, 'aria-label': `Move ${title} down`, onclick: () => move(i, 1) }, icon('down', 20)));
+      // The Main lift is always first, so it has no handle.
+      slot.role === 'main' || open ? null : h('span.grip', { 'aria-hidden': 'true' }, icon('grip', 22)));
     if (!open || !editing) return h('li', null, head);
 
     const opt = editing.opt;
@@ -204,8 +222,14 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         ]
       : optionForm(i, 0);
 
+    // For anyone who can't hold and drag.
+    const step = (d: number, text: string, ic: string) => h('button.secondary', {
+      type: 'button', disabled: i + d < firstMovable || i + d >= slots.length, 'aria-label': `Move ${title} ${d < 0 ? 'up' : 'down'}`,
+      onclick: () => { editing = { slot: i + d, opt }; saveSlots(moveSlot(slots, i, i + d)); },
+    }, icon(ic, 20), text);
     return h('li.editing', null, head,
-      h('div.slot-panel', null, roleSeg, h('p.muted.small', null, ROLE_HELP[slot.role])),
+      h('div.slot-panel', null, roleSeg, h('p.muted.small', null, ROLE_HELP[slot.role]),
+        slot.role === 'main' ? null : h('div.grid2.steps-row', null, step(-1, 'Move up', 'up'), step(1, 'Move down', 'down'))),
       body);
   });
 
@@ -234,13 +258,22 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         many: true,
         add: (ex) => {
           editing = null;
-          const slot: Slot = { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] };
+          const slot: Slot = { role: 'keep', options: [removed.get(ex.id) ?? optionBefore(store.data.sessions, ex.id, training) ?? { exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] };
           void store.setProgram({ ...store.data.program, days: { ...store.data.program.days, [day]: [...now(), slot] } });
           ctx.rerender();
         },
       });
     },
   }, icon('plus', 20), 'Add exercise');
+
+  const list = h('ul.slots', null, rows);
+  movableRows(list, {
+    firstMovable,
+    name: (i) => slots[i].options.map((o) => exName(o.exerciseId)).join(' / '),
+    isOpen: (i) => editing?.slot === i,
+    move: (from, to) => { editing = null; saveSlots(moveSlot(slots, from, to)); },
+    remove,
+  });
 
   const total = slots.reduce((n, s) => n + (s.options[0] ? shown(s.options[0], s.role === 'main').sets : 0), 0);
   // With many days the tabs scroll sideways: keep the open one in view.
@@ -258,7 +291,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     tabs,
     h('p.muted.small.day-sum', null, `${dayName(program, currentDay)} · ${exerciseCount(slots.length)} · about ${total} sets`),
     h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),
-    h('ul.slots', null, rows),
+    list,
     popularBox,
     add,
     h('p.muted.small', null, 'Changes apply to the next workout. Past workouts keep their own targets.'));

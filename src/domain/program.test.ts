@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultData, defaultProgram } from './defaults';
 import { EXERCISE_MUSCLES } from './muscles';
-import { findOption, mainLifts, pickOption, planDay, setRole } from './program';
+import { findOption, mainLifts, moveSlot, optionBefore, pickOption, planDay, putBack, setRole } from './program';
 import { startSession, swapExercise } from './sessionBuilder';
 import { log, session, sets } from './testkit';
 import type { Slot } from './types';
@@ -88,5 +88,32 @@ describe('sessions with Rotate', () => {
     const swapped = swapExercise(quad, quad.alts![1], last, false);
     expect(swapped).toMatchObject({ exerciseId: 'hack-squat', target: { sets: 3, repMin: 10, repMax: 12 }, alts: quad.alts });
     expect(swapped.sets.map((x) => x.kg)).toEqual([80, 80, 80]);
+  });
+});
+
+describe('moving and removing a position', () => {
+  const s = (id: string, role: Slot['role'] = 'keep'): Slot => ({ role, options: [{ exerciseId: id, sets: 3, repMin: 8, repMax: 12 }] });
+  const day = [s('m', 'main'), s('b'), s('c'), s('d')];
+  const names = (l: Slot[]) => l.map((x) => x.options[0].exerciseId).join('');
+  it('moves, and keeps the Main lift first', () => {
+    expect(names(moveSlot(day, 1, 3))).toBe('mcdb');
+    expect(names(moveSlot(day, 3, 1))).toBe('mdbc');
+    expect(names(moveSlot(day, 3, 0))).toBe('mdbc');
+    expect(names(moveSlot(day, 0, 2))).toBe('mbcd');
+    expect(names(moveSlot(day.slice(1), 2, 0))).toBe('dbc');
+    expect(names(day)).toBe('mbcd');
+  });
+  it('adds one back with the sets and reps it was last done with', () => {
+    const t = { sets: 4, repMin: 6, repMax: 8 };
+    const past = [session('a', '2026-12-08T17:05Z', [log('squat', sets('60x8'), t)])];
+    expect(optionBefore(past, 'squat', 'muscle')).toEqual({ exerciseId: 'squat', ...t });
+    expect(optionBefore(past, 'squat', 'strength')).toBeNull();
+    expect(optionBefore(past, 'bench-press', 'muscle')).toBeNull();
+  });
+  it('puts a removed one back where it was, once', () => {
+    for (const i of [0, 1, 2, 3]) expect(putBack(day.filter((_, n) => n !== i), day[i], i)).toEqual(day);
+    expect(putBack(day, day[2], 2)).toBe(day);
+    const other = [s('b', 'main'), s('c')];
+    expect(putBack(other, day[0], 0).map((x) => x.role)).toEqual(['main', 'keep', 'keep']);
   });
 });

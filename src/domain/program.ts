@@ -1,5 +1,6 @@
 import { doneSets } from './metrics';
-import type { DayType, Program, Role, Session, SessionDay, Slot, SlotOption } from './types';
+import { lastLog } from './sessionBuilder';
+import type { DayType, Program, Role, Session, SessionDay, Slot, SlotOption, Training } from './types';
 
 /** The day is in this plan. Past workouts can be from another one. */
 export const isProgramDay = (program: Program, d: SessionDay): d is DayType => program.order.includes(d as DayType);
@@ -57,4 +58,31 @@ export function setRole(slots: Slot[], index: number, role: Role, keepOption = 0
   const rest = slots.map((s, i) => (i === index ? next : role === 'main' && s.role === 'main' ? { ...s, role: 'keep' as Role } : s));
   if (role !== 'main') return rest;
   return [next, ...rest.filter((_, i) => i !== index)];
+}
+
+/** Move a position. The Main lift is always first, so it stays and nothing goes above it. */
+export function moveSlot(slots: Slot[], from: number, to: number): Slot[] {
+  const first = slots[0]?.role === 'main' ? 1 : 0;
+  if (from < first || !slots[from]) return slots;
+  const next = [...slots];
+  const [it] = next.splice(from, 1);
+  next.splice(Math.min(Math.max(to, first), next.length), 0, it);
+  return next;
+}
+
+/** Sets and reps an exercise had when it was last done, to add it back with. Strength changes the reps, so then they are not its own. */
+export function optionBefore(sessions: Session[], exerciseId: string, training: Training): SlotOption | null {
+  const t = training === 'muscle' ? lastLog(sessions, exerciseId)?.target : null;
+  return t ? { exerciseId, sets: t.sets, repMin: t.repMin, repMax: t.repMax } : null;
+}
+
+/** Undo of a removal: back where it was, in the day as it is now. */
+export function putBack(slots: Slot[], slot: Slot, index: number): Slot[] {
+  const here = new Set(slots.flatMap((s) => s.options.map((o) => o.exerciseId)));
+  if (slot.options.some((o) => here.has(o.exerciseId))) return slots;
+  const main = slots[0]?.role === 'main';
+  // Another one became Main meanwhile.
+  const it: Slot = main && slot.role === 'main' ? { ...slot, role: 'keep' } : slot;
+  const at = Math.min(Math.max(index, main ? 1 : 0), slots.length);
+  return [...slots.slice(0, at), it, ...slots.slice(at)];
 }
