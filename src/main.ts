@@ -2,6 +2,7 @@ import { openInstall } from './ui/install';
 import { needsPlan, openPlans } from './ui/plan';
 import './style.css';
 import { setupBack } from './lib/back';
+import { setupSheets } from './lib/sheets';
 import { setupPwa } from './pwa';
 import { requestPersistentStorage } from './storage';
 import { activeSession } from './domain/today';
@@ -93,6 +94,7 @@ async function boot() {
   render();
   if (needsPlan(ctx)) openInstall(() => openPlans(ctx));
   if (/Android/i.test(navigator.userAgent)) setupBack();
+  setupSheets();
   setupPwa(() => {});
   void requestPersistentStorage();
 }
