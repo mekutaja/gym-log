@@ -44,7 +44,7 @@ const clock = (ms: number) => {
 /** Setup when nothing runs, otherwise the countdown ring. Logs nothing. */
 export function renderInterval(ctx: Ctx, onBack: () => void): HTMLElement {
   const run = getRun();
-  const top = h('div.session-top', null, h('button.back', { type: 'button', onclick: onBack }, icon('back', 22), 'Back'));
+  const top = h('div.session-top', null, h('button.back', { type: 'button', 'data-back': true, onclick: onBack }, icon('back', 22), 'Back'));
   return run ? renderRunning(ctx, run, top, onBack) : renderSetup(ctx, top);
 }
 

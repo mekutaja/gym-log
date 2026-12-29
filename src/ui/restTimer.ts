@@ -74,7 +74,7 @@ export class RestTimerBar {
     const btn = (label: string, text: string, cls: string, fn: () => void) =>
       h(`button.bigt-btn${cls}`, { type: 'button', 'aria-label': label, tabIndex: top ? -1 : 0, onclick: fn }, text);
     const root = h(top ? 'div.bigt-layer.top' : 'div.bigt-layer', { 'aria-hidden': top ? 'true' : undefined },
-      h('button.round', { type: 'button', 'aria-label': 'Make the timer small', tabIndex: top ? -1 : 0, onclick: () => this.setBig(false) }, icon('down', 22)),
+      h('button.round', { type: 'button', 'aria-label': 'Make the timer small', 'data-back': !top, tabIndex: top ? -1 : 0, onclick: () => this.setBig(false) }, icon('down', 22)),
       h('div.bigt-mid', null, h('p.bigt-rest', null, 'Rest'), time, rir, title, value),
       h('div.bigt-ctl', null,
         btn('Minus 15 seconds', '−15', '', () => this.adjust(-15)),

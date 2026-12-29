@@ -310,7 +310,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     const openSwap = () => openStandIns(ctx, session, index, (at) => { focus = at; focusSet = null; held = null; renderCards(); });
     return h('div.focus', { role: 'dialog', 'aria-label': nameOf(log) },
       h('div.fx-bar', null,
-        h('button.round', { type: 'button', 'aria-label': 'Close', onclick: () => { focus = null; renderCards(); scrollToCard(index, false); } }, icon('x', 22)),
+        h('button.round', { type: 'button', 'aria-label': 'Close', 'data-back': true, onclick: () => { focus = null; renderCards(); scrollToCard(index, false); } }, icon('x', 22)),
         h('span', null, `${index + 1} of ${session.exercises.length}`),
         h('button.round', { type: 'button', 'aria-label': 'Note', onclick: () => { note.hidden = !note.hidden; if (!note.hidden) note.focus(); } }, icon('note', 20))),
       h('h1', null, nameOf(log)),

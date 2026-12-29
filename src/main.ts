@@ -1,6 +1,7 @@
 import { openInstall } from './ui/install';
 import { needsPlan, openPlans } from './ui/plan';
 import './style.css';
+import { setupBack } from './lib/back';
 import { setupPwa } from './pwa';
 import { requestPersistentStorage } from './storage';
 import { activeSession } from './domain/today';
@@ -91,6 +92,7 @@ async function boot() {
   root.replaceChildren(view, h('div.bottom', null, timer.el, tabs), toastEl);
   render();
   if (needsPlan(ctx)) openInstall(() => openPlans(ctx));
+  if (/Android/i.test(navigator.userAgent)) setupBack();
   setupPwa(() => {});
   void requestPersistentStorage();
 }

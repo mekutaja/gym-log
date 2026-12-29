@@ -230,7 +230,7 @@ function renderSession(ctx: Ctx, session: Session): HTMLElement {
   return h(
     'main.screen.session',
     null,
-    h('button.back', { type: 'button', onclick: back, 'aria-label': 'Back to Today' }, icon('back', 22), 'Back'),
+    h('button.back', { type: 'button', 'data-back': true, onclick: back, 'aria-label': 'Back to Today' }, icon('back', 22), 'Back'),
     h('header.session-head', null,
       h('div', null,
         h('p.overline', null, dateLine(new Date(session.startedAt)), session.deload ? h('span.badge', null, 'Lighter week') : null),

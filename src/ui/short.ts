@@ -74,7 +74,7 @@ export function openShort(ctx: Ctx, session: Session, done: (next: Session) => v
     draw();
   };
   root.append(
-    h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Close', onclick: close }, icon('x', 22))),
+    h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Close', 'data-back': true, onclick: close }, icon('x', 22))),
     h('h1', null, 'How long do you have?'), dayRow,
     h('div.panel.hurt-pick', null, h('div.short-time', null, big, when), range, least),
     sum, list,

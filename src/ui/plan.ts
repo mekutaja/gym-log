@@ -69,7 +69,7 @@ export function openChangePlan(ctx: Ctx): void {
       h('div.plan-list', null, PLANS.map((p) => h(p.id === now ? 'button.plan-row.now' : 'button.plan-row', { type: 'button', onclick: () => pick(p.id) },
         h('span', null, h('b', null, p.name), h('small', null, p.id !== now ? p.how : now === 'own' ? 'Your plan now. Tap to change the days' : 'Your plan now')),
         icon(p.id === now ? 'check' : 'chevron', 22)))),
-      h('button.ghost.wide', { type: 'button', onclick: close }, 'Cancel')));
+      h('button.ghost.wide', { type: 'button', 'data-back': true, onclick: close }, 'Cancel')));
   document.addEventListener('keydown', esc);
   document.body.append(wrap);
 }
@@ -130,7 +130,7 @@ function openDays(ctx: Ctx, done: () => void): void {
     cta.disabled = !list.length;
   };
   const root = h('div.focus.plan-pick.own-days', { role: 'dialog', 'aria-label': 'Your days' },
-    h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Back', onclick: close }, icon('back', 22))),
+    h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Back', 'data-back': true, onclick: close }, icon('back', 22))),
     h('h1', null, 'What are your days?'), h('p.muted', null, 'Tap them in the order you train.'),
     chips, other, order, h('div.hurt-cta', null, cta));
   draw();

@@ -77,7 +77,7 @@ function askSheet(title: string, text: string, onYes: () => void): void {
   wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': title }, h('h2', null, title), h('p.muted.small', null, text),
     h('div.stack', null,
       h('button.primary.wide', { type: 'button', onclick: () => { wrap.remove(); onYes(); } }, 'From now on'),
-      h('button.secondary.wide', { type: 'button', onclick: () => wrap.remove() }, 'Today only'))));
+      h('button.secondary.wide', { type: 'button', 'data-back': true, onclick: () => wrap.remove() }, 'Today only'))));
   document.body.append(wrap);
 }
 
@@ -140,7 +140,7 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
       ...spots.map((a) => h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => hurtsToo(a) }, `This hurts my ${a === 'back' ? 'lower back' : AREA_LABEL[a].toLowerCase()} too`)),
       h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => { close(); openHurts(ctx, session, false, (next) => use(next, 'Workout changed')); } }, session.sore?.length ? 'Change what hurts' : 'Something hurts'),
     ]),
-    h('button.ghost.wide', { type: 'button', onclick: close }, 'Cancel'),
+    h('button.ghost.wide', { type: 'button', 'data-back': true, onclick: close }, 'Cancel'),
   ]);
   draw();
   wrap.append(sheet);
@@ -177,7 +177,7 @@ export function openReplace(ctx: Ctx, day: DayType, from: string, done: () => vo
       const ex = await store.ensureExercise(input.value, store.exercise(from)?.region ?? 'upper');
       put(ex.id, option);
     } }, h('div.row', null, input, h('button.primary', { type: 'submit' }, 'Use'))),
-    h('button.ghost.wide', { type: 'button', onclick: close }, 'Cancel')));
+    h('button.ghost.wide', { type: 'button', 'data-back': true, onclick: close }, 'Cancel')));
   document.addEventListener('keydown', esc);
   document.body.append(wrap);
 }

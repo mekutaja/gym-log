@@ -131,7 +131,7 @@ export function openHurts(ctx: Ctx, session: Session, fresh: boolean, done: (nex
   };
 
   root.append(
-    h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Close', onclick: close }, icon('x', 22))),
+    h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Close', 'data-back': true, onclick: close }, icon('x', 22))),
     h('h1', null, 'What hurts?'), dayRow, pick, sum, list, h('div.hurt-cta', null, cta));
   document.addEventListener('keydown', esc);
   document.body.append(root);

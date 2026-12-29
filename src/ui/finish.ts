@@ -33,7 +33,7 @@ export function openFinished(ctx: Ctx, session: Session): void {
       ? h('ul.fin-list', null, r.gains.map((g) => h('li', null,
           h('span', null, name(g.exerciseId), g.best ? h('span.best-tag', null, 'New best') : null), h('b', null, change(g)))))
       : h('p.muted.center', null, r.compared ? 'Nothing went up this time. The weights wait for you.' : 'First time with these. Next time there is something to compare.'),
-    h('div.hurt-cta', null, h('button.primary.fx-cta', { type: 'button', onclick: close }, 'Done'),
+    h('div.hurt-cta', null, h('button.primary.fx-cta', { type: 'button', 'data-back': true, onclick: close }, 'Done'),
       h('p.muted.small.center', null, `Next: ${dayName(store.data.program, nextDay(store.data.sessions, store.data.program.order))}`)));
   document.addEventListener('keydown', esc);
   document.body.append(root);

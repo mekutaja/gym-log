@@ -238,6 +238,11 @@ From going through the app as a new user. Owner picked from three pictures each:
 - Left for the friends to judge: no pictures of exercises, the words Full weeks / Keep / Rotate, a busy Today on day one.
 - Still to test on a real iPhone: the Home Screen steps.
 
+## 3p. Android (29.12.2026)
+Run through on two simulated Android phones. Not yet on a real one: keyboard with the rest timer, vibration, install.
+- **Back button** (done, logic only): closes what is open, top first, then the workout to Today, then leaves the app.
+  `src/lib/back.ts`; a close button takes part by having `data-back`. Android only, the iPhone app is untouched.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
