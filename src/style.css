@@ -219,7 +219,10 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .add-ex { display: grid; gap: 10px; background: var(--surface); border: 1px solid var(--line); padding: 16px; border-radius: var(--r-lg); margin: 12px 0; }
 .add-ex .row { justify-content: flex-end; }
 .finish { margin-top: 14px; min-height: 56px; font-size: 18px; }
-.shake { animation: shake 0.35s; border-color: var(--danger) !important; }
+.shake { animation: shake 0.35s; }
+.ask { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); }
+.ask-msg { margin: 6px 0; text-align: center; font-size: 16px; font-weight: 650; color: var(--accent); }
+.focus .ask-msg { margin-top: 12px; margin-bottom: 0; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
 /* ---------- History ---------- */
@@ -561,7 +564,18 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .sheet .plan-row b { font-size: 19px; }
 .page-head.with-plan { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
 
+/* ---------- Add to Home Screen ---------- */
+.steps { list-style: none; margin-top: 22px; margin-bottom: 0; padding: 0; display: grid; gap: 18px; }
+.steps li { display: flex; gap: 14px; align-items: center; font-size: 18px; font-weight: 600; }
+.steps i { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+.steps small { display: block; font-size: 14px; font-weight: 400; color: var(--text-2); }
+.steps-help { margin-top: 24px; }
+
 /* ---------- Own days ---------- */
+.popular { padding-bottom: 4px; }
+.popular .muted { margin-bottom: 10px; }
+.pop-row { display: flex; justify-content: space-between; width: 100%; min-height: 56px; padding: 0 4px; border-radius: 0; background: transparent; border-top: 1px solid var(--line); text-align: left; }
+.pop-row .ico { color: var(--accent); }
 .own-days { padding-bottom: calc(env(safe-area-inset-bottom) + 130px); }
 .day-chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .day-chip { min-height: 52px; padding: 0 18px; font-size: 17px; border: 1.5px solid transparent; }

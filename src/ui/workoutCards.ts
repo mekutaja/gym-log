@@ -4,7 +4,7 @@ import { newBests } from '../domain/records';
 import { breakOffer, firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
 import { isFinished, nextUnfinished, upNext } from '../domain/today';
 import { addSet, fillForward, formatLastTime, lastEntry, lastLog, lastTimeGroups, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
-import type { Exercise, ExerciseLog, Region, Session, Target } from '../domain/types';
+import type { Exercise, ExerciseLog, Region, Session, SetEntry, Target } from '../domain/types';
 import { dateLine, daysAgo, formatTarget, parseKg, parseReps } from './format';
 import { h } from './h';
 import { icon } from './icons';
@@ -113,34 +113,40 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
     if (opts.live && before && !isFinished(next) && focus === null) scrollToCard(index);
   };
 
-  /** Reps shown faintly in an empty box, and logged if left empty. */
+  /** Last time's reps, shown faintly in an empty box and logged if left empty. Nothing the first time: then it asks. */
   const repsHint = (index: number, i: number): string => {
     const log = session.exercises[index];
     const last = lastLog(prior(), log.exerciseId);
     const lastDone = last ? doneSets(last) : [];
-    return String(lastDone[i]?.reps ?? lastDone.at(-1)?.reps ?? log.target?.repMin ?? '');
+    return String(lastDone[i]?.reps ?? lastDone.at(-1)?.reps ?? '');
+  };
+
+  /** Say what is missing, at the box that needs it, until something is entered. */
+  const ask = (input: HTMLInputElement, text: string) => {
+    document.querySelectorAll('.ask-msg').forEach((x) => x.remove());
+    document.querySelectorAll('.ask').forEach((x) => x.classList.remove('ask'));
+    const box = input.closest('.spin') ?? input;
+    const msg = h('p.ask-msg', { role: 'alert' }, text);
+    box.classList.add('ask', 'shake');
+    setTimeout(() => box.classList.remove('shake'), 400);
+    const cta = input.closest('.focus')?.querySelector('.fx-cta');
+    if (cta) cta.before(msg);
+    else input.closest('.set-row')?.after(msg);
+    input.addEventListener('input', () => { msg.remove(); box.classList.remove('ask'); }, { once: true });
   };
 
   /** Log one set, or point at the box that is still empty. */
   const logAt = (index: number, i: number, kg: HTMLInputElement, reps: HTMLInputElement) => {
     const log = session.exercises[index];
     const cur = log.sets[i];
-    if (cur.kg === null) {
-      kg.focus();
-      kg.classList.add('shake');
-      setTimeout(() => kg.classList.remove('shake'), 400);
-      return;
-    }
+    if (cur.kg === null) return ask(kg, 'Enter the weight first');
     const hint = repsHint(index, i);
     // An empty reps box logs what its placeholder shows.
     const withReps = cur.reps === null && hint !== ''
       ? { ...log, sets: log.sets.map((x, j) => (j === i ? { ...x, reps: Number(hint) } : x)) }
       : log;
     const next = logSet(withReps, i, opts.live ? Date.now() : session.startedAt);
-    if (!next) {
-      reps.focus();
-      return;
-    }
+    if (!next) return ask(reps, 'How many reps did you do?');
     (document.activeElement as HTMLElement | null)?.blur();
     justLogged = opts.live ? { id: log.exerciseId, set: i } : null;
     if (opts.live) {
@@ -270,7 +276,11 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       change(index, next);
       const x = next.sets[at];
       if (x.done) tiles[at].querySelector('span')!.textContent = `${x.kg === 0 ? 'BW' : x.kg ?? '–'} × ${x.reps ?? '–'}`;
+      else ctaText.textContent = logText(x);
     };
+    /** Weight and reps entered: the button says what it will save. */
+    const logText = (x: SetEntry) => (x.kg === null || !x.reps ? `Log set ${at + 1}` : x.kg === 0 ? `Log ${x.reps} rep${x.reps === 1 ? '' : 's'}` : `Log ${x.kg} kg × ${x.reps}`);
+    const ctaText = h('span', null, s ? logText(s) : '');
     const kg = h<HTMLInputElement>('input.num.kg', {
       type: 'text', inputMode: 'decimal', enterKeyHint: 'next', autocomplete: 'off', value: s?.kg ?? '', placeholder: '–',
       'aria-label': `Set ${at + 1} kg${ex?.equipment === 'dumbbell' ? ' per dumbbell' : ''}`,
@@ -280,7 +290,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       },
     });
     const reps = h<HTMLInputElement>('input.num.reps', {
-      type: 'text', inputMode: 'numeric', pattern: '[0-9]*', enterKeyHint: 'done', autocomplete: 'off', value: s?.reps ?? '', placeholder: hint,
+      type: 'text', inputMode: 'numeric', pattern: '[0-9]*', enterKeyHint: 'done', autocomplete: 'off', value: s?.reps ?? '', placeholder: hint || '–',
       'aria-label': `Set ${at + 1} reps`,
       oninput: () => {
         const cur = session.exercises[index];
@@ -316,7 +326,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
             h('div', null, h('span.fx-label', null, ex?.equipment === 'dumbbell' ? 'kg each' : 'kg'),
               spinBox(kg, { move: (v, n) => swipeWeight(v, n, ex), min: 0, parse: parseKg, from: kgFrom })),
             h('div', null, h('span.fx-label', null, t ? `Reps · ${t.repMin === t.repMax ? t.repMax : `${t.repMin}–${t.repMax}`}` : 'Reps'),
-              spinBox(reps, { move: (v, n) => stepValue(v, n, 1, 1), min: 1, parse: parseReps, from: () => (hint === '' ? null : Number(hint)) })))
+              spinBox(reps, { move: (v, n) => stepValue(v, n, 1, 1), min: 1, parse: parseReps, from: () => (hint === '' ? null : Number(hint)), start: t?.repMin })))
         : null,
       !s ? null
         : waiting
@@ -326,7 +336,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
             }, nextUp === null ? 'Done' : `Next: ${nameOf(session.exercises[nextUp])}`)
           : s.done
             ? h('button.fx-cta', { type: 'button', onclick: () => undoAt(index, at) }, `Undo set ${at + 1}`)
-            : h('button.primary.fx-cta', { type: 'button', onclick: () => logAt(index, at, kg, reps) }, icon('check', 24), `Log set ${at + 1}`),
+            : h('button.primary.fx-cta', { type: 'button', onclick: () => logAt(index, at, kg, reps) }, icon('check', 24), ctaText),
       swap ? h('button.ghost.wide.cant', { type: 'button', onclick: openSwap }, icon('swap', 18), "Can't do this one") : null,
       store.data.settings.trackRir && lastDoneSet >= 0 ? rirRow(index, lastDoneSet, `Set ${lastDoneSet + 1}: reps left`) : null);
   };
@@ -422,7 +432,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
       const row = h(s.done ? `div.set-row.done${bests[i] ? '.best' : ''}` : spin ? 'div.set-row.spin-row' : 'div.set-row', null,
         h('span.idx', bests[i] ? { title: 'New best' } : null, i + 1),
         spin ? spinBox(kg, { move: (v, n) => swipeWeight(v, n, ex), min: 0, parse: parseKg, from: kgFrom }) : kg,
-        spin ? spinBox(reps, { move: (v, n) => stepValue(v, n, 1, 1), min: 1, parse: parseReps, from: () => (placeholder === '' ? null : Number(placeholder)) }) : reps,
+        spin ? spinBox(reps, { move: (v, n) => stepValue(v, n, 1, 1), min: 1, parse: parseReps, from: () => (placeholder === '' ? null : Number(placeholder)), start: log.target?.repMin }) : reps,
         check);
       if (spin) {
         const hint = spinHint();

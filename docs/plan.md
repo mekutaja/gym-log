@@ -224,6 +224,20 @@ B a big question in place of "Next"). Only with "Track reps left" on.
   3+ left on every set goes up before the top of the range. Rules of thumb. Not built: fix mid-workout, spot
   tiredness, count reps left in the strength estimate.
 
+## 3o. Ready for the first friends (done 29.12.2026)
+From going through the app as a new user. Owner picked from three pictures each: 1B, 2A + the button from 2C, 3A, 4A.
+- **Add to Home Screen** is a full page before the plan (A strip on Today, C sheet). iPhone and Android steps; not shown on a
+  computer or once opened from the Home Screen. Why: on iPhone the browser and the Home Screen app keep separate workouts.
+- **First time with an exercise, reps are asked for**, not filled in with the lowest of the range (B was number buttons).
+  From the second time, one tap logs last time's reps as before. With both entered the button says "Log 40 kg × 8".
+- **No weight:** "Enter the weight first" under the box (B grey button, C "kg?" in the box). The keyboard no longer opens by
+  itself then, it would cover the message.
+- **Own days** offer five popular exercises to tap until the day has six (B three filled in, C full list).
+  `src/domain/popular.ts`, our own pick, not from a study.
+- **A day without exercises** can't be started: the button says "Add exercises" and opens that day in Program.
+- Left for the friends to judge: no pictures of exercises, the words Full weeks / Keep / Rotate, a busy Today on day one.
+- Still to test on a real iPhone: the Home Screen steps.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

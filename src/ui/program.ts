@@ -1,6 +1,7 @@
 import { TRAINING_HOW, trainTarget } from '../domain/training';
 import { setRole } from '../domain/program';
-import { planName } from '../domain/plans';
+import { planName, planOf } from '../domain/plans';
+import { popularFor } from '../domain/popular';
 import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption, type Training } from '../domain/types';
 import { dayName, dayTab, exerciseCount, formatTarget } from './format';
 import { h } from './h';
@@ -12,6 +13,12 @@ import type { Ctx } from './today';
 let currentDay: DayType = 'a';
 /** Open position, and which of its exercises is being edited (-1: none yet). */
 let editing: { slot: number; opt: number } | null = null;
+
+/** Show this day when Program opens. */
+export function showDay(d: DayType): void {
+  currentDay = d;
+  editing = null;
+}
 
 const ROLE_LABEL: Record<Role, string> = { main: 'Main', keep: 'Keep', rotate: 'Rotate' };
 const ROLE_HELP: Record<Role, string> = {
@@ -201,6 +208,19 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       body);
   });
 
+  const popular = planOf(program) === 'own'
+    ? popularFor(dayName(program, currentDay), slots.flatMap((s) => s.options.map((o) => o.exerciseId)), store.data.exercises, store.data.settings.never)
+    : [];
+  const popularBox = popular.length
+    ? h('section.panel.popular', null,
+        h('h2', null, `Popular for ${dayName(program, currentDay)}`),
+        h('p.muted.small', null, 'Tap to add'),
+        popular.map((ex) => h('button.pop-row', {
+          type: 'button', 'aria-label': `Add ${ex.name}`,
+          onclick: () => { editing = null; saveSlots([...slots, { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] }]); },
+        }, ex.name, icon('plus', 22))))
+    : null;
+
   const nameInput = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Exercise name', autocomplete: 'off' });
   nameInput.setAttribute('list', 'program-names');
   const add = h('form.add-ex', {
@@ -213,7 +233,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       saveSlots([...slots, { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] }]);
     },
   },
-  h('p.field-label', null, `Add to ${dayTab(program, currentDay)}`),
+  h('p.field-label', null, popular.length ? 'Or type another' : `Add to ${dayTab(program, currentDay)}`),
   h('div.row', null, nameInput, h('button.primary', { type: 'submit' }, 'Add')));
 
   const total = slots.reduce((n, s) => n + (s.options[0] ? shown(s.options[0], s.role === 'main').sets : 0), 0);
@@ -233,6 +253,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     h('p.muted.small.day-sum', null, `${dayName(program, currentDay)} · ${exerciseCount(slots.length)} · about ${total} sets`),
     h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),
     h('ul.slots', null, rows),
+    popularBox,
     add,
     h('p.muted.small', null, 'Changes apply to the next workout. Past workouts keep their own targets.'));
 }

@@ -12,6 +12,7 @@ import { dateLine, dayName, exerciseCount, sessionName } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import type { RestTimerBar } from './restTimer';
+import { showDay } from './program';
 import { openShort } from './short';
 import { openFinished } from './finish';
 import { openHurts } from './hurts';
@@ -63,7 +64,14 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   const now = new Date();
   const suggested = nextDay(data.sessions, data.program.order);
 
+  const empty = (d: DayType) => data.program.days[d].length === 0;
   const start = (day: DayType) => {
+    // Nothing to train yet: add exercises instead.
+    if (empty(day)) {
+      showDay(day);
+      location.hash = '#/program';
+      return;
+    }
     if (getRun()) return ctx.toast('Stop the interval timer first');
     if (active) {
       const n = loggedSets(active);
@@ -86,7 +94,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   };
 
   const beginNow = (s: Session) => begin({ ...s, startedAt: Date.now(), updatedAt: Date.now() });
-  const anyDay = { all: data.program.order, plan };
+  const anyDay = { all: data.program.order.filter((d) => !empty(d)), plan };
 
   const heroDay = active ? active.day : suggested;
   const others = data.program.order.filter((d) => d !== heroDay);
@@ -98,6 +106,7 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
   };
   const names = (d: DayType) => planDay(data.program, d, data.sessions).map(({ option: o }) => ctx.store.exercise(o.exerciseId)?.name ?? o.exerciseId);
   const preview = (d: DayType) => {
+    if (empty(d)) return 'No exercises yet';
     const n = names(d);
     return n.slice(0, 2).join(' · ') + (n.length > 2 ? ` · +${n.length - 2} more` : '');
   };
@@ -144,8 +153,8 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
           h('span.hero-top', null, h('span.overline', null, 'Up next'), h('span.hero-count', null, exerciseCount(data.program.days[suggested].length))),
           h('span.hero-title', null, dayName(data.program, suggested)),
           h('span.hero-sub', null, preview(suggested)),
-          h('span.hero-cta', null, 'Start workout', icon('arrow', 22))),
-    active || run ? null
+          h('span.hero-cta', null, empty(suggested) ? 'Add exercises' : 'Start workout', icon('arrow', 22))),
+    active || run || empty(suggested) ? null
       : h('div.odd-day', null,
           h('button.hurt-row', { type: 'button', onclick: () => openHurts(ctx, plan(suggested), true, beginNow, anyDay) },
             h('span', null, h('b', null, 'Something hurts?'), h('small', null, 'Train around it'))),

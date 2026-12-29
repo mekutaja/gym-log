@@ -9,7 +9,7 @@ const HINT_KEY = 'spinHintSeen';
  * the value above (higher) comes in as you drag down. A tap still types.
  * Changes go through the input's own `input` event, so saving stays in one place.
  */
-export function spinBox(input: HTMLInputElement, opts: { move: (v: number, steps: number) => number; min: number; parse: (s: string) => number | null; from: () => number | null }): HTMLElement {
+export function spinBox(input: HTMLInputElement, opts: { move: (v: number, steps: number) => number; min: number; parse: (s: string) => number | null; from: () => number | null; start?: number }): HTMLElement {
   const up = h('span.spin-n.spin-up');
   const down = h('span.spin-n.spin-down');
   const box = h('div.spin', null, up, input, down);
@@ -32,8 +32,8 @@ export function spinBox(input: HTMLInputElement, opts: { move: (v: number, steps
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     id = e.pointerId;
     y0 = e.clientY;
-    // Nothing to start from: count up from the minimum.
-    start = opts.parse(input.value) ?? opts.from() ?? opts.min;
+    // Nothing to start from: `start`, else count up from the minimum.
+    start = opts.parse(input.value) ?? opts.from() ?? opts.start ?? opts.min;
     moved = false;
   });
   box.addEventListener('pointermove', (e) => {
