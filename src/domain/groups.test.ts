@@ -54,6 +54,13 @@ describe('exercise groups', () => {
     expect(searchExercises('pull up', all).map((e) => e.id)).toContain('pull-up');
     expect(searchExercises('zzz', all)).toEqual([]);
   });
+  it('suggests what was removed or done before first, and what the day already has last', () => {
+    const likely = (e: { id: string }) => (e.id === 'bench-press' ? null : e.id === 'incline-bench-press' ? 0 : e.id === 'db-bench-press' ? 1 : 2);
+    const got = searchExercises('bench press', all, likely).map((e) => e.id);
+    expect(got.slice(0, 2)).toEqual(['incline-bench-press', 'db-bench-press']);
+    expect(got.at(-1)).toBe('bench-press');
+    expect(searchExercises('incl', all).map((e) => e.id)).toContain('incline-bench-press');
+  });
   it("counts someone's own exercise for the muscle they picked", () => {
     const mine = { id: 'sled-push', name: 'Sled push', region: 'lower' as const, incrementKg: 5, muscle: 'quads' as const };
     const s = [session('a', '2026-12-16T17:00Z', [log('sled-push', sets('0x10', '0x10'))])];

@@ -17,6 +17,8 @@ interface Pick {
   inDay: () => string[];
   /** Workouts that count as done before. */
   prior: () => Session[];
+  /** Taken out of the day just now: likely to be wanted back. */
+  gone?: () => string[];
   /** Stay open after a pick, to add several. */
   many: boolean;
   add: (ex: Exercise) => void;
@@ -61,7 +63,9 @@ export function openPick(ctx: Ctx, o: Pick): void {
       return h(on ? 'button.on' : 'button', { type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => { group = g; search.value = ''; draw(); list.scrollTop = 0; } }, g.label);
     }));
     if (text) {
-      const found = searchExercises(text, all);
+      const inDay = o.inDay();
+      const gone = o.gone?.() ?? [];
+      const found = searchExercises(text, all, (e) => (inDay.includes(e.id) ? null : gone.includes(e.id) ? 0 : lastLog(o.prior(), e.id) ? 1 : 2));
       const same = all.some((e) => e.name.toLowerCase() === text.toLowerCase());
       list.replaceChildren(...found.map(row), ...(found.length ? [] : [h('p.muted.pick-none', null, 'Not in the list yet.')]), ...(same ? [] : [own(text)]));
       return;

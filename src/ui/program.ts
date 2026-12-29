@@ -255,6 +255,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         day: dayName(program, day),
         inDay: () => now().flatMap((s) => s.options.map((o) => o.exerciseId)),
         prior: () => store.data.sessions,
+        gone: () => [...removed.keys()],
         many: true,
         add: (ex) => {
           editing = null;

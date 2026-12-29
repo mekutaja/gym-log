@@ -260,6 +260,7 @@ three: groups on top, list below (B pick a group first, one tap more; C tap the 
 - 27 new exercises, 113 in all: the six from the friend's log, and common machine and cable ones. Muscles checked against ExRx,
   with fitness sites for pendulum squat, reverse lunge and low-to-high fly. Joint load is our own judgement, like the rest.
   Hanging leg raise counts for abs like the knee raise; ExRx has the hip flexors as its main muscle.
+- Searching puts what was just removed first, then what was done before, and what the day already has last (owner, 29.12.2026).
 - Left out: assisted pull-up, because more kg means easier there and the weight advice would point the wrong way.
 - Hip adduction works the inner thigh, which is not on the map: listed under Legs, shown as not counted.
 - Renamed: One-arm lat pulldown, Hip abduction (knees out), Hip adduction (knees in). Old names still import.

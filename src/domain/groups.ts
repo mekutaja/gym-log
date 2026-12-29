@@ -94,8 +94,9 @@ const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-
   .replace(/\b(one|single)[\s-]+(arm|hand)(ed)?\b|\b1[\s-]?(arm|hand)\b/g, 'onearm').replace(/\bdumbbells?\b/g, 'db').replace(/\bbarbell\b/g, 'bb')
   .split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
 
-/** Every word typed has to be somewhere in the name, its other names or its muscle group. Hits in the name itself come first. */
-export function searchExercises(text: string, exercises: Exercise[]): Exercise[] {
+/** Every word typed has to be somewhere in the name, its other names or its muscle group. Hits in the name itself come first,
+ * then by likely: 0 the most, null for one that can't be picked, which goes last. */
+export function searchExercises(text: string, exercises: Exercise[], likely: (e: Exercise) => number | null = () => 0): Exercise[] {
   const typed = words(text);
   if (!typed.length) return [];
   return exercises.flatMap((e) => {
@@ -103,6 +104,7 @@ export function searchExercises(text: string, exercises: Exercise[]): Exercise[]
     const all = [...name, ...words(ALSO[e.id] ?? ''), ...words(bodyGroup(e)?.label ?? '')];
     const has = (list: string[], w: string) => list.some((x) => x.startsWith(w)) || (w.length > 3 && list.join('').includes(w));
     if (!typed.every((w) => has(all, w))) return [];
-    return [{ e, r: typed.filter((w) => !has(name, w)).length * 10 + (name[0].startsWith(typed[0]) ? 0 : 1) }];
+    const l = likely(e);
+    return [{ e, r: (l === null ? 1000 : 0) + typed.filter((w) => !has(name, w)).length * 100 + (l ?? 0) * 2 + (name[0].startsWith(typed[0]) ? 0 : 1) }];
   }).sort((a, b) => a.r - b.r).map((x) => x.e);
 }
