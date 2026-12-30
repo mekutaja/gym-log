@@ -108,3 +108,11 @@ describe('useStandIn and backToPlanned', () => {
     expect(parseBackupJson(toBackupJson(d, NOW)).sessions[1].exercises[0].insteadOf).toBe('bench-press');
   });
 });
+
+it('does not offer what was cut for time: it can still come back', () => {
+  const d = make();
+  const s = session('b', '2026-02-01T10:00:00Z', [log('squat', sets('80x8', '80', '80'))]);
+  const [first] = standInsFor('squat', s, d);
+  const cut = { ...s, cut: [{ at: 1, log: log(first.id, sets('60')) }] };
+  expect(standInsFor('squat', cut, d).map((e) => e.id)).not.toContain(first.id);
+});

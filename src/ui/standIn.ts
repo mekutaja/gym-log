@@ -4,6 +4,7 @@ import { canReplace, replaceInProgram, replacements, settleInSession, shouldAsk,
 import { backToPlanned, standInLog, standInsFor, useStandIn } from '../domain/standIn';
 import type { DayType, Exercise, ExerciseLog, Session } from '../domain/types';
 import { dayName, sessionName } from './format';
+import { ignoreSecondTap } from '../lib/doubleTap';
 import { h } from './h';
 import { icon } from './icons';
 import { openPick } from './pick';
@@ -61,14 +62,14 @@ function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean
     const kg = o.sets[0]?.kg ?? null;
     const t = o.target;
     const known = lastLog(data.sessions, ex.id, session.id);
-    return h('button.stand', { type: 'button', onclick: () => pick(ex) },
+    return h('button.stand', { type: 'button', onclick: (e: MouseEvent) => { ignoreSecondTap(e); pick(ex); } },
       h('span', null, h('b', null, name(ex.id)), h('small', null, known ? 'Done before' : kg ? 'New, weight is a guess' : 'New')),
       h('span.stand-kg', null, kg === null ? 'Find weight' : kg === 0 ? 'Bodyweight' : `${kg} kg`,
         h('small', null, `${o.sets.length}${t ? ` × ${t.repMin === t.repMax ? t.repMax : `${t.repMin}–${t.repMax}`}` : ' sets'}`)));
   });
   return [
     h('button.search-all', { type: 'button', onclick: () => { leave(); search(); } }, icon('search', 20), 'Search all exercises'),
-    ...(back ? [h('button.stand.stand-planned', { type: 'button', onclick: () => go(back) }, h('span', null, h('b', null, `Back to ${name(log.insteadOf!)}`)), icon('back', 20))] : []),
+    ...(back ? [h('button.stand.stand-planned', { type: 'button', onclick: (e: MouseEvent) => { ignoreSecondTap(e); go(back); } }, h('span', null, h('b', null, `Back to ${name(log.insteadOf!)}`)), icon('back', 20))] : []),
     ...rows,
     ...(rows.length ? [] : [h('p.muted', null, 'Nothing similar. Search for any exercise.')]),
   ];

@@ -34,6 +34,7 @@ export const PLANS: { id: PlanId; name: string; how: string; perWeek: number; pr
 
 /** Which plan a program is: by its first day that came with a plan. Days someone added (d1, d2) don't change it. */
 export function planOf(p: Program): PlanId {
+  if (p.plan && PLANS.some((x) => x.id === p.plan)) return p.plan;
   const first = p.order.find((d) => !/^d\d+$/.test(d));
   return !first ? 'own' : first === 'upper' || first === 'lower' ? 'ul' : first === 'push' || first === 'pull' || first === 'legs' ? 'ppl' : 'full';
 }
@@ -56,7 +57,10 @@ export function switchPlan(data: AppData, program: Program): { program: Program;
   const kept = !isNew(data) && from !== id ? { ...settings.kept, [from]: data.program } : settings.kept;
   const days = Math.min(program.order.length, 7);
   // Changing the days of a plan keeps the number of workouts someone set, unless there are more days now.
-  const usual = from === id && !isNew(data) ? settings.perWeek : PLANS.find((p) => p.id === id)!.perWeek;
+  // A number that came from the days goes down with them again.
+  const before = Math.min(data.program.order.length, 7);
+  const followed = days < before && settings.perWeek === before;
+  const usual = from === id && !isNew(data) && !followed ? settings.perWeek : PLANS.find((p) => p.id === id)!.perWeek;
   const perWeek = id === 'own' ? days : Math.max(usual, days);
   return { program, settings: { ...settings, kept, perWeek, begun: true } };
 }
@@ -103,8 +107,9 @@ export function dropDay(list: OwnDay[], index: number, before: OwnDay[] = []): O
 /**
  * Days in this order. A day with an id keeps its exercises; a new one starts empty, with an id never used before, so old
  * workouts don't count as it. nameOf: what a ready day is called without a name of its own. others: more programs whose ids are taken.
+ * plan: the plan these days belong to.
  */
-export function programFromDays(list: OwnDay[], from: Program | null, sessions: Session[], nameOf?: (d: DayType) => string, others: Program[] = []): Program {
+export function programFromDays(list: OwnDay[], from: Program | null, sessions: Session[], nameOf?: (d: DayType) => string, others: Program[] = [], plan?: PlanId): Program {
   const taken = [from, ...others].flatMap((p) => (Array.isArray(p?.order) ? p.order : []));
   const used = [...taken, ...sessions.map((s) => s.day)].map((d) => (/^d\d+$/.test(d) ? Number(d.slice(1)) : 0));
   let last = Math.max(0, ...used);
@@ -116,5 +121,7 @@ export function programFromDays(list: OwnDay[], from: Program | null, sessions: 
     if (!id || nameOf?.(id) !== name) names[day] = name;
     return day;
   });
-  return { version: PROGRAM_VERSION, order, days, ...(Object.keys(names).length ? { names } : {}) };
+  const program: Program = { version: PROGRAM_VERSION, order, days, ...(Object.keys(names).length ? { names } : {}) };
+  // Push / Pull / Legs with all three taken off is still that plan, or it would be kept in place of someone's own days.
+  return !plan || planOf(program) === plan ? program : { ...program, plan };
 }

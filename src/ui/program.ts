@@ -20,6 +20,9 @@ let editing: { slot: number; opt: number } | null = null;
 /** Removed since the app was opened: adding one back gives it the sets and reps it had. */
 const removed = new Map<string, SlotOption>();
 
+/** What "Fill it for me" just put in, and its Undo. */
+let filled: { day: DayType; slots: string; toast: HTMLElement } | null = null;
+
 /** Show this day when Program opens. */
 export function showDay(d: DayType): void {
   currentDay = d;
@@ -38,6 +41,11 @@ export function renderProgram(ctx: Ctx): HTMLElement {
   const program = store.data.program;
   if (!program.order.includes(currentDay)) { currentDay = program.order[0]; editing = null; }
   const slots = program.days[currentDay];
+  // Changed by hand since: nothing to take back in one tap anymore.
+  if (filled && JSON.stringify(program.days[filled.day]) !== filled.slots) {
+    filled.toast.remove();
+    filled = null;
+  }
   const exName = (id: string) => store.exercise(id)?.name ?? id;
   const { training } = store.data.settings;
   /** As the next workout will have it. */
@@ -64,6 +72,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     } }, 'Undo'));
     document.body.append(el);
     setTimeout(() => el.remove(), 6000);
+    return el;
   };
   const undoToast = (gone: SlotOption[], back: (now: Slot[]) => Slot[]) => {
     gone.forEach((o) => removed.set(o.exerciseId, o));
@@ -92,7 +101,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const next = fillDay(program, day, (d) => dayName(program, d), store.data.exercises, store.data.settings.never);
     editing = null;
     saveSlots(next);
-    offerUndo(`${exerciseCount(next.length)} added`, day, (now) => (JSON.stringify(now) === JSON.stringify(next) ? [] : now));
+    filled = { day, slots: JSON.stringify(next), toast: offerUndo(`${exerciseCount(next.length)} added`, day, () => []) };
   };
 
   const tabs = h('div.seg.seg-days', { role: 'tablist' },

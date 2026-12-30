@@ -294,6 +294,10 @@ Why: a friend's feedback, the plans had other exercises than theirs, so most had
 - Swapping in a workout: owner picked 17C ("Search all exercises" on top; A a button below, B a row below).
 - "Something hurts" removed everywhere. Old backups with it still load, and its saved notes are kept in the data.
 - People already using the app keep their plan and exercises.
+- QA found 12 problems, all fixed the same day (owner's yes). Worth knowing: a program remembers its plan (`Program.plan`) when
+  its days don't show it, so someone's own days are never overwritten; `src/lib/doubleTap.ts` throws away the second tap when
+  a list closes or a row disappears; the weekly number goes down again with the days.
+- Seen, not changed: with one day in the plan, Today still says "Or pick another day"; Escape doesn't close "Third time instead of".
 - Logic: `src/domain/plans.ts` (days), `src/domain/fill.ts` (ready-made days; the second Push/Pull/Legs/Upper are our own
   choice from the catalog, not from a study), `src/domain/groups.ts` (`bySection`, `kindOf`).
 

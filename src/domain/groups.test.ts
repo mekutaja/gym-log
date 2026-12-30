@@ -45,6 +45,10 @@ describe('exercise groups', () => {
     expect(push[2].list.map((e) => e.id)).not.toContain('dips');
     expect(bySection(BODY, all).flatMap((p) => p.list)).toHaveLength(113);
   });
+  it.each(['Push & Shoulders', 'Upper push'])('%s: no group twice', (name) => {
+    const labels = groupsFor(name).map((g) => g.label);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
   it('knows what every exercise is done with', () => {
     const kind = (id: string) => kindOf(all.find((e) => e.id === id)!);
     expect(all.filter((e) => !kindOf(e))).toEqual([]);

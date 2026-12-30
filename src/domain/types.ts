@@ -65,6 +65,8 @@ export interface Program {
   days: Record<string, Slot[]>;
   /** Names of someone's own days. */
   names?: Record<string, string>;
+  /** The plan it was made from, when its days don't show that anymore. */
+  plan?: 'full' | 'ul' | 'ppl' | 'own';
 }
 
 export interface SetEntry {

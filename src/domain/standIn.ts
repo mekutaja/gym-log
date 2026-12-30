@@ -135,13 +135,13 @@ export const MAX_STAND_INS = 3;
 
 /**
  * Exercises to do instead, best first: same movement before a related one, then equipment other than the one
- * that is taken, then the higher tier, then one done before. Nothing that is already in the workout or that this person never wants.
+ * that is taken, then the higher tier, then one done before. Nothing that is already in the workout, was cut from it for time, or that this person never wants.
  */
 export function standInsFor(id: string, session: Session, data: AppData): Exercise[] {
   const info = INFO[id];
   if (!info) return [];
   const [move, station] = info;
-  const used = new Set([id, ...session.exercises.flatMap((l) => [l.exerciseId, l.insteadOf ?? ''])]);
+  const used = new Set([id, ...[...session.exercises, ...(session.cut ?? []).map((c) => c.log)].flatMap((l) => [l.exerciseId, l.insteadOf ?? ''])]);
   const moves = [move, ...NEXT[move]];
   const score = (e: Exercise) => {
     const [m, st, tier] = INFO[e.id];

@@ -49,7 +49,9 @@ const WORDS: [RegExp, Group[]][] = [
 export function groupsFor(dayName: string): Group[] {
   const name = dayName.toLowerCase();
   const hits = WORDS.flatMap(([re, groups]) => { const at = name.search(re); return at < 0 ? [] : [{ at, groups }]; });
-  const found = [...new Set(hits.sort((a, b) => a.at - b.at).flatMap((x) => x.groups))];
+  const all = hits.sort((a, b) => a.at - b.at).flatMap((x) => x.groups);
+  // "Push & Shoulders": the whole shoulder once, not also its pushing part.
+  const found = [...new Set(all.map((x) => (x === PRESS_SHOULDERS && all.includes(SHOULDERS) ? SHOULDERS : x)))];
   return found.length ? found : BODY;
 }
 

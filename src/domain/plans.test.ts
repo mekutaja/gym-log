@@ -146,6 +146,27 @@ describe('setting up days', () => {
     const before = ppl();
     expect(addDay(dropDay(before, 1, before), 'Pull', before).at(-1)).toEqual({ id: 'pull', name: 'Pull' });
   });
+  it('a plan with all its own days taken off stays that plan, so someone\'s own days are not overwritten', () => {
+    const mine = programFromDays([{ name: 'Rind' }], null, []);
+    mine.days.d1 = ready('ppl').days.push;
+    let d = { ...defaultData(), program: mine };
+    d.settings = { ...d.settings, begun: true };
+    d = { ...d, ...switchPlan(d, ready('ppl')) };
+    const arms = programFromDays([{ name: 'Arms' }], d.program, [], readyName, [mine], 'ppl');
+    expect([planOf(arms), arms.order]).toEqual(['ppl', ['d2']]);
+    d = parseBackupJson(toBackupJson({ ...d, ...switchPlan(d, arms) }, NOW));
+    expect(d.program).toEqual(arms);
+    expect(programFor('own', d)).toEqual(mine);
+    d = { ...d, ...switchPlan(d, programFor('own', d)!) };
+    expect(programFor('ppl', d)).toEqual(arms);
+  });
+  it('the number of workouts goes back down with the days', () => {
+    let d = { ...defaultData(), program: ready('ppl') };
+    d.settings = { ...d.settings, begun: true, perWeek: 3 };
+    d = { ...d, ...switchPlan(d, programFromDays(['Push', 'Pull', 'Legs'].reduce((l, n) => addDay(l, n), ppl()), d.program, [], readyName)) };
+    expect(d.settings.perWeek).toBe(6);
+    expect(switchPlan(d, ready('ppl')).settings.perWeek).toBe(3);
+  });
   it('changing the days keeps the number of workouts someone set', () => {
     const d = { ...defaultData(), program: ready('ppl') };
     d.settings = { ...d.settings, begun: true, perWeek: 5 };

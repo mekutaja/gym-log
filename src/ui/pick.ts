@@ -4,6 +4,7 @@ import { topSet } from '../domain/metrics';
 import { MUSCLES, MUSCLE_LABEL, type Muscle } from '../domain/muscles';
 import { lastLog } from '../domain/sessionBuilder';
 import type { Exercise, Session } from '../domain/types';
+import { ignoreSecondTap } from '../lib/doubleTap';
 import { h } from './h';
 import { icon } from './icons';
 import type { Ctx } from './today';
@@ -57,14 +58,17 @@ export function openPick(ctx: Ctx, o: Pick): void {
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
 
   let picked = { at: -Infinity, y: 0 };
-  const pick = (ex: Exercise, y = -1) => {
+  const pick = (ex: Exercise, e?: MouseEvent) => {
+    const y = e?.clientY ?? -1;
     // The second tap of a double tap, in the same place, would hit the row that moved up.
     if (performance.now() - picked.at < 400 && Math.abs(y - picked.y) < 24) return;
     if (o.inDay().includes(ex.id)) { draw(); return ctx.toast(`${ex.name} is already in ${o.day}`); }
     picked = { at: performance.now(), y };
     o.add(ex);
-    if (o.many) draw();
-    else close();
+    if (o.many) return draw();
+    // Under the list may be "Log set".
+    if (e) ignoreSecondTap(e);
+    close();
   };
   const last = (ex: Exercise): string | null => {
     const log = lastLog(o.prior(), ex.id);
@@ -74,7 +78,7 @@ export function openPick(ctx: Ctx, o: Pick): void {
   const row = (ex: Exercise) => {
     const there = o.inDay().includes(ex.id);
     const sub = there ? `Already in ${o.day}` : (similar.find((s) => s.ex.id === ex.id)?.note ?? last(ex));
-    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `${verb} ${ex.name}`, onclick: (e: MouseEvent) => pick(ex, e.clientY) },
+    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `${verb} ${ex.name}`, onclick: (e: MouseEvent) => pick(ex, e) },
       h('span', null, h('b', null, ex.name), sub ? h('small', null, sub) : null), icon(there ? 'check' : o.icon ?? 'plus', 22));
   };
   const section = (title: string, list: Exercise[]) => (list.length ? [h('p.section-label', null, title), ...list.map(row)] : []);
