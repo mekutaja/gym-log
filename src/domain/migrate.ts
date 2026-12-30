@@ -1,5 +1,4 @@
 import { COMPOUND_IDS, OLD_NAMES, PROGRAM_VERSION, coreSlots, defaultExercises, defaultProgram, defaultSettings, v3Slots, v5Triceps } from './defaults';
-import { normalizeJoints } from './joints';
 import { DAY_TYPES, isPlanDay, type Exercise, type Program, type Settings, type Slot } from './types';
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -31,7 +30,7 @@ export function normalizeSettings(raw: unknown, hasWeight = false): Settings {
     fullRest: raw.fullRest === true,
     trackRir: typeof raw.trackRir === 'boolean' ? raw.trackRir : d.trackRir,
     weightGoal: raw.weightGoal === null || ['lose', 'keep', 'gain', 'none'].includes(raw.weightGoal as string) ? (raw.weightGoal as Settings['weightGoal']) : d.weightGoal,
-    joints: normalizeJoints(raw.joints),
+    joints: isObj(raw.joints) ? raw.joints : {},
     askedSwaps: Array.isArray(raw.askedSwaps) ? raw.askedSwaps.filter((x): x is string => typeof x === 'string') : [],
     never: Array.isArray(raw.never) ? raw.never.filter((x): x is string => typeof x === 'string') : BEFORE_CHOICE,
     perWeek: isNum(raw.perWeek) && raw.perWeek >= 1 && raw.perWeek <= 7 ? raw.perWeek : d.perWeek,

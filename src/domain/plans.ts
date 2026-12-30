@@ -29,21 +29,20 @@ export const PLANS: { id: PlanId; name: string; how: string; perWeek: number; pr
       legs: LEGS(),
     }),
   },
-  { id: 'own', name: 'My own days', how: 'Add your own exercises', perWeek: 3, program: null },
+  { id: 'own', name: 'My own days', how: 'Name them yourself', perWeek: 3, program: null },
 ];
 
-/** Which plan a program is, by its first day. */
+/** Which plan a program is: by its first day that came with a plan. Days someone added (d1, d2) don't change it. */
 export function planOf(p: Program): PlanId {
-  const first = p.order[0];
-  return first === 'a' ? 'full' : first === 'upper' || first === 'lower' ? 'ul' : first === 'push' || first === 'pull' || first === 'legs' ? 'ppl' : 'own';
+  const first = p.order.find((d) => !/^d\d+$/.test(d));
+  return !first ? 'own' : first === 'upper' || first === 'lower' ? 'ul' : first === 'push' || first === 'pull' || first === 'legs' ? 'ppl' : 'full';
 }
 export const planName = (p: Program) => PLANS.find((x) => x.id === planOf(p))!.name;
 
-/** What picking a plan gives: the one used before, with its changes, else the ready-made one. null: own days still to be named. */
+/** What picking a plan gives: the one used before, with its changes. null: its days still have to be set up, and start empty. */
 export function programFor(id: PlanId, data: AppData): Program | null {
   const kept = validProgram(data.settings.kept[id], new Set(data.exercises.map((e) => e.id)));
-  if (kept && planOf(kept) === id) return normalizeProgram(kept, data.exercises);
-  return PLANS.find((p) => p.id === id)!.program?.() ?? null;
+  return kept && planOf(kept) === id ? normalizeProgram(kept, data.exercises) : null;
 }
 
 /** Nothing logged and no plan picked yet. */
@@ -55,24 +54,67 @@ export function switchPlan(data: AppData, program: Program): { program: Program;
   const id = planOf(program);
   const from = planOf(data.program);
   const kept = !isNew(data) && from !== id ? { ...settings.kept, [from]: data.program } : settings.kept;
-  const perWeek = id === 'own' ? Math.min(program.order.length, 7) : PLANS.find((p) => p.id === id)!.perWeek;
+  const days = Math.min(program.order.length, 7);
+  // Changing the days of a plan keeps the number of workouts someone set, unless there are more days now.
+  const usual = from === id && !isNew(data) ? settings.perWeek : PLANS.find((p) => p.id === id)!.perWeek;
+  const perWeek = id === 'own' ? days : Math.max(usual, days);
   return { program, settings: { ...settings, kept, perWeek, begun: true } };
 }
 
 export interface OwnDay { id?: DayType; name: string }
-export const ownDays = (p: Program): OwnDay[] => p.order.map((id) => ({ id, name: p.names?.[id] ?? '' }));
+export const daysOf = (p: Program, nameOf: (d: DayType) => string): OwnDay[] => p.order.map((id) => ({ id, name: nameOf(id) }));
 
-/** Own days in this order. A day with an id keeps its exercises; a new one gets an id never used before, so old workouts don't count as it. */
-export function programFromDays(list: OwnDay[], from: Program | null, sessions: Session[]): Program {
-  const used = [...(from?.order ?? []), ...sessions.map((s) => s.day)].map((d) => (/^d\d+$/.test(d) ? Number(d.slice(1)) : 0));
+/** "Push A" and "Push B" are both "Push". */
+export const baseName = (name: string) => name.trim().replace(/\s+[A-Z]$/, '');
+const letterOf = (name: string) => /\s([A-Z])$/.exec(name.trim())?.[1];
+const alike = (a: string, b: string) => baseName(a).toLowerCase() === baseName(b).toLowerCase();
+export const MAX_DAYS = 9;
+
+/** One more day. A second Push makes them Push A and Push B. back: a day taken off just now comes back as itself. */
+export function addDay(list: OwnDay[], name: string, before: OwnDay[] = []): OwnDay[] {
+  const same = list.filter((d) => alike(d.name, name));
+  let next = list;
+  let title = name.trim();
+  if (same.length) {
+    const base = baseName(same[0].name).slice(0, 18);
+    const used = new Set(same.map((d) => letterOf(d.name)));
+    const free = () => {
+      const l = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find((x) => !used.has(x))!;
+      used.add(l);
+      return l;
+    };
+    next = list.map((d) => (same.includes(d) && !letterOf(d.name) ? { ...d, name: `${base} ${free()}` } : d));
+    const own = letterOf(title);
+    title = `${base} ${own && !used.has(own) ? own : free()}`;
+  }
+  const back = before.find((d) => d.id && d.name === title && !list.some((x) => x.id === d.id));
+  return [...next, back ?? { name: title }];
+}
+
+/** One day less. A Push A left alone is just Push again, unless it had that name before. */
+export function dropDay(list: OwnDay[], index: number, before: OwnDay[] = []): OwnDay[] {
+  const gone = list[index];
+  const next = list.filter((_, i) => i !== index);
+  const same = next.filter((d) => alike(d.name, gone.name));
+  if (same.length !== 1 || !letterOf(gone.name) || before.some((d) => d.id === same[0].id && d.name === same[0].name)) return next;
+  return next.map((d) => (d === same[0] ? { ...d, name: baseName(d.name) } : d));
+}
+
+/**
+ * Days in this order. A day with an id keeps its exercises; a new one starts empty, with an id never used before, so old
+ * workouts don't count as it. nameOf: what a ready day is called without a name of its own. others: more programs whose ids are taken.
+ */
+export function programFromDays(list: OwnDay[], from: Program | null, sessions: Session[], nameOf?: (d: DayType) => string, others: Program[] = []): Program {
+  const taken = [from, ...others].flatMap((p) => (Array.isArray(p?.order) ? p.order : []));
+  const used = [...taken, ...sessions.map((s) => s.day)].map((d) => (/^d\d+$/.test(d) ? Number(d.slice(1)) : 0));
   let last = Math.max(0, ...used);
   const days: Program['days'] = {};
   const names: Record<string, string> = {};
   const order = list.map(({ id, name }): DayType => {
     const day: DayType = id ?? `d${++last}`;
     days[day] = (id && from?.days[id]) || [];
-    names[day] = name;
+    if (!id || nameOf?.(id) !== name) names[day] = name;
     return day;
   });
-  return { version: PROGRAM_VERSION, order, days, names };
+  return { version: PROGRAM_VERSION, order, days, ...(Object.keys(names).length ? { names } : {}) };
 }

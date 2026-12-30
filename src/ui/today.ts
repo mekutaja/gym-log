@@ -15,7 +15,6 @@ import type { RestTimerBar } from './restTimer';
 import { showDay } from './program';
 import { openShort } from './short';
 import { openFinished } from './finish';
-import { openHurts } from './hurts';
 import { bodyMap } from './bodyMap';
 import { cfgLine, getRun, renderInterval } from './intervalTimer';
 import { todayStats } from './todayStats';
@@ -156,8 +155,6 @@ function renderPicker(ctx: Ctx, active: Session | null): HTMLElement {
           h('span.hero-cta', null, empty(suggested) ? 'Add exercises' : 'Start workout', icon('arrow', 22))),
     active || run || empty(suggested) ? null
       : h('div.odd-day', null,
-          h('button.hurt-row', { type: 'button', onclick: () => openHurts(ctx, plan(suggested), true, beginNow, anyDay) },
-            h('span', null, h('b', null, 'Something hurts?'), h('small', null, 'Train around it'))),
           h('button.hurt-row', { type: 'button', onclick: () => openShort(ctx, plan(suggested), beginNow, anyDay) },
             h('span', null, h('b', null, 'Short on time?'), h('small', null, 'Fit your minutes')))),
     h('p.section-label', null, active ? 'Or switch to another day' : 'Or pick another day'),

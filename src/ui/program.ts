@@ -1,13 +1,13 @@
 import { TRAINING_HOW, trainTarget } from '../domain/training';
 import { moveSlot, optionBefore, putBack, putOptionBack, setRole } from '../domain/program';
 import { replacements } from '../domain/replace';
-import { planName, planOf } from '../domain/plans';
-import { popularFor } from '../domain/popular';
+import { planName } from '../domain/plans';
+import { fillDay } from '../domain/fill';
 import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption, type Training } from '../domain/types';
 import { dayName, dayTab, exerciseCount, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
-import { openChangePlan } from './plan';
+import { openChangePlan, openEditDays } from './plan';
 import { openPick } from './pick';
 import { movableRows } from './rows';
 import { openReplace } from './standIn';
@@ -52,11 +52,9 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     void store.setProgram({ ...program, days: { ...program.days, [currentDay]: next } });
     ctx.rerender();
   };
-  const undoToast = (gone: SlotOption[], back: (now: Slot[]) => Slot[]) => {
-    const day = currentDay;
-    gone.forEach((o) => removed.set(o.exerciseId, o));
+  const offerUndo = (text: string, day: DayType, back: (now: Slot[]) => Slot[]) => {
     document.querySelectorAll('.toast.undo').forEach((x) => x.remove());
-    const el = h('div.toast.undo', { role: 'status' }, h('span', null, `${gone.map((o) => exName(o.exerciseId)).join(' / ')} removed`), h('button', { type: 'button', onclick: () => {
+    const el = h('div.toast.undo', { role: 'status' }, h('span', null, text), h('button', { type: 'button', onclick: () => {
       el.remove();
       const now = store.data.program;
       if (!now.days[day]) return;
@@ -66,6 +64,10 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     } }, 'Undo'));
     document.body.append(el);
     setTimeout(() => el.remove(), 6000);
+  };
+  const undoToast = (gone: SlotOption[], back: (now: Slot[]) => Slot[]) => {
+    gone.forEach((o) => removed.set(o.exerciseId, o));
+    offerUndo(`${gone.map((o) => exName(o.exerciseId)).join(' / ')} removed`, currentDay, back);
   };
   /** Take a position out now, with Undo instead of a question. */
   const remove = (i: number) => {
@@ -83,6 +85,15 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     undoToast([options[j]], (now) => putOptionBack(now, options, j));
   };
   const firstMovable = slots[0]?.role === 'main' ? 1 : 0;
+
+  /** For someone who doesn't know what to add. */
+  const fill = () => {
+    const day = currentDay;
+    const next = fillDay(program, day, (d) => dayName(program, d), store.data.exercises, store.data.settings.never);
+    editing = null;
+    saveSlots(next);
+    offerUndo(`${exerciseCount(next.length)} added`, day, (now) => (JSON.stringify(now) === JSON.stringify(next) ? [] : now));
+  };
 
   const tabs = h('div.seg.seg-days', { role: 'tablist' },
     program.order.map((d) => h(d === currentDay ? 'button.seg-btn.on' : 'button.seg-btn', {
@@ -269,20 +280,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       body);
   });
 
-  const popular = planOf(program) === 'own'
-    ? popularFor(dayName(program, currentDay), slots.flatMap((s) => s.options.map((o) => o.exerciseId)), store.data.exercises, store.data.settings.never)
-    : [];
-  const popularBox = popular.length
-    ? h('section.panel.popular', null,
-        h('h2', null, `Popular for ${dayName(program, currentDay)}`),
-        h('p.muted.small', null, 'Tap to add'),
-        popular.map((ex) => h('button.pop-row', {
-          type: 'button', 'aria-label': `Add ${ex.name}`,
-          onclick: () => { editing = null; saveSlots([...slots, { role: 'keep', options: [{ exerciseId: ex.id, sets: 3, repMin: 8, repMax: 12 }] }]); },
-        }, ex.name, icon('plus', 22))))
-    : null;
-
-  const add = h('button.dashed.wide', {
+  const add = h(slots.length ? 'button.dashed.wide' : 'button.primary.wide.add-first', {
     type: 'button',
     onclick: () => {
       const day = currentDay;
@@ -325,10 +323,10 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('button.btn-outline', { type: 'button', onclick: () => openChangePlan(ctx) }, 'Change plan')),
     trainSeg,
     h('p.muted.small.center', null, TRAINING_HOW[training]),
-    tabs,
-    h('p.muted.small.day-sum', null, `${dayName(program, currentDay)} · ${exerciseCount(slots.length)} · about ${total} sets`),
-    list,
-    popularBox,
+    h('div.day-bar', null, tabs, h('button.day-add', { type: 'button', 'aria-label': 'Add or change days', onclick: () => openEditDays(ctx) }, icon('plus', 20))),
+    h('p.muted.small.day-sum', null, `${dayName(program, currentDay)} · ${slots.length ? `${exerciseCount(slots.length)} · about ${total} sets` : 'no exercises yet'}`),
+    slots.length ? list : null,
     add,
+    slots.length ? null : h('button.ghost.wide.fill', { type: 'button', onclick: fill }, 'Fill it for me'),
     h('p.muted.small', null, 'Changes apply to the next workout. Past workouts keep their own targets.'));
 }

@@ -134,6 +134,8 @@ Happens to the owner, so it goes first.
 - Still to do: try it on the iPhone at the gym.
 
 ### Step 2: Something hurts (done)
+**Removed 30.12.2026** (owner: "the user can just swap exercises and that's it"). The rest of this section is history. See 3u.
+
 Built 23.12.2026 on layout A. `src/domain/joints.ts`, `refit()` in `src/domain/standIn.ts`, `src/ui/hurts.ts`.
 - "Something hurts?" under the start card, and inside "Can't do this one" during a workout. Pick the spot, see every change,
   put any original back, start. Main lifts too. Picked by hand each workout: easier to select than to forget to deselect.
@@ -279,6 +281,21 @@ Search forgives typing slips when nothing fits as typed. The tab bar hides while
 the middle of the screen (`src/lib/sheets.ts`).
 A QA agent tested it (owner asked): Undo behind an open list, weak typo help, early let-go, long names and double taps fixed. Everyday words
 ("calves", "core", "barbell squat") work in search.
+
+## 3u. Start empty, own days, filters, full swap list (built 30.12.2026)
+Why: a friend's feedback, the plans had other exercises than theirs, so most had to be removed first.
+- First start: pick how you train, set up "Your days", every day starts empty. Owner's answers: "Fill it for me" stays as a
+  small button on an empty day; no popular-five suggestions; a second Push starts empty.
+- Your days: owner picked 14A (list with +, x and a handle; B counted each day, C tapped again). + makes Push A and Push B.
+  Same screen from the + by the day tabs in Program and from "Change plan" on the plan in use. Tap a name to rename.
+- Empty day: owner picked 15A (just the buttons; B a card, C one + per muscle).
+- Exercise list: owner picked 16C (muscle chips and equipment chips; A had muscles only, B a muscle menu first).
+  Bodyweight exercises show under Any only.
+- Swapping in a workout: owner picked 17C ("Search all exercises" on top; A a button below, B a row below).
+- "Something hurts" removed everywhere. Old backups with it still load, and its saved notes are kept in the data.
+- People already using the app keep their plan and exercises.
+- Logic: `src/domain/plans.ts` (days), `src/domain/fill.ts` (ready-made days; the second Push/Pull/Legs/Upper are our own
+  choice from the catalog, not from a study), `src/domain/groups.ts` (`bySection`, `kindOf`).
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

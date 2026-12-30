@@ -1,12 +1,10 @@
-import { AREA_LABEL, loadOn, noteJoint } from '../domain/joints';
 import { lastLog } from '../domain/sessionBuilder';
 import { findOption, isProgramDay } from '../domain/program';
 import { canReplace, replaceInProgram, replacements, settleInSession, shouldAsk, swapKey } from '../domain/replace';
-import { applyRefit, backToPlanned, refit, standInLog, standInsFor, useStandIn } from '../domain/standIn';
-import type { Area, DayType, Exercise, ExerciseLog, Session } from '../domain/types';
+import { backToPlanned, standInLog, standInsFor, useStandIn } from '../domain/standIn';
+import type { DayType, Exercise, ExerciseLog, Session } from '../domain/types';
 import { dayName, sessionName } from './format';
 import { h } from './h';
-import { openHurts } from './hurts';
 import { icon } from './icons';
 import { openPick } from './pick';
 import type { Ctx } from './today';
@@ -14,8 +12,8 @@ import type { Ctx } from './today';
 export const canSwap = (session: Session, log: ExerciseLog) =>
   session.day !== 'fun' && log.sets.some((s) => !s.done) && log.sets.every((s) => s.secs == null);
 
-/** The choices: back to the planned exercise (if this is a stand-in), then up to three stand-ins. */
-function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean, done: (at: number) => void): HTMLElement[] {
+/** The choices: a search in the whole list, back to the planned exercise (if this is a stand-in), then up to three stand-ins. */
+function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean, leave: () => void, done: (at: number) => void): HTMLElement[] {
   const { data } = ctx.store;
   const log = session.exercises[index];
   const name = (id: string) => ctx.store.exercise(id)?.name ?? id;
@@ -29,7 +27,8 @@ function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean
     const ask = shouldAsk(data, session, from, ex.id);
     session.exercises = useStandIn(index, ex, session, data).exercises;
     void ctx.store.putSession(session);
-    if (forGood) makePermanent(ctx, session, from, ex.id);
+    if (forGood && canReplace(data.program, session.day, from, ex.id)) makePermanent(ctx, session, from, ex.id);
+    else if (forGood) ctx.toast(`${name(ex.id)} is already in ${sessionName(session)}, so this is for today only`);
     else if (ask) {
       void ctx.store.setSettings({ ...data.settings, askedSwaps: [...data.settings.askedSwaps, swapKey(session.day as DayType, from, ex.id)] });
       askSheet(`Third time instead of ${name(from)}`, `Put ${name(ex.id)} in ${sessionName(session)} for good? The app asks this only once.`, () => {
@@ -40,6 +39,23 @@ function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean
     done(session.exercises.findIndex((l) => l.exerciseId === ex.id));
   };
   const back = log.insteadOf ? backToPlanned(index, session, data) : null;
+  /** The whole list, for anything that isn't similar enough to be offered. */
+  const search = () => {
+    // Also what was swapped away or cut for time: it can come back. What this one stands in for is the way back.
+    const inWorkout = [...session.exercises, ...(session.cut ?? []).map((c) => c.log)].flatMap((l) => [l.exerciseId, l.insteadOf ?? '']).filter((id) => id && id !== log.insteadOf);
+    const ex = ctx.store.exercise(log.exerciseId);
+    openPick(ctx, {
+      title: `Instead of ${name(log.exerciseId)}`,
+      note: forGood ? `Changes ${sessionName(session)} for good.` : 'Today only.',
+      day: sessionName(session),
+      about: ex && { ex, similar: standInsFor(log.exerciseId, session, data).map((e) => ({ ex: e })) },
+      icon: 'swap',
+      inDay: () => inWorkout,
+      prior: () => data.sessions.filter((s) => s.id !== session.id),
+      many: false,
+      add: (e) => (back && e.id === log.insteadOf ? go(back) : pick(e)),
+    });
+  };
   const rows = standInsFor(log.exerciseId, session, data).map((ex) => {
     const o = standInLog(index, ex, session, data);
     const kg = o.sets[0]?.kg ?? null;
@@ -51,9 +67,10 @@ function standInRows(ctx: Ctx, session: Session, index: number, forGood: boolean
         h('small', null, `${o.sets.length}${t ? ` × ${t.repMin === t.repMax ? t.repMax : `${t.repMin}–${t.repMax}`}` : ' sets'}`)));
   });
   return [
+    h('button.search-all', { type: 'button', onclick: () => { leave(); search(); } }, icon('search', 20), 'Search all exercises'),
     ...(back ? [h('button.stand.stand-planned', { type: 'button', onclick: () => go(back) }, h('span', null, h('b', null, `Back to ${name(log.insteadOf!)}`)), icon('back', 20))] : []),
     ...rows,
-    ...(rows.length ? [] : [h('p.muted', null, 'Nothing similar in your exercise list.')]),
+    ...(rows.length ? [] : [h('p.muted', null, 'Nothing similar. Search for any exercise.')]),
   ];
 }
 
@@ -89,38 +106,6 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } });
   const { store } = ctx;
-  /** Put a changed workout in place, with a way back. */
-  const use = (next: Session, text: string, undoToo?: () => void) => {
-    const old = { exercises: session.exercises, sore: session.sore };
-    const at = Math.max(0, next.exercises.findIndex((l) => l.insteadOf === (log.insteadOf ?? log.exerciseId) && l.sets.some((s) => !s.done)));
-    session.exercises = next.exercises;
-    session.sore = next.sore;
-    void store.putSession(session);
-    done(next.exercises.some((l) => l.exerciseId === log.exerciseId && l.sets.some((s) => !s.done)) ? next.exercises.findIndex((l) => l.exerciseId === log.exerciseId) : at);
-    const el = h('div.toast.undo', { role: 'status' }, h('span', null, text), h('button', { type: 'button', onclick: () => {
-      el.remove();
-      session.exercises = old.exercises;
-      session.sore = old.sore;
-      undoToo?.();
-      void store.putSession(session);
-      done(index);
-    } }, 'Undo'));
-    document.body.append(el);
-    setTimeout(() => el.remove(), 6000);
-    // Undo restores the list as it was, so it must go once something new is logged or changed.
-    document.addEventListener('click', (e) => { if (!el.contains(e.target as Node)) el.remove(); }, { once: true, capture: true });
-  };
-  /** Remember that this exercise hurts a spot, and swap it now. */
-  const hurtsToo = (area: Area) => {
-    close();
-    const before = store.data.settings.joints;
-    void store.setSettings({ ...store.data.settings, joints: noteJoint(before, area, log.exerciseId, 'hurts') });
-    const sore = session.sore ?? [];
-    // Only this exercise: the rest was decided when the spot was picked.
-    const items = refit(session, store.data, sore).map((i) => (i.index === index ? i : { ...i, state: 'same' as const }));
-    use(applyRefit(session, store.data, items, sore), 'Remembered and swapped', () => void store.setSettings({ ...store.data.settings, joints: before }));
-  };
-  const spots = (session.sore ?? []).filter((a) => (loadOn(log.exerciseId, a, store.data.settings.joints) ?? 0) < 3);
   // An extra exercise, or a workout from the old program, has no place in the program to change.
   const planned = log.insteadOf ?? log.exerciseId;
   const inProgram = isProgramDay(store.data.program, session.day) && !!findOption(store.data.program, session.day, planned);
@@ -134,12 +119,7 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
     ].filter(Boolean).join(' ')),
     ...(inProgram ? [h('div.seg.seg-when', { role: 'radiogroup', 'aria-label': 'For how long' }, ['Today only', 'From now on'].map((t, i) =>
       h(!!i === forGood ? 'button.seg-btn.on' : 'button.seg-btn', { type: 'button', role: 'radio', 'aria-checked': String(!!i === forGood), onclick: () => { forGood = !!i; draw(); } }, t)))] : []),
-    ...standInRows(ctx, session, index, forGood, (at) => { close(); done(at); }),
-    // Pain is about today, so these go when changing the program.
-    ...(forGood ? [] : [
-      ...spots.map((a) => h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => hurtsToo(a) }, `This hurts my ${a === 'back' ? 'lower back' : AREA_LABEL[a].toLowerCase()} too`)),
-      h('button.dashed.wide.sheet-hurt', { type: 'button', onclick: () => { close(); openHurts(ctx, session, false, (next) => use(next, 'Workout changed')); } }, session.sore?.length ? 'Change what hurts' : 'Something hurts'),
-    ]),
+    ...standInRows(ctx, session, index, forGood, close, (at) => { close(); done(at); }),
     h('button.ghost.wide', { type: 'button', 'data-back': true, onclick: close }, 'Cancel'),
   ]);
   draw();

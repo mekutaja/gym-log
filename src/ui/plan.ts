@@ -1,14 +1,17 @@
-import { PLANS, isNew, ownDays, planName, planOf, programFor, programFromDays, switchPlan, type OwnDay, type PlanId } from '../domain/plans';
+import { MAX_DAYS, PLANS, addDay, baseName, daysOf, dropDay, isNew, planName, planOf, programFor, programFromDays, switchPlan, type OwnDay, type PlanId } from '../domain/plans';
 import type { Program } from '../domain/types';
+import { dayName, readyName } from './format';
 import { h } from './h';
 import { icon } from './icons';
+import { showDay } from './program';
+import { movableRows } from './rows';
 import type { Ctx } from './today';
 
 /** New here: nothing logged and no plan picked yet. */
 export const needsPlan = (ctx: Ctx) => isNew(ctx.store.data);
 
 /** Switch to a program and show it, with Undo. */
-function use(ctx: Ctx, program: Program, route: '#/' | '#/program'): void {
+function use(ctx: Ctx, program: Program, route: '#/' | '#/program', said = planName(program)): void {
   const { store } = ctx;
   const old = { program: store.data.program, settings: store.data.settings };
   const wasNew = needsPlan(ctx);
@@ -21,7 +24,7 @@ function use(ctx: Ctx, program: Program, route: '#/' | '#/program'): void {
     window.scrollTo(0, 0);
   };
   put(next, route);
-  const el = h('div.toast.undo', { role: 'status' }, h('span', null, planName(program)), h('button', { type: 'button', onclick: () => {
+  const el = h('div.toast.undo', { role: 'status' }, h('span', null, said), h('button', { type: 'button', onclick: () => {
     el.remove();
     put(old, wasNew ? '#/' : '#/program');
     if (wasNew) openPlans(ctx);
@@ -32,22 +35,28 @@ function use(ctx: Ctx, program: Program, route: '#/' | '#/program'): void {
   document.addEventListener('click', (e) => { if (!el.contains(e.target as Node)) el.remove(); }, { once: true, capture: true });
 }
 
-/** The first screen: one tap picks the plan. */
+/** The first screen: pick how you train, then set up the days. They start empty (owner, 30.12.2026). */
 export function openPlans(ctx: Ctx): void {
   const pick = (id: PlanId) => {
     const p = programFor(id, ctx.store.data);
-    if (!p) return openDays(ctx, () => root.remove());
+    if (!p) return openDays(ctx, startOf(id), () => root.remove());
     root.remove();
     use(ctx, p, '#/');
   };
   const root = h('div.focus.plan-pick', { role: 'dialog', 'aria-label': 'Pick your plan' },
     h('p.overline', null, 'Simple Gym Log'),
     h('h1', null, 'How do you train?'),
-    h('p.muted', null, 'Tap the one you do. You can change every exercise.'),
+    h('p.muted', null, 'Tap the one you do. You add the exercises yourself.'),
     h('div.plan-list', null, PLANS.map((p) => h('button.plan-row', { type: 'button', onclick: () => pick(p.id) },
       h('span', null, h('b', null, p.name), h('small', null, p.how)), icon('chevron', 22)))));
   document.body.append(root);
 }
+
+/** The days a plan starts with, without exercises. */
+const startOf = (id: PlanId): OwnDay[] => {
+  const ready = PLANS.find((p) => p.id === id)!.program?.();
+  return ready ? daysOf(ready, readyName) : [];
+};
 
 /** The same list from Program, with the plan in use ticked. */
 export function openChangePlan(ctx: Ctx): void {
@@ -57,82 +66,114 @@ export function openChangePlan(ctx: Ctx): void {
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
   const pick = (id: PlanId) => {
     close();
-    if (id === now) return id === 'own' ? openDays(ctx, () => {}) : undefined;
+    if (id === now) return openEditDays(ctx);
     const p = programFor(id, data);
     if (p) use(ctx, p, '#/program');
-    else openDays(ctx, () => {});
+    else openDays(ctx, startOf(id), () => {});
   };
   const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } },
     h('div.sheet', { role: 'dialog', 'aria-label': 'Change plan' },
       h('h2', null, 'Change plan'),
-      h('p.muted.small', null, 'Your workouts stay in History. Your old plan is kept, so you can switch back.'),
+      h('p.muted.small', null, 'Your workouts stay in History. Your old plan is kept, so you can switch back. A new one starts without exercises.'),
       h('div.plan-list', null, PLANS.map((p) => h(p.id === now ? 'button.plan-row.now' : 'button.plan-row', { type: 'button', onclick: () => pick(p.id) },
-        h('span', null, h('b', null, p.name), h('small', null, p.id !== now ? p.how : now === 'own' ? 'Your plan now. Tap to change the days' : 'Your plan now')),
+        h('span', null, h('b', null, p.name), h('small', null, p.id !== now ? p.how : 'Your plan now. Tap to change the days')),
         icon(p.id === now ? 'check' : 'chevron', 22)))),
       h('button.ghost.wide', { type: 'button', 'data-back': true, onclick: close }, 'Cancel')));
   document.addEventListener('keydown', esc);
   document.body.append(wrap);
 }
 
-const READY = ['Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Abs', 'Push', 'Pull', 'Upper', 'Lower', 'Full body'];
-const MAX_DAYS = 9;
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+const READY = ['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full body', 'Chest', 'Back', 'Shoulders', 'Arms', 'Abs'];
 
-/** Own days: tap names in the order you train. Also to change them later; days that stay keep their exercises. */
-function openDays(ctx: Ctx, done: () => void): void {
+/** The days of the plan in use: add, rename, remove, put in order. */
+export const openEditDays = (ctx: Ctx): void => openDays(ctx, null, () => {});
+
+/** start: the days of a new plan. null: change the days of the one in use; days that stay keep their exercises. */
+function openDays(ctx: Ctx, start: OwnDay[] | null, done: () => void): void {
   const { store } = ctx;
-  const from = planOf(store.data.program) === 'own' ? store.data.program : null;
-  const before = from ? ownDays(from) : [];
-  const names = [...READY, ...before.map((d) => d.name).filter((n) => !READY.some((r) => same(r, n)))];
-  let list: OwnDay[] = [...before];
+  const { program } = store.data;
+  const before = start ?? daysOf(program, (d) => dayName(program, d));
+  let list: OwnDay[] = before.map((d) => ({ ...d }));
+  let choosing = !list.length;
   let typing = false;
+  let renaming = -1;
   const close = () => { root.remove(); document.removeEventListener('keydown', esc); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
 
-  const toggle = (name: string) => {
-    if (list.some((d) => same(d.name, name))) list = list.filter((d) => !same(d.name, name));
-    else if (list.length >= MAX_DAYS) return ctx.toast(`${MAX_DAYS} days at most`);
-    // Taken off and put back: it is still the same day.
-    else list = [...list, before.find((d) => same(d.name, name)) ?? { name }];
+  const add = (name: string) => {
+    if (list.length >= MAX_DAYS) return ctx.toast(`${MAX_DAYS} days at most`);
+    list = addDay(list, name, before);
+    renaming = -1;
     draw();
   };
   const save = () => {
-    const gone = before.filter((d) => !list.some((x) => x.id === d.id) && from!.days[d.id!].length > 0);
+    const names = list.map((d) => d.name.trim().toLowerCase());
+    if (names.some((n) => !n)) return ctx.toast('Give every day a name');
+    const twice = list.find((_, i) => names.indexOf(names[i]) !== i);
+    if (twice) return ctx.toast(`Two days are called ${twice.name.trim()}`);
+    const from = start ? null : program;
+    const gone = from ? before.filter((d) => !list.some((x) => x.id === d.id) && from.days[d.id!].length > 0) : [];
     if (gone.length && !confirm(`Remove ${gone.map((d) => d.name).join(' and ')} with ${gone.length > 1 ? 'their' : 'its'} exercises? Past workouts stay.`)) return;
     close();
     done();
-    use(ctx, programFromDays(list, from, store.data.sessions), '#/program');
+    const next = programFromDays(list.map((d) => ({ ...d, name: d.name.trim() })), from, store.data.sessions, readyName, [program, ...Object.values(store.data.settings.kept)]);
+    // Where to go on: the first day that was just added.
+    showDay(next.order.find((d) => start || !program.days[d]) ?? next.order[0]);
+    use(ctx, next, '#/program', from ? 'Days changed' : undefined);
   };
+
   const input = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Day name', maxLength: 20, autocomplete: 'off', 'aria-label': 'Day name', enterKeyHint: 'done' });
   const other = h('form.row.day-type', {
     onsubmit: (e: Event) => {
       e.preventDefault();
-      const name = input.value.trim();
-      if (!name) return input.focus();
-      const known = names.find((n) => same(n, name));
-      if (!known) names.push(name);
+      if (!input.value.trim()) return input.focus();
+      const name = input.value;
       typing = false;
       input.value = '';
-      if (known && list.some((d) => same(d.name, known))) return draw();
-      toggle(known ?? name);
+      add(name);
     },
   }, input, h('button.primary', { type: 'submit' }, 'Add'));
+
+  const row = (d: OwnDay, i: number) => h('li', null, h('div.slot-row.day-row', null,
+    i === renaming ? nameBox(i) : h('button.slot-main', { type: 'button', 'aria-label': `Rename ${d.name}`, onclick: () => { renaming = i; draw(); slot.querySelector('input')?.select(); } }, h('span.slot-name', null, d.name)),
+    h('button.day-btn.more', { type: 'button', 'aria-label': `Another ${baseName(d.name)}`, onclick: () => add(d.name) }, icon('plus', 22)),
+    h('button.day-btn', { type: 'button', 'aria-label': `Remove ${d.name}`, onclick: () => remove(i) }, icon('x', 20)),
+    h('span.grip', { 'aria-hidden': 'true' }, icon('grip', 22))));
+  const nameBox = (i: number) => {
+    const old = list[i].name;
+    const box = h<HTMLInputElement>('input.text', { type: 'text', value: old, maxLength: 20, autocomplete: 'off', 'aria-label': 'Day name', enterKeyHint: 'done', oninput: () => { list[i] = { ...list[i], name: box.value }; } });
+    const finish = () => { if (!box.value.trim()) list[i] = { ...list[i], name: old }; renaming = -1; draw(); };
+    return h('form.day-rename', { onsubmit: (e: Event) => { e.preventDefault(); finish(); } }, box);
+  };
+  const remove = (i: number) => { list = dropDay(list, i, before); renaming = -1; if (!list.length) choosing = true; draw(); };
+
+  const slot = h('div');
   const chips = h('div.day-chips');
-  const order = h('p.day-order', { 'aria-live': 'polite' });
-  const cta = h<HTMLButtonElement>('button.primary.fx-cta', { type: 'button', onclick: save }, before.length ? 'Save' : 'Next: exercises');
+  const cta = h<HTMLButtonElement>('button.primary.fx-cta', { type: 'button', onclick: save }, 'Done');
+  const more = h('button.dashed.wide.day-more', { type: 'button', onclick: () => { choosing = true; draw(); } }, icon('plus', 20), 'Other day');
   const draw = () => {
-    chips.replaceChildren(...names.map((name) => {
-      const n = list.findIndex((d) => same(d.name, name)) + 1;
-      return h(n ? 'button.day-chip.on' : 'button.day-chip', { type: 'button', 'aria-pressed': String(n > 0), onclick: () => toggle(name) }, n ? h('i', null, n) : null, name);
-    }), h('button.day-chip.day-other', { type: 'button', onclick: () => { typing = true; draw(); input.focus(); } }, icon('plus', 16), 'Other'));
+    const rows = h('ul.slots', null, list.map(row));
+    movableRows(rows, {
+      firstMovable: 0,
+      name: (i) => list[i].name,
+      isOpen: (i) => i === renaming,
+      move: (from, to) => { const [d] = list.splice(from, 1); list.splice(to, 0, d); renaming = -1; draw(); },
+      remove,
+      scroller: () => root,
+    });
+    slot.replaceChildren(...(list.length ? [rows] : []));
+    more.hidden = choosing;
+    chips.hidden = !choosing;
+    chips.replaceChildren(...READY.map((name) => h('button.day-chip', { type: 'button', onclick: () => add(name) }, name)),
+      h('button.day-chip.day-other', { type: 'button', onclick: () => { typing = true; draw(); input.focus(); } }, icon('plus', 16), 'Other'));
     other.hidden = !typing;
-    order.textContent = list.map((d) => d.name).join(' → ');
     cta.disabled = !list.length;
   };
   const root = h('div.focus.plan-pick.own-days', { role: 'dialog', 'aria-label': 'Your days' },
     h('div.fx-bar', null, h('button.round', { type: 'button', 'aria-label': 'Back', 'data-back': true, onclick: close }, icon('back', 22))),
-    h('h1', null, 'What are your days?'), h('p.muted', null, 'Tap them in the order you train.'),
-    chips, other, order, h('div.hurt-cta', null, cta));
+    h('h1', null, 'Your days'),
+    h('p.muted', null, 'Tap + for a second one of the same day. Drag to change the order.'),
+    slot, more, chips, other, h('div.hurt-cta', null, cta));
   draw();
   document.addEventListener('keydown', esc);
   document.body.append(root);

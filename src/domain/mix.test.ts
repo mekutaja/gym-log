@@ -1,10 +1,9 @@
 import { expect, it } from 'vitest';
 import { defaultExercises, defaultProgram, defaultSettings } from './defaults';
 import { fitTo, restoreCut } from './fit';
-import { AREAS } from './joints';
 import { canReplace, replaceInProgram, settleInSession } from './replace';
 import { startSession } from './sessionBuilder';
-import { applyRefit, backToPlanned, refit, standInsFor, useStandIn } from './standIn';
+import { backToPlanned, standInsFor, useStandIn } from './standIn';
 import { DAY_TYPES, type AppData, type Session } from './types';
 
 /** Same "random" numbers every run. */
@@ -45,8 +44,10 @@ it('any mix of swapping, hurting, shortening and logging never loses a logged se
         const back = log.insteadOf ? backToPlanned(i, s, data) : null;
         if (back) s = { ...s, exercises: back.exercises };
       } else if (what === 4) {
-        const sore = AREAS.filter(() => roll(4) === 0);
-        s = applyRefit(s, data, refit(s, data, sore), sore);
+        // Anything from the whole list.
+        const used = new Set(s.exercises.flatMap((l) => [l.exerciseId, l.insteadOf]));
+        const any = data.exercises.filter((e) => !used.has(e.id));
+        s = { ...s, exercises: useStandIn(i, any[roll(any.length)], s, data).exercises };
       } else if (what === 5) s = roll(3) ? fitTo(s, data, 10 + roll(10) * 5, clock) : restoreCut(s);
       else if (log.insteadOf && canReplace(data.program, s.day, log.insteadOf, log.exerciseId)) {
         data.program = replaceInProgram(data.program, s.day, log.insteadOf, log.exerciseId, { repMin: 8, repMax: 12 });

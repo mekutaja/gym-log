@@ -1,4 +1,5 @@
-import { BODY, bodyGroup, groupsFor, inGroup, searchExercises, type Group } from '../domain/groups';
+import { BODY, KINDS, bySection, groupsFor, inGroup, kindOf, searchExercises, type Group, type Kind } from '../domain/groups';
+import { baseName } from '../domain/plans';
 import { topSet } from '../domain/metrics';
 import { MUSCLES, MUSCLE_LABEL, type Muscle } from '../domain/muscles';
 import { lastLog } from '../domain/sessionBuilder';
@@ -32,13 +33,23 @@ interface Pick {
   add: (ex: Exercise) => void;
 }
 
+const WITH: Record<Kind, string> = { barbell: 'a barbell', dumbbell: 'dumbbells', machine: 'a machine or cable', body: 'bodyweight' };
+
 /** The exercise list: the groups that fit the day on top, what was done before first. */
 export function openPick(ctx: Ctx, o: Pick): void {
   const { store } = ctx;
-  const groups = [...groupsFor(o.day), ALL];
+  const fitting = groupsFor(o.day);
+  // Everything for the day, sorted by muscle. One muscle, or the whole body, doesn't need it.
+  const short = baseName(o.day);
+  const whole: Group | null = fitting.length > 1 && fitting !== BODY && !(fitting.length === BODY.length)
+    ? { id: 'whole', label: short.length <= 12 ? `All ${short.toLowerCase()}` : 'This day', muscles: fitting.flatMap((g) => g.muscles) } : null;
+  const everything = !whole && fitting.length > 1;
+  const groups = everything ? [ALL, ...fitting] : [...(whole ? [whole] : []), ...fitting, ALL];
+  let only: Kind | null = null;
+  const kind = (e: Exercise) => !only || kindOf(e) === only;
   const similar = o.about?.similar ?? [];
   // An exercise from outside the day's groups (abs on Push): the whole list.
-  const start = o.about ? groups.find((g) => inGroup(g, [o.about!.ex]).length) ?? ALL : groups[0];
+  const start = o.about ? fitting.find((g) => inGroup(g, [o.about!.ex]).length) ?? ALL : groups[0];
   let group = start;
   const title = o.title ?? `Add to ${o.day}`;
   const verb = o.icon === 'swap' ? 'Use' : 'Add';
@@ -70,40 +81,51 @@ export function openPick(ctx: Ctx, o: Pick): void {
 
   const search = h<HTMLInputElement>('input.text', { type: 'search', placeholder: 'Search', 'aria-label': 'Search exercises', autocomplete: 'off', enterKeyHint: 'search', oninput: () => { picked.at = -Infinity; draw(); list.scrollTop = 0; } });
   const chips = h('div.chips', { role: 'tablist', 'aria-label': 'Muscle groups' });
+  const kinds = h('div.chips.kinds', { role: 'group', 'aria-label': 'Equipment' });
+  const none = () => h('p.muted.pick-none', null, only ? `Nothing here with ${WITH[only]}.` : 'Nothing here yet.');
   const list = h('div.pick-list');
   const own = (text: string) => h('button.dashed.wide', { type: 'button', onclick: () => ownForm(text) }, icon('plus', 20), text ? `${verb} “${text}”` : 'Add your own');
 
   const draw = () => {
     const all = store.data.exercises;
     const text = search.value.trim();
+    const [at, atKind] = [chips.scrollLeft, kinds.scrollLeft];
     chips.replaceChildren(...groups.map((g) => {
       const on = !text && g === group;
       return h(on ? 'button.on' : 'button', { type: 'button', role: 'tab', 'aria-selected': String(on), onclick: () => { group = g; search.value = ''; draw(); list.scrollTop = 0; } }, g.label);
     }));
+    kinds.replaceChildren(...[{ id: null, label: 'Any' }, ...KINDS].map((k) => h(k.id === only ? 'button.on' : 'button', {
+      type: 'button', 'aria-pressed': String(k.id === only), onclick: () => { only = k.id; draw(); list.scrollTop = 0; },
+    }, k.label)));
+    [chips.scrollLeft, kinds.scrollLeft] = [at, atKind];
     if (text) {
       const inDay = o.inDay();
       const gone = o.gone?.() ?? [];
-      const found = searchExercises(text, all, (e) => (inDay.includes(e.id) ? null : gone.includes(e.id) || similar.some((s) => s.ex.id === e.id) ? 0 : lastLog(o.prior(), e.id) ? 1 : 2));
+      const found = searchExercises(text, all.filter(kind), (e) => (inDay.includes(e.id) ? null : gone.includes(e.id) || similar.some((s) => s.ex.id === e.id) ? 0 : lastLog(o.prior(), e.id) ? 1 : 2));
       const same = all.some((e) => e.name.toLowerCase() === text.toLowerCase());
-      list.replaceChildren(...found.map(row), ...(found.length ? [] : [h('p.muted.pick-none', null, 'Not in the list yet.')]), ...(same ? [] : [own(text)]));
+      list.replaceChildren(...found.map(row), ...(found.length ? [] : [only ? none() : h('p.muted.pick-none', null, 'Not in the list yet.')]), ...(same ? [] : [own(text)]));
       return;
     }
     const inDay = o.inDay();
     const before = (e: Exercise) => !inDay.includes(e.id) && !!lastLog(o.prior(), e.id);
-    const shown = group === ALL ? all : inGroup(group, all);
-    const top = group === start ? similar.map((s) => s.ex) : [];
-    const left = shown.filter((e) => !top.includes(e));
-    const done = left.filter(before);
-    const rest = left.filter((e) => !before(e));
+    const doneFirst = (l: Exercise[]) => [...l.filter(before), ...l.filter((e) => !before(e))];
+    const top = group === start ? similar.map((s) => s.ex).filter(kind) : [];
     const like = section('Similar', top);
-    if (top.length && group !== ALL) {
-      list.replaceChildren(...like, ...section(`More for ${group.label.toLowerCase()}`, [...done, ...rest]), own(''));
+    const left = all.filter((e) => kind(e) && !top.includes(e));
+    if (group === ALL || group === whole) {
+      const parts = bySection(group === ALL ? BODY : fitting, left);
+      const rest = group === ALL ? left.filter((e) => !parts.some((p) => p.list.includes(e))) : [];
+      const rows = [...like, ...parts.flatMap((p) => section(p.group.label, doneFirst(p.list))), ...section('Other', doneFirst(rest))];
+      list.replaceChildren(...rows, ...(rows.length ? [] : [none()]), own(''));
       return;
     }
-    const more = group === ALL
-      ? [...BODY.flatMap((b) => section(b.label, inGroup(b, rest.filter((e) => bodyGroup(e) === b)))), ...section('Other', rest.filter((e) => !bodyGroup(e)))]
-      : section(`${done.length ? 'More for' : 'For'} ${group.label.toLowerCase()}`, rest);
-    list.replaceChildren(...like, ...section('Done before', done), ...more, own(''));
+    const shown = inGroup(group, left);
+    const done = shown.filter(before);
+    const name = group.label.toLowerCase();
+    const rows = only ? [...like, ...section(`${top.length ? `More for ${name}` : group.label} with ${WITH[only]}`, doneFirst(shown))]
+      : top.length ? [...like, ...section(`More for ${name}`, doneFirst(shown))]
+      : [...section('Done before', done), ...section(`${done.length ? 'More for' : 'For'} ${name}`, shown.filter((e) => !before(e)))];
+    list.replaceChildren(...rows, ...(rows.length ? [] : [none()]), own(''));
   };
 
   /** Someone's own exercise: a name, and the muscle, so it counts on the muscle map. */
@@ -133,14 +155,14 @@ export function openPick(ctx: Ctx, o: Pick): void {
     show(true);
     if (!text) name.focus();
   };
-  const show = (own: boolean) => { search.hidden = own; chips.hidden = own; };
+  const show = (own: boolean) => { search.hidden = own; chips.hidden = own; kinds.hidden = own; };
 
   const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } },
     h('div.sheet.pick', { role: 'dialog', 'aria-label': title },
       h('div.pick-head', null, h('h2', null, title),
         h('button.round', { type: 'button', 'aria-label': 'Close', 'data-back': true, onclick: close }, icon('x', 22))),
       o.note ? h('p.muted.small.pick-note', null, o.note) : null,
-      search, chips, list));
+      search, chips, kinds, list));
   // Undo would change the day behind the open list.
   document.querySelectorAll('.toast.undo').forEach((x) => x.remove());
   draw();

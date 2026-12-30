@@ -5,14 +5,16 @@ import { defaultData } from './defaults';
 import { fitTo } from './fit';
 import { BEFORE_CHOICE, normalizeProgram, normalizeSettings } from './migrate';
 import { EXERCISE_MUSCLES } from './muscles';
-import { PLANS, ownDays, planOf, programFor, programFromDays, switchPlan } from './plans';
+import { PLANS, addDay, daysOf, dropDay, planOf, programFor, programFromDays, switchPlan } from './plans';
 import { canReplace, replaceInProgram, replacements } from './replace';
 import { nextDay } from './rotation';
 import { startSession } from './sessionBuilder';
-import { applyRefit, refit, standInsFor } from './standIn';
+import { standInsFor } from './standIn';
 import { summarize } from './records';
 import { log, session, sets } from './testkit';
-import type { AppData } from './types';
+import type { AppData, DayType, Program } from './types';
+import { fillDay } from './fill';
+import { dayName, dayTab, readyName } from '../ui/format';
 
 const NOW = Date.parse('2026-02-04T10:00:00Z');
 const withPlan = (id: string): AppData => ({ ...defaultData(), program: PLANS.find((p) => p.id === id)!.program?.() ?? programFromDays([{ name: 'Chest' }, { name: 'Back' }], null, []) });
@@ -27,8 +29,6 @@ describe('plans', () => {
       expect(new Set(ids).size).toBe(ids.length);
       expect(ids.every((x) => EXERCISE_MUSCLES[x] && d.exercises.some((e) => e.id === x)), ids.join()).toBe(true);
       expect(fitTo(s, d, 20, NOW).exercises.length).toBeLessThanOrEqual(ids.length);
-      const hurt = applyRefit(s, d, refit(s, d, ['knee']), ['knee']);
-      expect(hurt.exercises.length).toBeLessThanOrEqual(ids.length);
       expect(summarize(s, []).done).toBe(0);
       if (ids.length) {
         const to = replacements(d, day, ids[0])[0];
@@ -59,13 +59,15 @@ describe('plans', () => {
   });
 });
 
+const ready = (id: string) => PLANS.find((p) => p.id === id)!.program!();
+
 describe('changing the plan', () => {
   it('keeps the old plan with its changes, also through a backup, and brings it back', () => {
     let d: AppData = defaultData();
     d.settings.begun = true;
     d.program = replaceInProgram(d.program, 'b', 'squat', 'smith-squat', { repMin: 8, repMax: 12 });
     const mine = d.program;
-    d = { ...d, ...switchPlan(d, programFor('ul', d)!) };
+    d = { ...d, ...switchPlan(d, ready('ul')) };
     expect([planOf(d.program), d.settings.perWeek]).toEqual(['ul', 4]);
     d = parseBackupJson(toBackupJson(d, NOW));
     expect(programFor('full', d)).toEqual(mine);
@@ -76,14 +78,14 @@ describe('changing the plan', () => {
 
   it('a plan with workouts is kept even if no pick was ever saved', () => {
     const d = { ...defaultData(), sessions: [session('a', '2026-02-01T10:00:00Z', [log('squat', sets('60x8'))])] };
-    expect(switchPlan(d, programFor('ul', d)!).settings.kept).toEqual({ full: d.program });
+    expect(switchPlan(d, ready('ul')).settings.kept).toEqual({ full: d.program });
   });
 
-  it('the first pick keeps nothing, and a broken kept plan gives the ready-made one', () => {
+  it('the first pick keeps nothing, and a broken kept plan is set up again', () => {
     const d = defaultData();
-    expect(switchPlan(d, programFor('ppl', d)!).settings.kept).toEqual({});
+    expect(switchPlan(d, ready('ppl')).settings.kept).toEqual({});
     d.settings.kept = { ul: { order: ['upper'], days: {} }, ppl: defaultData().program, full: 3 } as never;
-    for (const id of ['full', 'ul', 'ppl'] as const) expect(programFor(id, d)).toEqual(PLANS.find((p) => p.id === id)!.program!());
+    for (const id of ['full', 'ul', 'ppl'] as const) expect(programFor(id, d)).toBeNull();
   });
 });
 
@@ -93,7 +95,7 @@ describe('own days', () => {
     const first = programFromDays([{ name: 'Chest' }, { name: 'Back' }], null, []);
     first.days[first.order[0]] = [chest];
     const past = [session('d7', '2026-01-01T10:00:00Z', [log('squat', sets('60x8'))])];
-    const [c, b] = ownDays(first);
+    const [c, b] = daysOf(first, (x) => dayName(first, x));
     const next = programFromDays([b, { name: 'Legs' }, c], first, past);
     expect(next.order.map((x) => next.names![x])).toEqual(['Back', 'Legs', 'Chest']);
     expect(next.days[c.id!]).toEqual([chest]);
@@ -105,6 +107,82 @@ describe('own days', () => {
     const s = startSession(d, d.program.order[1], NOW, 'x');
     expect(s.name).toBe('Back');
     expect(startSession(withPlan('ul'), 'upper', NOW, 'x').name).toBeUndefined();
+  });
+});
+
+describe('setting up days', () => {
+  const names = (l: { name: string }[]) => l.map((d) => d.name).join(', ');
+  const ppl = () => daysOf(ready('ppl'), readyName);
+  it('a second Push makes Push A and Push B, a third Push C, and taking them off undoes it', () => {
+    const two = addDay(ppl(), 'Push');
+    expect(names(two)).toBe('Push A, Pull, Legs, Push B');
+    const three = addDay(two, 'Push A');
+    expect(names(three)).toBe('Push A, Pull, Legs, Push B, Push C');
+    expect(names(addDay(dropDay(three, 3), 'Push'))).toBe('Push A, Pull, Legs, Push C, Push B');
+    expect(names(dropDay(two, 3))).toBe('Push, Pull, Legs');
+    expect(names(dropDay(two, 0))).toBe('Pull, Legs, Push');
+    expect(names(addDay([], 'Push B'))).toBe('Push B');
+    expect(names(addDay(ppl(), 'push b'))).toBe('Push, Pull, Legs, push b');
+    expect(names(addDay(daysOf(ready('full'), readyName), 'Full body A'))).toBe('Full body A, Full body B, Full body C, Full body D');
+    const full = daysOf(ready('full'), readyName);
+    expect(names(dropDay(dropDay(full, 2, full), 1, full))).toBe('Full body A');
+  });
+  it('starts empty, stays the same plan, and a day that stays keeps its exercises and its past', () => {
+    const p = programFromDays(addDay(ppl(), 'Push'), null, [], readyName);
+    expect(p.order).toEqual(['push', 'pull', 'legs', 'd1']);
+    expect(p.names).toEqual({ push: 'Push A', d1: 'Push B' });
+    expect(Object.values(p.days).flat()).toEqual([]);
+    expect([planOf(p), dayTab(p, 'push'), dayTab(p, 'pull')]).toEqual(['ppl', 'Push A', 'Pull']);
+    expect(planOf({ ...p, order: ['d1', 'push', 'pull', 'legs'] })).toBe('ppl');
+    const now = ready('ppl');
+    const more = programFromDays(addDay(daysOf(now, readyName), 'Push'), now, [], readyName);
+    expect(more.days.push).toEqual(now.days.push);
+    expect(more.days.d1).toEqual([]);
+    const d = { ...defaultData(), program: more };
+    expect(parseBackupJson(toBackupJson(d, NOW)).program).toEqual(more);
+    expect(programFromDays([{ name: 'X' }], null, [], readyName, [{ order: ['d4'], days: {} } as Program, {} as Program]).order).toEqual(['d5']);
+  });
+  it('a day taken off and put back is still the same day', () => {
+    const before = ppl();
+    expect(addDay(dropDay(before, 1, before), 'Pull', before).at(-1)).toEqual({ id: 'pull', name: 'Pull' });
+  });
+  it('changing the days keeps the number of workouts someone set', () => {
+    const d = { ...defaultData(), program: ready('ppl') };
+    d.settings = { ...d.settings, begun: true, perWeek: 5 };
+    expect(switchPlan(d, programFromDays(addDay(ppl(), 'Push'), d.program, [], readyName)).settings).toMatchObject({ perWeek: 5, kept: {} });
+    d.settings.perWeek = 3;
+    expect(switchPlan(d, programFromDays(addDay(ppl(), 'Push'), d.program, [], readyName)).settings.perWeek).toBe(4);
+  });
+});
+
+describe('fill it for me', () => {
+  const all = defaultData().exercises;
+  const make = (...names: string[]) => names.reduce<{ p: Program; at: (i: number) => string[] }>((x, _, i) => {
+    const day = x.p.order[i];
+    x.p.days[day] = fillDay(x.p, day, (d: DayType) => x.p.names?.[d] ?? '', all, []);
+    return x;
+  }, (() => { const p = programFromDays(names.map((name) => ({ name })), null, []); return { p, at: (i: number) => p.days[p.order[i]].flatMap((s) => s.options.map((o) => o.exerciseId)) }; })());
+  it('gives the ready-made day first, and other exercises for a second one', () => {
+    const { p, at } = make('Push A', 'Pull', 'Legs', 'Push B', 'Push C');
+    expect(p.days.d1).toEqual(ready('ppl').days.push);
+    expect(p.days.d3).toEqual(ready('ppl').days.legs);
+    expect(at(3).filter((x) => at(0).includes(x))).toEqual([]);
+    expect(at(4).filter((x) => [...at(0), ...at(3)].includes(x))).toEqual([]);
+    expect(at(4).length).toBeGreaterThan(3);
+    const full = make('Full body A', 'Full body B', 'Full body C', 'Full body D');
+    expect([full.p.days.d1, full.p.days.d2, full.p.days.d3]).toEqual(['a', 'b', 'c'].map((x) => ready('full').days[x]));
+  });
+  it.each(['Push', 'Pull', 'Legs', 'Upper', 'Lower', 'Full body', 'Chest', 'Back', 'Shoulders', 'Arms', 'Abs', 'Monday', 'Selja päev', 'Back & Biceps'])('%s: known exercises, none twice, never what someone does not want', (name) => {
+    const { p, at } = make(`${name} A`, `${name} B`);
+    for (const i of [0, 1]) {
+      expect(at(i).length, `${name} ${i}: ${at(i)}`).toBeGreaterThanOrEqual(4);
+      expect(new Set(at(i)).size).toBe(at(i).length);
+      expect(at(i).every((id) => all.some((e) => e.id === id))).toBe(true);
+    }
+    if (process.env.SHOW) console.log(name, at(0).join(' '), '|', at(1).join(' '));
+    p.days.d1 = [];
+    const never = at(1).slice(0, 2);
+    expect(fillDay(p, 'd1', (d) => p.names![d], all, never).flatMap((s) => s.options.map((o) => o.exerciseId)).filter((x) => never.includes(x))).toEqual([]);
   });
 });
 

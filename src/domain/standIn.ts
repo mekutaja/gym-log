@@ -1,10 +1,8 @@
-import { tooMuch, worst } from './joints';
-import { EXERCISE_MUSCLES, MUSCLE_LABEL, type Muscle } from './muscles';
 import { findOption } from './program';
 import { lastLog, newExerciseLog } from './sessionBuilder';
 import { withSuggestion } from './suggest';
 import { dayTarget, isMain, trainTarget } from './training';
-import type { AppData, Area, Exercise, ExerciseLog, Session, Target } from './types';
+import type { AppData, Exercise, ExerciseLog, Session, Target } from './types';
 
 type Move =
   | 'press' | 'fly' | 'overhead' | 'pull' | 'row' | 'side' | 'rear' | 'triceps' | 'curl'
@@ -14,7 +12,7 @@ type Station = 'cable' | 'pulldown' | 'barbell' | 'smith' | 'dumbbell' | 'floor'
 /**
  * How each exercise moves, what it needs, and its tier: 4 S+, 3 S, 2 A, 1 B, 0 not found or unclear
  * (docs/research/nippard-tiers.md, from search summaries). -1: a popular lift added for others; offered after the rest
- * until it has been done once. Tiers rank muscle growth, not what is kind to a joint.
+ * until it has been done once. Tiers rank muscle growth.
  */
 const INFO: Record<string, [move: Move, station: Station, tier: number]> = {
   'machine-chest-press': ['press', 'machine', 4],
@@ -137,9 +135,9 @@ export const MAX_STAND_INS = 3;
 
 /**
  * Exercises to do instead, best first: same movement before a related one, then equipment other than the one
- * that is taken, then the higher tier, then one done before. Nothing that is already in the workout, that this person never wants, or that loads a sore spot a lot. When something is sore, the least load on it comes first.
+ * that is taken, then the higher tier, then one done before. Nothing that is already in the workout or that this person never wants.
  */
-export function standInsFor(id: string, session: Session, data: AppData, sore: Area[] = session.sore ?? []): Exercise[] {
+export function standInsFor(id: string, session: Session, data: AppData): Exercise[] {
   const info = INFO[id];
   if (!info) return [];
   const [move, station] = info;
@@ -147,12 +145,11 @@ export function standInsFor(id: string, session: Session, data: AppData, sore: A
   const moves = [move, ...NEXT[move]];
   const score = (e: Exercise) => {
     const [m, st, tier] = INFO[e.id];
-    const load = sore.length ? -(worst(e.id, sore, data.settings.joints)?.load ?? 0) : 0;
     const done = lastLog(data.sessions, e.id, session.id) ? 1 : 0;
-    return [tier < 0 && !done ? 0 : 1, -moves.indexOf(m), load, st === station ? 0 : 1, tier, done];
+    return [tier < 0 && !done ? 0 : 1, -moves.indexOf(m), st === station ? 0 : 1, tier, done];
   };
   return data.exercises
-    .filter((e) => !used.has(e.id) && INFO[e.id] && !data.settings.never.includes(e.id) && moves.includes(INFO[e.id][0]) && !tooMuch(e.id, sore, data.settings.joints))
+    .filter((e) => !used.has(e.id) && INFO[e.id] && !data.settings.never.includes(e.id) && moves.includes(INFO[e.id][0]))
     .map((e) => ({ e, s: score(e) }))
     .sort((a, b) => a.s.map((v, i) => b.s[i] - v).find((d) => d !== 0) ?? 0)
     .slice(0, MAX_STAND_INS)
@@ -218,72 +215,4 @@ export function backToPlanned(index: number, session: Session, data: AppData): {
   const back = { ...freshLog(ex, target, count, session, data), ...(plain.alts ? { alts: plain.alts } : {}), note: kept.length ? '' : log.note };
   exercises.splice(index, 1, ...mine, back);
   return { exercises, at: index + mine.length };
-}
-
-export interface RefitItem {
-  /** The exercise in the current list. */
-  index: number;
-  /** same: stays. swap: same or related muscles. other: a different muscle. out: nothing fits. */
-  state: 'same' | 'swap' | 'other' | 'out';
-  ex?: Exercise;
-  why: string;
-}
-
-/**
- * What to change when something hurts: every exercise that loads a sore spot a lot is swapped.
- * If no exercise for its muscles avoids the spot, a different muscle is trained instead, one extra per muscle.
- * keep: exercises the owner put back.
- */
-export function refit(session: Session, data: AppData, sore: Area[], keep: Set<string> = new Set()): RefitItem[] {
-  const notes = data.settings.joints;
-  const name = (a: Area) => (a === 'back' ? 'lower back' : a);
-  const items: RefitItem[] = session.exercises.map((log, index) => {
-    const w = worst(log.exerciseId, sore, notes);
-    if (!openSets(log) || keep.has(log.exerciseId) || (w?.load ?? 0) < 2) return { index, state: 'same', why: '' };
-    return { index, state: 'out', why: `loads your ${name(w!.area)}` };
-  });
-  const picked: ExerciseLog[] = [];
-  const view = (): Session => ({ ...session, exercises: [...session.exercises, ...picked] });
-  const take = (it: RefitItem, ex: Exercise, state: 'swap' | 'other') => {
-    it.ex = ex;
-    it.state = state;
-    picked.push({ exerciseId: ex.id, target: null, sets: [], note: '' });
-  };
-  // Same muscles first for every exercise, so an extra never takes another one's best stand-in.
-  for (const it of items)
-    if (it.state === 'out') {
-      const ex = standInsFor(session.exercises[it.index].exerciseId, view(), data, sore)[0];
-      if (ex) take(it, ex, 'swap');
-    }
-  const extra = new Set<Muscle>();
-  for (const it of items) {
-    if (it.state !== 'out') continue;
-    const used = new Set(view().exercises.flatMap((l) => [l.exerciseId, l.insteadOf ?? '']));
-    const today = (m: Muscle) => items.reduce((n, o) => {
-      const id = o.state === 'same' ? session.exercises[o.index].exerciseId : o.ex?.id;
-      return n + (id && EXERCISE_MUSCLES[id]?.primary.includes(m) ? session.exercises[o.index].sets.length : 0);
-    }, 0);
-    const best = data.exercises
-      .filter((e) => INFO[e.id] && !data.settings.never.includes(e.id) && !used.has(e.id) && !tooMuch(e.id, sore, notes) && EXERCISE_MUSCLES[e.id]?.primary.length && !EXERCISE_MUSCLES[e.id].primary.some((m) => extra.has(m)))
-      .map((e) => ({ e, s: [-(worst(e.id, sore, notes)?.load ?? 0), -today(EXERCISE_MUSCLES[e.id].primary[0]), INFO[e.id][2]] }))
-      .sort((a, b) => a.s.map((v, i) => b.s[i] - v).find((d) => d !== 0) ?? 0)[0]?.e;
-    if (!best) continue;
-    take(it, best, 'other');
-    for (const m of EXERCISE_MUSCLES[best.id].primary) extra.add(m);
-    it.why += `, and so does everything similar. Extra ${MUSCLE_LABEL[EXERCISE_MUSCLES[best.id].primary[0]].toLowerCase()} instead`;
-  }
-  return items;
-}
-
-/** The workout with those changes. Logged sets stay. */
-export function applyRefit(session: Session, data: AppData, items: RefitItem[], sore: Area[]): Session {
-  const next: Session = { ...session, exercises: [...session.exercises], sore };
-  // From the end, so earlier positions stay valid.
-  for (const it of [...items].reverse()) {
-    if (it.state === 'same') continue;
-    const log = next.exercises[it.index];
-    if (it.ex) next.exercises = useStandIn(it.index, it.ex, next, data).exercises;
-    else next.exercises.splice(it.index, 1, ...(log.sets.some((s) => s.done) ? [{ ...log, sets: log.sets.filter((s) => s.done) }] : []));
-  }
-  return next;
 }

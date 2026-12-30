@@ -27,6 +27,8 @@ interface Rows {
   /** Missing: rows can only be removed. */
   move?: (from: number, to: number) => void;
   remove: (i: number) => void;
+  /** What scrolls, if not the page. */
+  scroller?: () => HTMLElement;
 }
 
 /** The line around a held row starts this late, so a tap or a scroll doesn't flash. */
@@ -59,6 +61,7 @@ function lineAround(li: HTMLElement): SVGSVGElement {
 /** Hold a row, or pull its handle, to move it; swipe it left for a bin. Each li has its row in .slot-row. */
 export function movableRows(list: HTMLElement, o: Rows): void {
   list.classList.add('rows');
+  const scrolled = () => (o.scroller ? o.scroller().scrollTop : window.scrollY);
   const items = () => [...list.children] as HTMLElement[];
   const rowOf = (li: HTMLElement) => li.querySelector<HTMLElement>('.slot-row')!;
   let press: { id: number; x: number; y: number; i: number; li: HTMLElement; at: number; lastY: number; grip: boolean; hold: number; from: number } | null = null;
@@ -112,7 +115,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
 
   const place = () => {
     if (!press || !drag) return;
-    const by = drag.y + window.scrollY - drag.startY;
+    const by = drag.y + scrolled() - drag.startY;
     const { tops, heights } = drag;
     const from = press.i;
     const mid = tops[from] + heights[from] / 2 + by;
@@ -129,7 +132,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
   const scrollAtEdge = () => {
     if (!drag) return;
     const over = drag.y < EDGE ? drag.y - EDGE : drag.y > innerHeight - EDGE ? drag.y - innerHeight + EDGE : 0;
-    if (over) { window.scrollBy(0, over / 8); place(); }
+    if (over) { (o.scroller?.() ?? window).scrollBy(0, over / 8); place(); }
     drag.raf = requestAnimationFrame(scrollAtEdge);
   };
   const lift = () => {
@@ -142,7 +145,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     mode = 'drag';
     const rects = items().map((li) => li.getBoundingClientRect());
     // From where the finger is now, so the row doesn't jump if it slipped.
-    drag = { to: press.i, y: press.lastY, startY: press.lastY + window.scrollY, tops: rects.map((r) => r.top + window.scrollY), heights: rects.map((r) => r.height), raf: 0 };
+    drag = { to: press.i, y: press.lastY, startY: press.lastY + scrolled(), tops: rects.map((r) => r.top + scrolled()), heights: rects.map((r) => r.height), raf: 0 };
     list.classList.add('dragging');
     press.li.classList.add('lifted');
     tick();

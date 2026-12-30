@@ -19,8 +19,10 @@ const DAY_LABEL: Record<string, string> = {
 };
 /** A day of the plan: "Full body A", "Upper", or the name someone gave it. */
 export const dayName = (p: Program, d: DayType) => p.names?.[d] ?? DAY_LABEL[d] ?? 'Own day';
+/** What a ready day is called when nobody gave it a name. */
+export const readyName = (d: DayType) => DAY_LABEL[d] ?? 'Own day';
 /** For tabs and buttons: "Day A", "Upper". */
-export const dayTab = (p: Program, d: DayType) => (d === 'a' || d === 'b' || d === 'c' ? `Day ${d.toUpperCase()}` : dayName(p, d));
+export const dayTab = (p: Program, d: DayType) => (p.names?.[d] ? p.names[d] : d === 'a' || d === 'b' || d === 'c' ? `Day ${d.toUpperCase()}` : dayName(p, d));
 /** A workout keeps the name its day had. */
 export const sessionName = (s: Pick<Session, 'day' | 'name'>) => s.name ?? DAY_LABEL[s.day] ?? 'Own day';
 

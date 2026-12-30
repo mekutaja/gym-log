@@ -111,14 +111,11 @@ export interface Session {
   /** Set when the workout is finished; unset while in progress. */
   finishedAt?: number;
   exercises: ExerciseLog[];
-  /** Spots that hurt that day, so swaps during the workout avoid them too. */
-  sore?: Area[];
+  /** From when the app had "Something hurts": spots that hurt that day. Those swaps don't count as a habit. */
+  sore?: string[];
   /** Taken out for lack of time, so it can come back: where it was, and the sets. */
   cut?: { at: number; log: ExerciseLog }[];
 }
-
-/** A spot that can hurt. */
-export type Area = 'shoulder' | 'elbow' | 'wrist' | 'back' | 'hip' | 'knee';
 
 export type WeightGoal = 'lose' | 'keep' | 'gain';
 
@@ -139,8 +136,8 @@ export interface Settings {
   trackRir: boolean;
   /** What bodyweight should do. null = not asked yet, 'none' = skipped the question. */
   weightGoal: WeightGoal | 'none' | null;
-  /** Per spot: exercises the owner said hurt it, or are fine for it. */
-  joints: Partial<Record<Area, Record<string, 'hurts' | 'fine'>>>;
+  /** From when the app had "Something hurts". Not used, but kept with the data. */
+  joints: Record<string, unknown>;
   /** Swaps the app already asked to make permanent. */
   askedSwaps: string[];
   /** Exercises this person never wants offered. */

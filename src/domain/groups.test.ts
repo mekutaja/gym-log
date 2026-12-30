@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromCsv } from '../data/csv';
 import { defaultData, defaultExercises } from './defaults';
-import { BODY, bodyGroup, groupsFor, inGroup, searchExercises } from './groups';
+import { BODY, KINDS, bySection, kindOf, bodyGroup, groupsFor, inGroup, searchExercises } from './groups';
 import { normalizeExercises } from './migrate';
 import { EXERCISE_MUSCLES, muscleWeek } from './muscles';
 import { log, session, sets } from './testkit';
@@ -35,6 +35,22 @@ describe('exercise groups', () => {
   it('never shows chest or triceps exercises among the pulling groups', () => {
     const pull = groupsFor('Pull').flatMap((x) => inGroup(x, all));
     expect(pull.filter((e) => EXERCISE_MUSCLES[e.id].primary.some((m) => m === 'chest' || m === 'triceps'))).toEqual([]);
+  });
+  it('sorts a day by muscle, each exercise once, under its first muscle', () => {
+    const push = bySection(groupsFor('Push A'), all);
+    expect(push.map((p) => p.group.label)).toEqual(['Chest', 'Shoulders', 'Triceps']);
+    const ids = push.flatMap((p) => p.list.map((e) => e.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(push[0].list.map((e) => e.id)).toContain('dips');
+    expect(push[2].list.map((e) => e.id)).not.toContain('dips');
+    expect(bySection(BODY, all).flatMap((p) => p.list)).toHaveLength(113);
+  });
+  it('knows what every exercise is done with', () => {
+    const kind = (id: string) => kindOf(all.find((e) => e.id === id)!);
+    expect(all.filter((e) => !kindOf(e))).toEqual([]);
+    expect(['bench-press', 'ez-bar-curl', 'db-fly', 'cable-fly', 'push-up', 'smith-squat'].map(kind)).toEqual(['barbell', 'barbell', 'dumbbell', 'machine', 'body', 'machine']);
+    expect(kindOf({ id: 'mine', name: 'Mine', region: 'upper', incrementKg: 2.5, muscle: 'chest', equipment: 'other' })).toBeNull();
+    if (process.env.SHOW) for (const k of KINDS) console.log(k.label, all.filter((e) => kindOf(e) === k.id).map((e) => e.name).join(', '));
   });
   it("finds a friend's exercises by the names in his own sheet", () => {
     const want: Record<string, string> = {

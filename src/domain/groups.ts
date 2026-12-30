@@ -1,4 +1,4 @@
-import { MUSCLE_LABEL, workOf, type Muscle } from './muscles';
+import { EXERCISE_MUSCLES, MUSCLE_LABEL, workOf, type Muscle } from './muscles';
 import { POPULAR } from './popular';
 import type { Exercise } from './types';
 
@@ -76,6 +76,32 @@ export function inGroup(group: Group, exercises: Exercise[]): Exercise[] {
   const known = (e: Exercise) => { const i = FAMILIAR.indexOf(e.id); return i < 0 ? 1 : 0; };
   return exercises.map((e) => ({ e, r: rank(e), k: known(e) })).filter((x) => x.r >= 0)
     .sort((a, b) => a.r - b.r || a.k - b.k).map((x) => x.e);
+}
+
+/** An exercise list under headings, each exercise once: under the group of its first muscle, if there is one. */
+export function bySection(groups: Group[], exercises: Exercise[]): { group: Group; list: Exercise[] }[] {
+  const seen = new Set<string>();
+  const first = (e: Exercise) => workOf(e.id, [e])?.primary[0];
+  return groups.map((group) => {
+    const list = inGroup(group, exercises).filter((e) => {
+      const m = first(e);
+      return !seen.has(e.id) && (!m || group.muscles.includes(m) || !groups.some((x) => x.muscles.includes(m)));
+    });
+    list.forEach((e) => seen.add(e.id));
+    return { group, list };
+  });
+}
+
+export type Kind = 'barbell' | 'dumbbell' | 'machine' | 'body';
+export const KINDS: { id: Exclude<Kind, 'body'>; label: string }[] = [
+  { id: 'barbell', label: 'Barbell' }, { id: 'dumbbell', label: 'Dumbbell' }, { id: 'machine', label: 'Machine, cable' },
+];
+/** What an exercise is done with. Bodyweight ones show under Any only. null: someone's own exercise that doesn't say. */
+export function kindOf(e: Exercise): Kind | null {
+  if (e.bodyweight) return 'body';
+  if (e.equipment === 'dumbbell') return 'dumbbell';
+  if (e.equipment === 'barbell' || /\bEZ bar\b/i.test(e.name)) return 'barbell';
+  return EXERCISE_MUSCLES[e.id] || NOT_ON_MAP[e.id] ? 'machine' : null;
 }
 
 /** Other names people search for. */
