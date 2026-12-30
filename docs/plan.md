@@ -305,6 +305,21 @@ Why: a friend's feedback, the plans had other exercises than theirs, so most had
 Owner's choice, so the project's other sessions can use them: `tests/browser/`, run with `npm run test:browser`. Run by hand,
 not on every publish, so publishing stays fast. Data is made up; a friend's real log was used before and stays out of the repo.
 
+## 3w. Delts, inner thigh and missing exercises (planned 30.12.2026, not built, waits for the owner's go)
+Checked against a friend's exercise list: 77 names, 69 fit an exercise the app has, 8 need 7 new ones. The log itself stays out of the repo.
+- **Delts:** "Shoulders" in the exercise list becomes "Delts", front, side and rear together, on Push too. Each exercise there has a
+  small tag: Front, Side or Rear, from its first muscle. Owner picked B of three (A headings, C a second row of buttons).
+  Pull keeps its Rear delts button. A day called Shoulders keeps its name.
+- **Inner thigh** gets a button on leg days (Hip adduction shows only under All and search now). Still not on the muscle map.
+- **Deadlift** is also listed under Back. It counts for the same muscles as before.
+- **New, because weights differ between machines** (owner: yes): Low row machine, Upper back machine, Pulldown machine.
+- **New, missing:** Rope biceps curl, Belt squat, One-leg extension, Calf raise on hack squat.
+- **Unclear names** (owner: "just use the most understandable one"): Smith chest press is the flat Smith machine bench press; the two
+  shoulder press machines are Machine shoulder press; multi fly and delts machine are Machine lateral raise; cable wide raise is
+  One-arm cable lateral raise; seated abs is Machine crunch; leg raises are Hanging leg raise, "(down)" Lying leg raise.
+- Search learns those names, and "low row", "facepull", "prone leg curl", "rope".
+- Later, maybe: a place in a day that says "any chest exercise". Needs its own plan.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
