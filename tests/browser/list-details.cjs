@@ -164,6 +164,7 @@ const ok = (n, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', n, v ? '' : JSON.s
         await p.locator('.pick input').first().fill(long);
         await p.locator('.pick-list .dashed').tap();
         await p.locator('.pick-own select').selectOption('chest');
+        await p.locator('.pick-own').getByRole('radio', { name: 'Press' }).tap();
         await p.locator('.pick-own .primary').tap();
         await w(450);
         await X();

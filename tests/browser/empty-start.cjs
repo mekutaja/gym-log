@@ -196,6 +196,7 @@ const J = {
     await p.locator('.pick-list .dashed').tap();
     await w(p);
     await p.locator('.pick-own select').selectOption('chest');
+    await p.locator('.pick-own').getByRole('radio', { name: 'Press' }).tap();
     await p.locator('.pick-own .primary').tap();
     await w(p, 300);
     ok(
