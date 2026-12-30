@@ -241,6 +241,10 @@ export function defaultData(): AppData {
   };
 }
 
+const BUILT_IN = new Set(CATALOG.map(([id]) => id));
+/** Added by someone themselves, or by a CSV import. */
+export const isOwn = (e: Exercise): boolean => !BUILT_IN.has(e.id);
+
 export function defaultSettings(): Settings {
   return {
     restSec: { compound: 150, isolation: 90 },

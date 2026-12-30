@@ -1,12 +1,11 @@
+import { workOf } from './muscles';
+import { ownMoves, type Move } from './ownMoves';
 import { findOption } from './program';
 import { lastLog, newExerciseLog } from './sessionBuilder';
 import { withSuggestion } from './suggest';
 import { dayTarget, isMain, trainTarget } from './training';
 import type { AppData, Exercise, ExerciseLog, Session, Target } from './types';
 
-type Move =
-  | 'press' | 'fly' | 'overhead' | 'pull' | 'row' | 'side' | 'rear' | 'triceps' | 'curl'
-  | 'squat' | 'lunge' | 'hinge' | 'hamcurl' | 'glute' | 'calf' | 'core';
 type Station = 'cable' | 'pulldown' | 'barbell' | 'smith' | 'dumbbell' | 'floor' | 'machine' | 'legpress' | 'preacher' | 'backext';
 
 /**
@@ -133,24 +132,51 @@ const NEXT: Record<Move, Move[]> = {
 
 export const MAX_STAND_INS = 3;
 
+interface Info {
+  /** The movement, or for someone's own exercise without an answer every one its muscle has. Empty: none that swaps go by. */
+  moves: Move[];
+  station?: Station;
+  tier: number;
+}
+/** Someone added it because they do it, so it goes with the good ones. */
+const OWN_TIER = 3;
+
+function infoOf(e: Exercise): Info | null {
+  const known = INFO[e.id];
+  if (known) return { moves: [known[0]], station: known[1], tier: known[2] };
+  const own = ownMoves(e);
+  if (!own.length || workOf(e.id, [e])?.primary[0] !== e.muscle) return null;
+  const station = e.equipment === 'barbell' || e.equipment === 'dumbbell' ? e.equipment : undefined;
+  return { moves: [...new Set(own.flatMap((x) => x.move ?? []))], station, tier: OWN_TIER };
+}
+
 /**
  * Exercises to do instead, best first: same movement before a related one, then equipment other than the one
  * that is taken, then the higher tier, then one done before. Nothing that is already in the workout, was cut from it for time, or that this person never wants.
+ * Someone's own exercise with a movement the table doesn't have (a front raise, a shrug) gets what works the same muscle most.
  */
 export function standInsFor(id: string, session: Session, data: AppData): Exercise[] {
-  const info = INFO[id];
+  const ex = data.exercises.find((e) => e.id === id);
+  const info = ex && infoOf(ex);
   if (!info) return [];
-  const [move, station] = info;
   const used = new Set([id, ...[...session.exercises, ...(session.cut ?? []).map((c) => c.log)].flatMap((l) => [l.exerciseId, l.insteadOf ?? ''])]);
-  const moves = [move, ...NEXT[move]];
-  const score = (e: Exercise) => {
-    const [m, st, tier] = INFO[e.id];
-    const done = lastLog(data.sessions, e.id, session.id) ? 1 : 0;
-    return [tier < 0 && !done ? 0 : 1, -moves.indexOf(m), st === station ? 0 : 1, tier, done];
+  const moves = [...info.moves, ...info.moves.flatMap((m) => NEXT[m])];
+  /** How far from the same movement: 0 is the same, null something else. */
+  const distance = (e: Exercise, i: Info | null): number | null => {
+    if (!info.moves.length) return workOf(e.id, [e])?.primary[0] !== ex.muscle ? null : i?.moves.length ? 1 : 0;
+    const at = (i?.moves ?? []).map((m) => moves.indexOf(m)).filter((n) => n >= 0);
+    return at.length ? Math.min(...at) : null;
   };
   return data.exercises
-    .filter((e) => !used.has(e.id) && INFO[e.id] && !data.settings.never.includes(e.id) && moves.includes(INFO[e.id][0]))
-    .map((e) => ({ e, s: score(e) }))
+    .filter((e) => !used.has(e.id) && !data.settings.never.includes(e.id))
+    .flatMap((e) => {
+      const i = infoOf(e);
+      const far = distance(e, i);
+      if (far === null) return [];
+      const tier = i?.tier ?? 0;
+      const done = lastLog(data.sessions, e.id, session.id) ? 1 : 0;
+      return [{ e, s: [tier < 0 && !done ? 0 : 1, -far, i?.station && i.station === info.station ? 0 : 1, tier, done] }];
+    })
     .sort((a, b) => a.s.map((v, i) => b.s[i] - v).find((d) => d !== 0) ?? 0)
     .slice(0, MAX_STAND_INS)
     .map((x) => x.e);

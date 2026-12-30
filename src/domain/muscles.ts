@@ -1,5 +1,6 @@
 import { weekStartKey } from '../lib/dates';
 import { loggedSets } from './metrics';
+import { saidMove } from './ownMoves';
 import type { Exercise, Session } from './types';
 
 export const MUSCLES = [
@@ -133,10 +134,11 @@ export const EXERCISE_MUSCLES: Record<string, Work> = {
   'russian-twist': ABS, 'side-bend': ABS, 'heel-taps': ABS,
 };
 
-/** What an exercise works: the table, or for someone's own exercise the muscle they picked. */
+/** What an exercise works: the table, or for someone's own exercise the muscle they picked and the helpers of its movement. */
 export function workOf(id: string, exercises: Exercise[]): Work | undefined {
-  const own = EXERCISE_MUSCLES[id] ? undefined : exercises.find((e) => e.id === id)?.muscle;
-  return own && MUSCLES.includes(own) ? { primary: [own] } : EXERCISE_MUSCLES[id];
+  if (EXERCISE_MUSCLES[id]) return EXERCISE_MUSCLES[id];
+  const own = exercises.find((e) => e.id === id);
+  return own?.muscle && MUSCLES.includes(own.muscle) ? { primary: [own.muscle], secondary: saidMove(own)?.helps } : undefined;
 }
 
 export interface MuscleWeek {

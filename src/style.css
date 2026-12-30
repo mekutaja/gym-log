@@ -608,6 +608,10 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .pick-none { margin: 18px 0 0; }
 .pick-own { display: grid; gap: 14px; margin-top: 4px; }
 .pick-own .row { justify-content: flex-end; }
+.own-seg { margin: 0; background: var(--surface-2); }
+.slot-edit .own-seg { background: var(--surface-3); }
+.own-seg .seg-btn { padding: 0 6px; }
+.own-like { min-height: 19px; font-size: 14px; font-weight: 400; }
 
 /* ---------- Start over ---------- */
 .start-over-btn { margin-top: 12px; }
