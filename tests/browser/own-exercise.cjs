@@ -49,6 +49,19 @@ const test = async (p, log) => {
   await edit.getByRole('button', { name: 'Save' }).tap();
   await w(p);
   ok('earlier one completed', (await mine())?.move === 'press', await mine());
+  // A changed muscle without its movement must not drop the saved answers.
+  await open('Floor press');
+  const muscle = edit.locator('select').first();
+  await muscle.selectOption('lats');
+  await edit.getByRole('button', { name: 'Save' }).tap();
+  ok('asks before dropping the movement', await p.getByText('Choose how it moves').isVisible());
+  await muscle.selectOption('');
+  await edit.getByRole('button', { name: 'Save' }).tap();
+  ok('nor the muscle', (await mine())?.muscle === 'chest' && (await mine()).move === 'press', await mine());
+  await muscle.selectOption('chest');
+  ok('the saved movement comes back', (await edit.getByRole('radio', { name: 'Press' }).getAttribute('aria-checked')) === 'true');
+  await edit.getByRole('button', { name: 'Save' }).tap();
+  await w(p);
   await open('Floor press');
   await edit.getByRole('button', { name: 'Replace' }).tap();
   await w(p);

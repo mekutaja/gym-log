@@ -3,6 +3,7 @@ import { parseBackupJson, toBackupJson } from '../data/backup';
 import { defaultData, isOwn } from './defaults';
 import { MUSCLES, muscleWeek, workOf } from './muscles';
 import { OWN_MOVES } from './ownMoves';
+import { standInLog } from './standIn';
 import { standInsFor, useStandIn } from './standIn';
 import { log, session, sets } from './testkit';
 import type { AppData, Exercise } from './types';
@@ -59,6 +60,44 @@ describe("someone's own exercise", () => {
     expect(back.exercises.find((e) => e.id === 'mine')).toMatchObject({ muscle: 'chest', move: 'press' });
     expect(back.sessions[0].exercises[0]).toMatchObject({ exerciseId: 'mine', insteadOf: 'bench-press' });
     expect(() => ids(make(own({ muscle: 'toString' as never, move: 'x' })), 'mine')).not.toThrow();
+  });
+
+  it('keeps the saved ids', () => {
+    expect(MUSCLES.flatMap((muscle) => OWN_MOVES[muscle].map((x) => `${muscle}:${x.id}`))).toEqual([
+      'chest:press', 'chest:fly', 'frontDelt:press', 'frontDelt:raise', 'sideDelt:raise', 'rearDelt:fly', 'biceps:curl',
+      'triceps:extension', 'triceps:press', 'forearms:grip', 'abs:core', 'lats:pull', 'lats:row', 'upperBack:row', 'upperBack:shrug',
+      'lowerBack:hinge', 'glutes:thrust', 'glutes:hinge', 'glutes:lunge', 'quads:squat', 'quads:lunge', 'quads:extension',
+      'hamstrings:curl', 'hamstrings:hinge', 'calves:raise',
+    ]);
+  });
+
+  it('swapped in for a main lift keeps heavy reps if it moves like a big one', () => {
+    const reps = (e: Exercise) => {
+      const d = make(e);
+      const s = session('a', '2026-12-30T10:00:00Z', [log('bench-press', sets('60'), { sets: 3, repMin: 6, repMax: 10 })]);
+      return standInLog(0, e, s, d).target;
+    };
+    expect(reps(own({ muscle: 'chest', move: 'press', compound: false }))).toMatchObject({ repMin: 6, repMax: 10 });
+    expect(reps(own({ muscle: 'chest', move: 'fly' }))).toMatchObject({ repMin: 10, repMax: 15 });
+    expect(reps(own({ muscle: 'chest' }))).toMatchObject({ repMin: 10, repMax: 15 });
+  });
+
+  it('a knee extension is like leg extension, with squats after', () => {
+    const d = make(own({ muscle: 'quads', move: 'extension', region: 'lower' }));
+    expect(ids(d, 'mine')[0]).toBe('leg-extension');
+    expect(ids(d, 'leg-extension')).toContain('mine');
+    expect(ids(d, 'squat')).not.toContain('mine');
+  });
+
+  it('a triceps press gets triceps exercises first', () => {
+    const d = make(own({ muscle: 'triceps', move: 'press' }));
+    expect(ids(d, 'mine').slice(0, 2).sort()).toEqual(['close-grip-bench-press', 'dips']);
+    expect(ids(d, 'bench-press')).not.toContain('mine');
+  });
+
+  it('is offered back by the built-in raise and shrugs', () => {
+    expect(ids(make(own({ muscle: 'frontDelt', move: 'raise' })), 'front-raise')).toContain('mine');
+    expect(ids(make(own({ muscle: 'upperBack', move: 'shrug' })), 'db-shrug')).toContain('mine');
   });
 
   it('is told apart from the built-in ones', () => {

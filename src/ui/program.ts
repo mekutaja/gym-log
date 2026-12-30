@@ -159,6 +159,13 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           ctx.toast(called ? `There is already an exercise called ${called}` : 'Give the exercise a name');
           return;
         }
+        // A changed muscle is answered in full, or saving would drop the old answers without a word.
+        // One added before the questions can still be saved as it is.
+        const missing = own?.changed() ? own.missing() : null;
+        if (missing) {
+          ctx.toast(missing);
+          return;
+        }
         if (ex) void store.updateExercise({ ...ex, name: called, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound', equipment: equip.value as Equipment, ...own?.value() });
         const options = slot.options.map((x, n): SlotOption => (n === j ? { ...x, sets: s, repMin: a, repMax: b } : x));
         editing = slot.role === 'rotate' ? { slot: i, opt: -1 } : null;

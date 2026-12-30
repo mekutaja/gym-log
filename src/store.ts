@@ -71,9 +71,10 @@ export class Store {
     const clean = name.trim();
     const found = this.data.exercises.find((e) => e.name.toLowerCase() === clean.toLowerCase());
     if (found) {
-      // Added earlier without a muscle, or without how it moves: now it has them.
+      // Added earlier without a muscle, or without how it moves: now it has them. Built-in ones are left as they are.
+      if (!isOwn(found)) return found;
       if (muscle && !workOf(found.id, [found])) await this.updateExercise({ ...found, muscle, move });
-      else if (move && isOwn(found) && found.muscle === muscle && !saidMove(found)) await this.updateExercise({ ...found, move });
+      else if (move && found.muscle === muscle && !saidMove(found)) await this.updateExercise({ ...found, move });
       return this.exercise(found.id)!;
     }
     const base = clean.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'exercise';
