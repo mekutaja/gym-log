@@ -1,6 +1,6 @@
 let label: HTMLLabelElement | null = null;
 
-/** A short tick in the finger. Android has a call for it. iPhone has none for web apps, but flipping a switch ticks (iOS 18 on). */
+/** A short tick in the finger. Android has a call for it. iPhone has none for web apps, but flipping a switch can tick (iOS 18 on). Not felt on the owner's iPhone during a hold (30.12.2026): iOS seems to want a finished tap. */
 export function tick(): void {
   if (typeof navigator.vibrate === 'function') {
     navigator.vibrate(30);

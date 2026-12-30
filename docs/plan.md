@@ -268,7 +268,7 @@ three: groups on top, list below (B pick a group first, one tap more; C tap the 
 ## 3s. Move and remove rows in Program (done 29.12.2026)
 Owner's request: hold to drag an exercise up or down, swipe left for a remove button, without opening it. Picked B of three:
 a handle on the right and a round bin (A no arrows and a wide "Remove", C keep the arrows). `src/ui/rows.ts`.
-Hold anywhere on the row for two seconds; it ticks in the finger when it lifts (owner, 30.12.2026: 0.4 s was too quick). The Main lift has no handle and stays first. Removing asks nothing
+The handle moves it at once; anywhere else on the row, hold for a second (owner, 30.12.2026: 0.4 s was too quick; two seconds, also on the handle, felt like moving was gone). A small slip of the finger doesn't cancel the hold. The Main lift has no handle and stays first. Removing asks nothing
 and has Undo; the exercises of a rotation can be swiped away too, but not moved: the one done longest ago goes next, so order has no point (owner). A long hold never opens an exercise. Adding it again later brings back its sets and reps (owner asked). "Move up" and "Move down" are inside the opened exercise, for anyone who can't drag.
 
 ## 3t. One exercise list everywhere in Program (done 30.12.2026)

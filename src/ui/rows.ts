@@ -3,11 +3,16 @@ import { h } from './h';
 import { icon } from './icons';
 
 /** Hold this long to lift a row (owner: less is too quick). */
-const HOLD_MS = 2000;
+const HOLD_MS = 1000;
+/** Resting this long means holding, not scrolling: from then on the finger may slip a little. */
+const REST_MS = 400;
+const HELD_SLOP = 24;
 /** Let go after this long: not a tap, so it opens nothing. */
 const TAP_MS = 500;
 /** Moving further than this before that is a scroll or a swipe, not a hold. */
 const SLOP = 10;
+/** The handle is only for moving, so it goes at once. */
+const GRIP_SLOP = 4;
 /** How far a swiped row stays open: room for the bin. */
 const OPEN = 72;
 /** This close to the top or bottom of the screen, dragging scrolls the page. */
@@ -24,12 +29,12 @@ interface Rows {
   remove: (i: number) => void;
 }
 
-/** Hold a row to move it; swipe it left for a bin. Each li has its row in .slot-row. */
+/** Hold a row, or pull its handle, to move it; swipe it left for a bin. Each li has its row in .slot-row. */
 export function movableRows(list: HTMLElement, o: Rows): void {
   list.classList.add('rows');
   const items = () => [...list.children] as HTMLElement[];
   const rowOf = (li: HTMLElement) => li.querySelector<HTMLElement>('.slot-row')!;
-  let press: { id: number; x: number; y: number; i: number; li: HTMLElement; at: number; hold: number; from: number } | null = null;
+  let press: { id: number; x: number; y: number; i: number; li: HTMLElement; at: number; lastY: number; grip: boolean; hold: number; from: number } | null = null;
   let mode: 'swipe' | 'drag' | null = null;
   let opened: HTMLElement | null = null;
   /** The tap that ends a swipe or a drag must not open the exercise. */
@@ -85,7 +90,8 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     shut();
     mode = 'drag';
     const rects = items().map((li) => li.getBoundingClientRect());
-    drag = { to: press.i, y: press.y, startY: press.y + window.scrollY, tops: rects.map((r) => r.top + window.scrollY), heights: rects.map((r) => r.height), raf: 0 };
+    // From where the finger is now, so the row doesn't jump if it slipped.
+    drag = { to: press.i, y: press.lastY, startY: press.lastY + window.scrollY, tops: rects.map((r) => r.top + window.scrollY), heights: rects.map((r) => r.height), raf: 0 };
     list.classList.add('dragging');
     press.li.classList.add('lifted');
     tick();
@@ -130,16 +136,19 @@ export function movableRows(list: HTMLElement, o: Rows): void {
       return shut();
     }
     if (o.isOpen(i)) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, i, li, at: e.timeStamp, from: 0, hold: window.setTimeout(lift, HOLD_MS) };
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, i, li, at: e.timeStamp, lastY: e.clientY, grip: !!at.closest('.grip'), from: 0, hold: window.setTimeout(lift, HOLD_MS) };
   });
   list.addEventListener('pointermove', (e) => {
     if (!press || e.pointerId !== press.id) return;
     const dx = e.clientX - press.x;
     const dy = e.clientY - press.y;
     if (!mode) {
-      if (Math.hypot(dx, dy) < SLOP) return;
+      press.lastY = e.clientY;
+      const far = press.grip ? GRIP_SLOP : e.timeStamp - press.at > REST_MS ? HELD_SLOP : SLOP;
+      if (Math.hypot(dx, dy) < far) return;
       clearTimeout(press.hold);
-      if (dx < 0 && Math.abs(dx) > Math.abs(dy)) {
+      if (press.grip && Math.abs(dy) >= Math.abs(dx)) lift();
+      else if (dx < 0 && Math.abs(dx) > Math.abs(dy)) {
         mode = 'swipe';
         eatClick = true;
         press.from = dx;
@@ -164,7 +173,10 @@ export function movableRows(list: HTMLElement, o: Rows): void {
   });
   list.addEventListener('pointercancel', (e) => { if (e.pointerId === press?.id) end(true); });
   // Once a row is lifted the page must not scroll with the finger.
-  list.addEventListener('touchmove', (e) => { if (mode && e.cancelable) e.preventDefault(); }, { passive: false });
+  list.addEventListener('touchmove', (e) => {
+    const held = o.move && press && e.timeStamp - press.at > REST_MS;
+    if ((mode || held) && e.cancelable) e.preventDefault();
+  }, { passive: false });
   list.addEventListener('contextmenu', (e) => { if (press || mode) e.preventDefault(); });
   list.addEventListener('click', (e) => {
     if (!eatClick || (e.target as Element).closest('.bin')) return;
