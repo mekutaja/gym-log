@@ -77,7 +77,7 @@ describe('exercise groups', () => {
     const ids = (t: string) => searchExercises(t, all).map((e) => e.id);
     for (const t of ['dumb', 'dumbell', 'dumbbel', 'dumbel', 'dumbells', 'dumbell curl', 'dumbell press', 'dumbell row']) {
       expect(ids(t).length, t).toBeGreaterThan(0);
-      for (const e of searchExercises(t, all)) expect(/\bDB\b/.test(e.name) || ['hammer-curl', 'lateral-raise'].includes(e.id), `${t}: ${e.name}`).toBe(true);
+      for (const e of searchExercises(t, all)) expect(e.equipment === 'dumbbell' || /\bDB\b/.test(e.name), `${t}: ${e.name}`).toBe(true);
     }
     for (const t of ['babell row', 'barbel row']) expect(ids(t)[0], t).toBe('barbell-row');
     expect(ids('barbel curl')[0]).toBe('barbell-curl');
@@ -86,7 +86,14 @@ describe('exercise groups', () => {
     expect(ids('deadlfit')[0]).toBe('deadlift');
     expect(searchExercises('cruch', all)[0].name).toMatch(/crunch/i);
     expect(ids('rwo')[0]).toMatch(/row/);
-    for (const t of ['bike', 'band', 'thruster']) expect(ids(t), t).toEqual([]);
+    expect(ids('legg press')[0]).toBe('leg-press');
+    expect(ids('latt pulldown')[0]).toBe('lat-pulldown');
+    expect(ids('peck deck')[0]).toBe('pec-deck');
+    expect(ids('barbell squat')[0]).toBe('squat');
+    expect(ids('barbell bench press')).toContain('bench-press');
+    expect(ids('chin up').some((id) => /machine|row/.test(id))).toBe(false);
+    expect(searchExercises('hams', all).every((e) => /leg|deadlift|hip|morning|glute|squat|lunge|step|extension/i.test(e.name))).toBe(true);
+    for (const t of ['bike', 'band', 'thruster', 'swing']) expect(ids(t), t).toEqual([]);
   });
   it('knows everyday words', () => {
     const ids = (t: string) => searchExercises(t, all).map((e) => e.id);

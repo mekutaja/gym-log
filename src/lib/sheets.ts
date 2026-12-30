@@ -19,15 +19,13 @@ export function setupSheets(): void {
     const box = document.activeElement;
     return box instanceof HTMLTextAreaElement || (box instanceof HTMLInputElement && !/^(checkbox|radio|range|button|submit|file)$/.test(box.type));
   };
-  /** The height without a keyboard. Only a text box brings one up; any other change of height is the window (split screen, turning). */
-  let full = 0;
   const fit = () => {
     // Zoomed in by hand is not a keyboard.
     if (!vv || vv.scale > 1.01) return;
     root.setProperty('--seen-top', `${Math.max(0, vv.offsetTop)}px`);
     root.setProperty('--seen-height', `${vv.height}px`);
-    full = typing() ? Math.max(full, vv.height) : vv.height;
-    document.documentElement.classList.toggle('keyboard', full - vv.height > 150);
+    // The keyboard covers the page without making it smaller; split screen and turning change both.
+    document.documentElement.classList.toggle('keyboard', typing() && document.documentElement.clientHeight - vv.height > 150);
   };
   vv?.addEventListener('resize', () => {
     fit();

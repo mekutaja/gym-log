@@ -83,9 +83,9 @@ const ALSO: Record<string, string> = {
   'seated-row-machine': 'machine row', 'lat-pulldown': 'cable lateral pulldown', 'one-arm-pulldown': 'machine', 'seated-cable-row': 'low row',
   'hip-abduction': 'machine abductor outer thigh', 'hip-adduction-machine': 'machine adductor inner thigh', 'leg-curl': 'machine hamstring', 'lying-leg-curl': 'machine hamstring',
   'leg-extension': 'machine', 'calf-raise': 'machine', 'seated-calf-raise': 'machine', 'cable-crunch': 'abs', 'decline-situp': 'weighted bench abs situp',
-  'db-reverse-fly': 'rear delt', 'reverse-pec-deck': 'rear delt fly machine', 'smith-machine-bench-press': 'chest press', 'cable-curl': 'bar biceps', 'hammer-curl': 'dumbbell',
+  'db-reverse-fly': 'rear delt', 'reverse-pec-deck': 'rear delt fly machine peck', 'smith-machine-bench-press': 'chest press', 'cable-curl': 'bar biceps', 'hammer-curl': 'dumbbell',
   'lateral-raise': 'dumbbell side raise', 'triceps-pushdown': 'cable rope pulldown', 'one-arm-cable-triceps': 'pushdown extension kickback', 'one-arm-cable-curl': 'biceps',
-  'overhead-cable-extension': 'triceps', 'db-overhead-extension': 'triceps french press', 'split-squat': 'lunge single one leg', 'pec-deck': 'machine fly butterfly', 'machine-curl': 'biceps',
+  'overhead-cable-extension': 'triceps', 'db-overhead-extension': 'triceps french press', 'split-squat': 'lunge single one leg', 'pec-deck': 'machine fly butterfly peck', 'machine-curl': 'biceps',
   'romanian-deadlift': 'rdl', 'db-romanian-deadlift': 'rdl', 'overhead-press': 'ohp military shoulder press', 'pull-up': 'pullup', 'chin-up': 'chinup', 'push-up': 'pushup',
   'cable-fly': 'crossover', 'low-to-high-cable-fly': 'crossover', 'hip-thrust': 'glute bridge', 'barbell-row': 'bent over', 'barbell-shrug': 'traps', 'db-shrug': 'traps',
   'one-leg-calf-raise': 'single', 'step-up': 'single one leg', 'walking-lunge': 'single one leg', 'reverse-lunge': 'single one leg',
@@ -93,7 +93,7 @@ const ALSO: Record<string, string> = {
 
 /** Words without case, accents, hyphens or a plural s, and the same thing said one way. */
 const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/\b(one|single)[\s-]+(arm|hand)(ed)?\b|\b1[\s-]?(arm|hand)\b/g, 'onearm').replace(/\bups\b/g, 'up').replace(/\b(flies|flyes?|flys)\b/g, 'fly').replace(/\bcore\b/g, 'abs')
+  .replace(/\b(one|single)[\s-]+(arm|hand)(ed)?\b|\b1[\s-]?(arm|hand)\b/g, 'onearm').replace(/\bups\b/g, 'up').replace(/\b(flies|flyes?|flys)\b/g, 'fly').replace(/\bcore\b/g, 'abs').replace(/\bhams\b/g, 'hamstring')
   .split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
 
 const SHORT: [string, string][] = [['db', 'dumbbell'], ['bb', 'barbell']];
@@ -103,12 +103,15 @@ const nameWords = (s: string) => {
   return [...list, ...SHORT.flatMap((pair) => (pair.some((x) => list.includes(x)) ? pair.filter((x) => !list.includes(x)) : []))];
 };
 
+/** Words written together or apart ("pushdown", "push down"), or the end of one ("lift"). Not the middle: "chin" is not a machine. */
+const inside = (list: string[], w: string) => list.some((x, i) => x.endsWith(w) || (w.length > 4 && x.includes(w)) || list.slice(i).join('').startsWith(w));
+
 /** Letters missing, extra, wrong or swapped between two words. A missing or swapped letter is the likeliest slip. */
 function slips(typed: string, word: string): number {
   const d = Array.from({ length: typed.length + 1 }, (_, i) => Array.from({ length: word.length + 1 }, (_, j) => (i ? i * 1.1 : j)));
   for (let i = 1; i <= typed.length; i++)
     for (let j = 1; j <= word.length; j++) {
-      d[i][j] = Math.min(d[i - 1][j] + 1.1, d[i][j - 1] + 1, d[i - 1][j - 1] + (typed[i - 1] === word[j - 1] ? 0 : 1.2));
+      d[i][j] = Math.min(d[i - 1][j] + (typed[i - 1] === typed[i - 2] ? 1 : 1.1), d[i][j - 1] + 1, d[i - 1][j - 1] + (typed[i - 1] === word[j - 1] ? 0 : 1.2));
       if (i > 1 && j > 1 && typed[i - 1] === word[j - 2] && typed[i - 2] === word[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
   return d[typed.length][word.length];
@@ -117,7 +120,8 @@ function slips(typed: string, word: string): number {
 function off(typed: string, word: string): number | null {
   if (typed.length < 3 || typed[0] !== word[0] || word.length < typed.length - 1) return null;
   if (typed.length === 3) return word.length === 3 && slips(typed, word) === 1 && [...typed].sort().join() === [...word].sort().join() ? 1 : null;
-  const by = Math.min(...[-1, 0, 1].map((k) => slips(typed, word.slice(0, typed.length + k))));
+  // With a letter too many only the whole word counts, or "swing" would be the start of "single".
+  const by = Math.min(...(word.length < typed.length ? [-1] : [0, 1]).map((k) => slips(typed, word.slice(0, typed.length + k))));
   return by <= (typed.length >= 8 ? 2.4 : typed.length > 4 ? 1.2 : 1) ? by : null;
 }
 
@@ -129,10 +133,10 @@ export function searchExercises(text: string, exercises: Exercise[], likely: (e:
   const look = (loose: boolean) => exercises.flatMap((e) => {
     const name = nameWords(e.name);
     const muscles = (workOf(e.id, [e])?.primary ?? []).map((m) => MUSCLE_LABEL[m]).join(' ');
-    const all = [...name, ...nameWords(ALSO[e.id] ?? ''), ...words(`${bodyGroup(e)?.label ?? ''} ${muscles}`)];
+    const all = [...name, ...nameWords(`${ALSO[e.id] ?? ''} ${e.equipment === 'barbell' || e.equipment === 'dumbbell' ? e.equipment : ''}`), ...words(`${bodyGroup(e)?.label ?? ''} ${muscles}`)];
     /** 0 as typed, more with slips, null not there. */
     const fit = (list: string[], w: string): number | null => {
-      if (list.some((x) => x.startsWith(w)) || (w.length > 3 && list.join('').includes(w))) return 0;
+      if (list.some((x) => x.startsWith(w)) || (w.length > 3 && inside(list, w))) return 0;
       const near = loose ? list.flatMap((x) => off(w, x) ?? []) : [];
       return near.length ? Math.min(...near) : null;
     };

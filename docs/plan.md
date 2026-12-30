@@ -277,6 +277,8 @@ the exercise's muscle group with similar ones first. Owner picked C of three (se
 then C of three for the group buttons: thin outline (A text with a line, B one bar). "Looks nice and clean, others agreed".
 Search forgives typing slips when nothing fits as typed. The tab bar hides while the keyboard is up, because iOS pushes it to
 the middle of the screen (`src/lib/sheets.ts`).
+A QA agent tested it (owner asked): Undo behind an open list, weak typo help, early let-go, long names and double taps fixed. Everyday words
+("calves", "core", "barbell squat") work in search.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
