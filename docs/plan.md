@@ -301,6 +301,10 @@ Why: a friend's feedback, the plans had other exercises than theirs, so most had
 - Logic: `src/domain/plans.ts` (days), `src/domain/fill.ts` (ready-made days; the second Push/Pull/Legs/Upper are our own
   choice from the catalog, not from a study), `src/domain/groups.ts` (`bySection`, `kindOf`).
 
+## 3v. Browser tests in the repo (30.12.2026)
+Owner's choice, so the project's other sessions can use them: `tests/browser/`, run with `npm run test:browser`. Run by hand,
+not on every publish, so publishing stays fast. Data is made up; a friend's real log was used before and stays out of the repo.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
