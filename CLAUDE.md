@@ -9,3 +9,7 @@
 - Push straight to `main` (owner approved); verify the Pages deploy after each push.
 - **Ideas:** the `brainstorm-captain` agent proposes features into `docs/ideas.md`. It never builds.
   The owner picks; chosen ideas move to `docs/plan.md`. Record the owner's choice and reason there.
+- **Tests:** before every push to `main`, run `npm test` (logic, `src/**/*.test.ts`) and `npm run test:browser`
+  (taps through the app as iPhone and Android, `tests/browser/`, about a minute; add a name to run one script).
+  A new feature or fixed bug gets a check there. When a script gets more checks, raise its number in `run.mjs`.
+- **This repo is public.** Never put real people's workouts, names or messages in it. Tests use made-up data only.
