@@ -1,5 +1,6 @@
 import { TRAINING_HOW, trainTarget } from '../domain/training';
 import { moveSlot, optionBefore, putBack, putOptionBack, setRole } from '../domain/program';
+import { replacements } from '../domain/replace';
 import { planName, planOf } from '../domain/plans';
 import { popularFor } from '../domain/popular';
 import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption, type Training } from '../domain/types';
@@ -168,7 +169,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       h('button.primary', { type: 'submit' }, 'Save')));
   };
 
-  /** The exercises of a rotation: move and remove like the rows of the day. */
+  /** The exercises of a rotation: swipe to remove. Not to move: the one done longest ago goes next, whatever the order (owner). */
   const optionRows = (i: number): HTMLElement => {
     const { options } = slots[i];
     const at = (j: number) => editing?.slot === i && editing.opt === j;
@@ -178,41 +179,42 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           type: 'button',
           'aria-expanded': String(at(j)),
           onclick: () => { editing = { slot: i, opt: at(j) ? -1 : j }; ctx.rerender(); },
-        }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(shown(o, false), store.exercise(o.exerciseId)))),
-        at(j) || options.length < 2 ? null : h('span.grip', { 'aria-hidden': 'true' }, icon('grip', 22))),
+        }, h('span.slot-name', null, exName(o.exerciseId)), h('span.slot-sub', null, formatTarget(shown(o, false), store.exercise(o.exerciseId))))),
       at(j) ? optionForm(i, j) : null)));
     movableRows(list, {
       firstMovable: 0,
       name: (j) => exName(options[j].exerciseId),
       isOpen: at,
-      move: (from, to) => {
-        const next = [...options];
-        next.splice(to, 0, ...next.splice(from, 1));
-        editing = { slot: i, opt: -1 };
-        saveSlots(slots.map((x, n) => (n === i ? { ...x, options: next } : x)));
-      },
       remove: (j) => removeOption(i, j),
     });
     return list;
   };
 
-  const addOption = (i: number) => {
-    const slot = slots[i];
-    const input = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Exercise name', autocomplete: 'off' });
-    input.setAttribute('list', 'program-names');
-    return h('form.add-opt', {
-      onsubmit: async (e: Event) => {
-        e.preventDefault();
-        if (!input.value.trim()) return input.focus();
-        const first = slot.options[0];
-        const ex = await store.ensureExercise(input.value, store.exercise(first.exerciseId)?.region ?? 'upper');
-        if (slot.options.some((o) => o.exerciseId === ex.id)) return ctx.toast(`${ex.name} is already in this rotation`);
-        const options = [...slot.options, { ...first, exerciseId: ex.id }];
-        editing = { slot: i, opt: options.length - 1 };
-        saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));
-      },
-    }, h('div.row', null, input, h('button.primary', { type: 'submit' }, 'Add')));
-  };
+  const addOption = (i: number) => h('button.dashed.add-opt', {
+    type: 'button',
+    onclick: () => {
+      const day = currentDay;
+      const now = () => store.data.program.days[day];
+      const first = slots[i].options[0];
+      const ex = store.exercise(first.exerciseId);
+      openPick(ctx, {
+        title: 'Add to this rotation',
+        day: dayName(program, day),
+        about: ex && { ex, similar: replacements(store.data, day, ex.id).map((r) => ({ ex: r.ex })) },
+        inDay: () => now().flatMap((s) => s.options.map((o) => o.exerciseId)),
+        prior: () => store.data.sessions,
+        gone: () => [...removed.keys()],
+        many: true,
+        add: (x) => {
+          // Sets and reps like the others in it, unless it had its own.
+          const it = removed.get(x.id) ?? { exerciseId: x.id, sets: first.sets, repMin: first.repMin, repMax: first.repMax };
+          editing = { slot: i, opt: -1 };
+          void store.setProgram({ ...store.data.program, days: { ...store.data.program.days, [day]: now().map((s, n) => (n === i ? { ...s, options: [...s.options, it] } : s)) } });
+          ctx.rerender();
+        },
+      });
+    },
+  }, icon('plus', 20), 'Add to this rotation');
 
   const rows = slots.map((slot, i) => {
     const open = editing?.slot === i;
@@ -250,7 +252,6 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const body = slot.role === 'rotate'
       ? [
           optionRows(i),
-          h('p.field-label.pad', null, 'Add an exercise to this rotation'),
           addOption(i),
         ]
       : optionForm(i, 0);
@@ -324,7 +325,6 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     h('p.muted.small.center', null, TRAINING_HOW[training]),
     tabs,
     h('p.muted.small.day-sum', null, `${dayName(program, currentDay)} · ${exerciseCount(slots.length)} · about ${total} sets`),
-    h('datalist', { id: 'program-names' }, store.data.exercises.map((e) => h('option', { value: e.name }))),
     list,
     popularBox,
     add,

@@ -249,7 +249,6 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .rows > li { position: relative; overflow: hidden; background: var(--surface); }
 .slots > li.editing { background: var(--surface-2); }
 .grip { display: grid; place-items: center; width: 48px; color: var(--text-3); cursor: grab; }
-.slot-row > .grip { touch-action: none; }
 .bin { position: absolute; right: 12px; top: 50%; width: 48px; min-height: 48px; height: 48px; margin-top: -24px; padding: 0; border-radius: 50%; background: var(--danger); color: #2a0505; }
 .rows.dragging { overflow: visible; }
 .rows.dragging > li:first-child { border-radius: var(--r-lg) var(--r-lg) 0 0; }
@@ -276,8 +275,7 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .opts > li.on > .slot-row { background: var(--surface-3); }
 .opts .slot-row { padding: 0 2px 0 0; }
 .opt-row:active:not(:disabled) { transform: none; }
-.field-label.pad { padding: 0 16px; }
-.add-opt { padding: 0 16px 16px; }
+.add-opt { display: flex; width: calc(100% - 32px); margin: 0 16px 16px; }
 .day-sum { margin: -6px 0 12px; }
 .slot-edit { display: grid; gap: 12px; padding: 4px 16px 16px; }
 .slot-edit .row { justify-content: space-between; }
@@ -421,6 +419,8 @@ body.flash::after {
 .focus > * { max-width: 520px; margin-left: auto; margin-right: auto; }
 body:has(.focus) { overflow: hidden; }
 body:has(.focus) .tabbar { display: none; }
+/* iOS pushes it up into the middle of the screen. */
+.keyboard .tabbar { display: none; }
 body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset-bottom) + 4px); }
 .fx-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 15px; font-weight: 600; color: var(--text-2); }
 .focus h1 { font-size: 32px; }
@@ -593,8 +593,9 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .chips { display: flex; gap: 8px; overflow-x: auto; margin: 14px -18px 0; padding: 0 18px 4px; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chips[hidden] { display: none; }
-.chips button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 99px; font-size: 16px; }
-.chips .on { background: var(--accent); color: var(--accent-ink); }
+.chips button { flex: none; min-height: 44px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; color: var(--text-2); font-size: 15px; }
+.chips .on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+.pick-note { margin: -8px 0 14px; }
 .pick-list .section-label { margin: 18px 0 6px; }
 .pick-list .dashed { margin-top: 18px; }
 .pick-row { width: 100%; justify-content: space-between; gap: 12px; min-height: 58px; padding: 6px 4px; border-radius: 0; background: transparent; border-top: 1px solid var(--line); text-align: left; }

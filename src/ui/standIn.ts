@@ -1,14 +1,14 @@
-import { isMain, trainTarget } from '../domain/training';
 import { AREA_LABEL, loadOn, noteJoint } from '../domain/joints';
 import { lastLog } from '../domain/sessionBuilder';
 import { findOption, isProgramDay } from '../domain/program';
 import { canReplace, replaceInProgram, replacements, settleInSession, shouldAsk, swapKey } from '../domain/replace';
 import { applyRefit, backToPlanned, refit, standInLog, standInsFor, useStandIn } from '../domain/standIn';
 import type { Area, DayType, Exercise, ExerciseLog, Session } from '../domain/types';
-import { dayName, sessionName, formatTarget } from './format';
+import { dayName, sessionName } from './format';
 import { h } from './h';
 import { openHurts } from './hurts';
 import { icon } from './icons';
+import { openPick } from './pick';
 import type { Ctx } from './today';
 
 export const canSwap = (session: Session, log: ExerciseLog) =>
@@ -151,33 +151,23 @@ export function openStandIns(ctx: Ctx, session: Session, index: number, done: (a
 /** In Program: replace one exercise for good, with a stand-in, the one it replaced before, or any other. */
 export function openReplace(ctx: Ctx, day: DayType, from: string, done: () => void): void {
   const { store } = ctx;
+  const { program, exercises, sessions } = store.data;
   const name = (id: string) => store.exercise(id)?.name ?? id;
-  const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
-  const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
-  const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } });
-  const option = findOption(store.data.program, day, from)!;
-  const put = (to: string, reps: { repMin: number; repMax: number }) => {
-    if (!canReplace(store.data.program, day, from, to)) return ctx.toast(`${name(to)} is already in ${dayName(store.data.program, day)}`);
-    void store.setProgram(replaceInProgram(store.data.program, day, from, to, reps));
-    close();
-    ctx.toast(`${name(to)} is now in ${dayName(store.data.program, day)}`);
-    done();
-  };
-  const input = h<HTMLInputElement>('input.text', { type: 'text', placeholder: 'Another exercise', autocomplete: 'off', 'aria-label': 'Another exercise' });
-  input.setAttribute('list', 'program-names');
-  wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': 'Replace' },
-    h('h2', null, `Replace ${name(from)}`),
-    h('p.muted.small', null, `From the next workout, in ${dayName(store.data.program, day)}. Its history stays.`),
-    replacements(store.data, day, from).map((r) => ({ ...r, shown: trainTarget({ sets: option.sets, repMin: r.repMin, repMax: r.repMax }, r.ex, isMain(store.data.program, day, from), store.data.settings.training) })).map((r) => h('button.stand', { type: 'button', onclick: () => put(r.ex.id, r) },
-      h('span', null, h('b', null, r.ex.name), option.was?.exerciseId === r.ex.id ? h('small', null, 'What you had before') : null),
-      h('span.stand-kg', null, h('small', null, formatTarget(r.shown))))),
-    h('form.sheet-hurt', { onsubmit: async (e: Event) => {
-      e.preventDefault();
-      if (!input.value.trim()) return input.focus();
-      const ex = await store.ensureExercise(input.value, store.exercise(from)?.region ?? 'upper');
-      put(ex.id, option);
-    } }, h('div.row', null, input, h('button.primary', { type: 'submit' }, 'Use'))),
-    h('button.ghost.wide', { type: 'button', 'data-back': true, onclick: close }, 'Cancel')));
-  document.addEventListener('keydown', esc);
-  document.body.append(wrap);
+  const option = findOption(program, day, from)!;
+  const similar = replacements(store.data, day, from);
+  openPick(ctx, {
+    title: `Replace ${name(from)}`,
+    note: 'From the next workout. Its history stays.',
+    day: dayName(program, day),
+    about: { ex: exercises.find((e) => e.id === from)!, similar: similar.map((r) => ({ ex: r.ex, ...(option.was?.exerciseId === r.ex.id ? { note: 'What you had before' } : {}) })) },
+    icon: 'swap',
+    inDay: () => program.days[day].flatMap((s) => s.options.map((o) => o.exerciseId)),
+    prior: () => sessions,
+    many: false,
+    add: (ex) => {
+      void store.setProgram(replaceInProgram(store.data.program, day, from, ex.id, similar.find((r) => r.ex.id === ex.id) ?? option));
+      ctx.toast(`${ex.name} is now in ${dayName(store.data.program, day)}`);
+      done();
+    },
+  });
 }

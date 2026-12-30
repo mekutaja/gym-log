@@ -11,6 +11,14 @@ const ALL: Group = { id: 'all', label: 'All', muscles: [] };
 const LOWER_BODY: Muscle[] = ['quads', 'hamstrings', 'glutes', 'calves'];
 
 interface Pick {
+  /** Instead of "Add to Pull". */
+  title?: string;
+  /** Under the title. */
+  note?: string;
+  /** The exercise this is about: the list opens on its muscle group, with these similar ones first. */
+  about?: { ex: Exercise; similar: { ex: Exercise; note?: string }[] };
+  /** On the rows: adding or replacing. */
+  icon?: 'plus' | 'swap';
   /** "Pull", "Full body A": the title, and which groups are offered. */
   day: string;
   /** Exercises it has now. */
@@ -28,7 +36,11 @@ interface Pick {
 export function openPick(ctx: Ctx, o: Pick): void {
   const { store } = ctx;
   const groups = [...groupsFor(o.day), ALL];
-  let group = groups[0];
+  const similar = o.about?.similar ?? [];
+  const start = (o.about && groups.find((g) => inGroup(g, [o.about!.ex]).length)) ?? groups[0];
+  let group = start;
+  const title = o.title ?? `Add to ${o.day}`;
+  const verb = o.icon === 'swap' ? 'Use' : 'Add';
   const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
 
@@ -44,16 +56,16 @@ export function openPick(ctx: Ctx, o: Pick): void {
   };
   const row = (ex: Exercise) => {
     const there = o.inDay().includes(ex.id);
-    const sub = there ? `Already in ${o.day}` : last(ex);
-    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `Add ${ex.name}`, onclick: () => pick(ex) },
-      h('span', null, h('b', null, ex.name), sub ? h('small', null, sub) : null), icon(there ? 'check' : 'plus', 22));
+    const sub = there ? `Already in ${o.day}` : (similar.find((s) => s.ex.id === ex.id)?.note ?? last(ex));
+    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `${verb} ${ex.name}`, onclick: () => pick(ex) },
+      h('span', null, h('b', null, ex.name), sub ? h('small', null, sub) : null), icon(there ? 'check' : o.icon ?? 'plus', 22));
   };
   const section = (title: string, list: Exercise[]) => (list.length ? [h('p.section-label', null, title), ...list.map(row)] : []);
 
   const search = h<HTMLInputElement>('input.text', { type: 'search', placeholder: 'Search', 'aria-label': 'Search exercises', autocomplete: 'off', enterKeyHint: 'search', oninput: () => { draw(); list.scrollTop = 0; } });
   const chips = h('div.chips', { role: 'tablist', 'aria-label': 'Muscle groups' });
   const list = h('div.pick-list');
-  const own = (text: string) => h('button.dashed.wide', { type: 'button', onclick: () => ownForm(text) }, icon('plus', 20), text ? `Add “${text}”` : 'Add your own');
+  const own = (text: string) => h('button.dashed.wide', { type: 'button', onclick: () => ownForm(text) }, icon('plus', 20), text ? `${verb} “${text}”` : 'Add your own');
 
   const draw = () => {
     const all = store.data.exercises;
@@ -65,7 +77,7 @@ export function openPick(ctx: Ctx, o: Pick): void {
     if (text) {
       const inDay = o.inDay();
       const gone = o.gone?.() ?? [];
-      const found = searchExercises(text, all, (e) => (inDay.includes(e.id) ? null : gone.includes(e.id) ? 0 : lastLog(o.prior(), e.id) ? 1 : 2));
+      const found = searchExercises(text, all, (e) => (inDay.includes(e.id) ? null : gone.includes(e.id) || similar.some((s) => s.ex.id === e.id) ? 0 : lastLog(o.prior(), e.id) ? 1 : 2));
       const same = all.some((e) => e.name.toLowerCase() === text.toLowerCase());
       list.replaceChildren(...found.map(row), ...(found.length ? [] : [h('p.muted.pick-none', null, 'Not in the list yet.')]), ...(same ? [] : [own(text)]));
       return;
@@ -73,8 +85,14 @@ export function openPick(ctx: Ctx, o: Pick): void {
     const inDay = o.inDay();
     const before = (e: Exercise) => !inDay.includes(e.id) && !!lastLog(o.prior(), e.id);
     const shown = group === ALL ? all : inGroup(group, all);
-    const done = shown.filter(before);
-    const rest = shown.filter((e) => !before(e));
+    const top = group === start ? similar.map((s) => s.ex) : [];
+    const left = shown.filter((e) => !top.includes(e));
+    const done = left.filter(before);
+    const rest = left.filter((e) => !before(e));
+    if (top.length) {
+      list.replaceChildren(...section('Similar', top), ...section(`More for ${group.label.toLowerCase()}`, [...done, ...rest]), own(''));
+      return;
+    }
     const more = group === ALL
       ? [...BODY.flatMap((b) => section(b.label, inGroup(b, rest.filter((e) => bodyGroup(e) === b)))), ...section('Other', rest.filter((e) => !bodyGroup(e)))]
       : section(`${done.length ? 'More for' : 'For'} ${group.label.toLowerCase()}`, rest);
@@ -103,7 +121,7 @@ export function openPick(ctx: Ctx, o: Pick): void {
     h('label.field', null, 'Which muscle does it work most?', muscle),
     h('div.row', null,
       h('button.ghost', { type: 'button', 'data-back': true, onclick: () => { show(false); draw(); } }, 'Cancel'),
-      h('button.primary', { type: 'submit' }, 'Add')));
+      h('button.primary', { type: 'submit' }, verb)));
     list.replaceChildren(form);
     show(true);
     if (!text) name.focus();
@@ -111,11 +129,13 @@ export function openPick(ctx: Ctx, o: Pick): void {
   const show = (own: boolean) => { search.hidden = own; chips.hidden = own; };
 
   const wrap = h('div.sheet-back', { onclick: (e: Event) => { if (e.target === wrap) close(); } },
-    h('div.sheet.pick', { role: 'dialog', 'aria-label': `Add to ${o.day}` },
-      h('div.pick-head', null, h('h2', null, `Add to ${o.day}`),
+    h('div.sheet.pick', { role: 'dialog', 'aria-label': title },
+      h('div.pick-head', null, h('h2', null, title),
         h('button.round', { type: 'button', 'aria-label': 'Close', 'data-back': true, onclick: close }, icon('x', 22))),
+      o.note ? h('p.muted.small.pick-note', null, o.note) : null,
       search, chips, list));
   draw();
   document.addEventListener('keydown', esc);
   document.body.append(wrap);
+  chips.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }

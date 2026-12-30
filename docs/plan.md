@@ -268,8 +268,15 @@ three: groups on top, list below (B pick a group first, one tap more; C tap the 
 ## 3s. Move and remove rows in Program (done 29.12.2026)
 Owner's request: hold to drag an exercise up or down, swipe left for a remove button, without opening it. Picked B of three:
 a handle on the right and a round bin (A no arrows and a wide "Remove", C keep the arrows). `src/ui/rows.ts`.
-Hold anywhere on the row, or pull the handle right away. The Main lift has no handle and stays first. Removing asks nothing
-and has Undo; the exercises of a rotation work the same way (owner asked). A long hold never opens an exercise. Adding it again later brings back its sets and reps (owner asked). "Move up" and "Move down" are inside the opened exercise, for anyone who can't drag.
+Hold anywhere on the row for two seconds; it ticks in the finger when it lifts (owner, 30.12.2026: 0.4 s was too quick). The Main lift has no handle and stays first. Removing asks nothing
+and has Undo; the exercises of a rotation can be swiped away too, but not moved: the one done longest ago goes next, so order has no point (owner). A long hold never opens an exercise. Adding it again later brings back its sets and reps (owner asked). "Move up" and "Move down" are inside the opened exercise, for anyone who can't drag.
+
+## 3t. One exercise list everywhere in Program (done 30.12.2026)
+Replace and "Add to this rotation" open the exercise list, instead of a text box with suggestions on the keyboard. It opens on
+the exercise's muscle group with similar ones first. Owner picked C of three (search and groups; A pop-down, B no groups), and
+then C of three for the group buttons: thin outline (A text with a line, B one bar). "Looks nice and clean, others agreed".
+Search forgives typing slips when nothing fits as typed. The tab bar hides while the keyboard is up, because iOS pushes it to
+the middle of the screen (`src/lib/sheets.ts`).
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.

@@ -1,10 +1,11 @@
+import { tick } from '../lib/haptic';
 import { h } from './h';
 import { icon } from './icons';
 
-/** Hold this long to lift a row. */
-const HOLD_MS = 400;
+/** Hold this long to lift a row (owner: less is too quick). */
+const HOLD_MS = 2000;
 /** Moving further than this before that is a scroll or a swipe, not a hold. */
-const SLOP = 8;
+const SLOP = 10;
 /** How far a swiped row stays open: room for the bin. */
 const OPEN = 72;
 /** This close to the top or bottom of the screen, dragging scrolls the page. */
@@ -16,16 +17,17 @@ interface Rows {
   name: (i: number) => string;
   /** An opened row stays put. */
   isOpen: (i: number) => boolean;
-  move: (from: number, to: number) => void;
+  /** Missing: rows can only be removed. */
+  move?: (from: number, to: number) => void;
   remove: (i: number) => void;
 }
 
-/** Hold a row (or pull its handle) to move it; swipe it left for a bin. Each li has its row in .slot-row. */
+/** Hold a row to move it; swipe it left for a bin. Each li has its row in .slot-row. */
 export function movableRows(list: HTMLElement, o: Rows): void {
   list.classList.add('rows');
   const items = () => [...list.children] as HTMLElement[];
   const rowOf = (li: HTMLElement) => li.querySelector<HTMLElement>('.slot-row')!;
-  let press: { id: number; x: number; y: number; i: number; li: HTMLElement; hold: number; from: number; grip: boolean } | null = null;
+  let press: { id: number; x: number; y: number; i: number; li: HTMLElement; hold: number; from: number } | null = null;
   let mode: 'swipe' | 'drag' | null = null;
   let opened: HTMLElement | null = null;
   /** The tap that ends a swipe or a drag must not open the exercise. */
@@ -77,14 +79,14 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     if (!press || mode) return;
     // A long hold is never a tap, also on a row that can't move.
     eatClick = true;
-    if (press.i < o.firstMovable || items().length - o.firstMovable < 2) return;
+    if (!o.move || press.i < o.firstMovable || items().length - o.firstMovable < 2) return;
     shut();
     mode = 'drag';
     const rects = items().map((li) => li.getBoundingClientRect());
     drag = { to: press.i, y: press.y, startY: press.y + window.scrollY, tops: rects.map((r) => r.top + window.scrollY), heights: rects.map((r) => r.height), raf: 0 };
     list.classList.add('dragging');
     press.li.classList.add('lifted');
-    navigator.vibrate?.(15);
+    tick();
     drag.raf = requestAnimationFrame(scrollAtEdge);
   };
 
@@ -98,7 +100,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
       list.classList.remove('dragging');
       li.classList.remove('lifted');
       items().forEach((x) => { x.style.transform = ''; });
-      if (!cancelled && to !== i) o.move(i, to);
+      if (!cancelled && to !== i) o.move?.(i, to);
     } else if (mode === 'swipe') {
       const x = new DOMMatrix(getComputedStyle(rowOf(li)).transform).m41;
       opened = li;
@@ -126,7 +128,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
       return shut();
     }
     if (o.isOpen(i)) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, i, li, from: 0, grip: !!at.closest('.grip'), hold: window.setTimeout(lift, HOLD_MS) };
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, i, li, from: 0, hold: window.setTimeout(lift, HOLD_MS) };
   });
   list.addEventListener('pointermove', (e) => {
     if (!press || e.pointerId !== press.id) return;
@@ -135,8 +137,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     if (!mode) {
       if (Math.hypot(dx, dy) < SLOP) return;
       clearTimeout(press.hold);
-      if (press.grip && Math.abs(dy) >= Math.abs(dx)) lift();
-      else if (dx < 0 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0 && Math.abs(dx) > Math.abs(dy)) {
         mode = 'swipe';
         eatClick = true;
         press.from = dx;

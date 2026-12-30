@@ -94,17 +94,33 @@ const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-
   .replace(/\b(one|single)[\s-]+(arm|hand)(ed)?\b|\b1[\s-]?(arm|hand)\b/g, 'onearm').replace(/\bdumbbells?\b/g, 'db').replace(/\bbarbell\b/g, 'bb')
   .split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
 
+/** Letters missing, extra, wrong or swapped between two words. */
+function slips(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+/** Typed with a slip: one in a word of four letters or more, two from eight. The word may be unfinished. */
+const nearly = (typed: string, word: string) => typed.length >= 4 && typed[0] === word[0]
+  && Math.min(...[-1, 0, 1].map((k) => slips(typed, word.slice(0, typed.length + k)))) <= (typed.length >= 8 ? 2 : 1);
+
 /** Every word typed has to be somewhere in the name, its other names or its muscle group. Hits in the name itself come first,
- * then by likely: 0 the most, null for one that can't be picked, which goes last. */
+ * then by likely: 0 the most, null for one that can't be picked, which goes last. Only when nothing fits are typing slips forgiven. */
 export function searchExercises(text: string, exercises: Exercise[], likely: (e: Exercise) => number | null = () => 0): Exercise[] {
   const typed = words(text);
   if (!typed.length) return [];
-  return exercises.flatMap((e) => {
+  const look = (loose: boolean) => exercises.flatMap((e) => {
     const name = words(e.name);
     const all = [...name, ...words(ALSO[e.id] ?? ''), ...words(bodyGroup(e)?.label ?? '')];
-    const has = (list: string[], w: string) => list.some((x) => x.startsWith(w)) || (w.length > 3 && list.join('').includes(w));
+    const has = (list: string[], w: string) => list.some((x) => x.startsWith(w)) || (w.length > 3 && list.join('').includes(w)) || (loose && list.some((x) => nearly(w, x)));
     if (!typed.every((w) => has(all, w))) return [];
     const l = likely(e);
     return [{ e, r: (l === null ? 1000 : 0) + typed.filter((w) => !has(name, w)).length * 100 + (l ?? 0) * 2 + (name[0].startsWith(typed[0]) ? 0 : 1) }];
   }).sort((a, b) => a.r - b.r).map((x) => x.e);
+  const exact = look(false);
+  return exact.length ? exact : look(true);
 }
