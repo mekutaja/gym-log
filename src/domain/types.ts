@@ -29,6 +29,8 @@ export interface Exercise {
   equipment?: Equipment;
   /** Someone's own exercise: the muscle they said it works most. */
   muscle?: Muscle;
+  /** Someone's own exercise: how it moves, an id from ownMoves.ts for that muscle. */
+  move?: string;
 }
 
 export type Equipment = 'barbell' | 'dumbbell' | 'other';

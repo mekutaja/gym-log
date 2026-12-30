@@ -189,8 +189,14 @@ Each person's data stays on their own phone; no account needed. In this order:
    with the list from below (others: A under the exercises, C in Settings); and 2, tap ready names in the order you train
    (others: 1 type them, 3 edit in Program). The plan you leave is kept with its changes. Up to nine own days; a removed
    day's workouts keep its name in History. Any day starts from Today: the next one big, the others one tap below it.
-3. **Own exercises count fully:** ask for the muscle and the kind of movement, so stand-ins, the muscle map and
-   "Something hurts" work for them. Now they only get a name and upper/lower.
+3. **Own exercises count fully** (built 30.12.2026). The form asks for the muscle, then "How does it move?" when that muscle has more than one
+   way. Owner picked A of three: the menu stays, buttons under it (B all muscles as buttons, longer; C "What is it most
+   like?", one question but a list to scroll). Own exercises get swaps and are offered as swaps; helper muscles count half once
+   the movement is known. Added earlier: swaps go by the muscle, and both can be set in Program. History stays.
+   `src/domain/ownMoves.ts`, `src/ui/ownFields.ts`.
+   After QA (owner: fix all): a changed muscle must be answered in full before Save; big-lift movements keep heavy reps;
+   leg extension has its own movement with squats as related; the main muscle counts before the movement where an own
+   exercise is involved; built-in raises and shrugs have swaps too. "Something hurts" is gone (3u), so nothing for it.
 4. kg or lb.
 5. **Feedback button** in Settings, so testers can write with what they were doing. Never sends workouts by itself.
 6. **Before sharing widely:** joint table checked by a professional, short privacy and health notes.

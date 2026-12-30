@@ -1,12 +1,13 @@
 import { BODY, KINDS, bySection, groupsFor, inGroup, kindOf, searchExercises, type Group, type Kind } from '../domain/groups';
 import { baseName } from '../domain/plans';
 import { topSet } from '../domain/metrics';
-import { MUSCLES, MUSCLE_LABEL, type Muscle } from '../domain/muscles';
+import { type Muscle } from '../domain/muscles';
 import { lastLog } from '../domain/sessionBuilder';
 import type { Exercise, Session } from '../domain/types';
 import { ignoreSecondTap } from '../lib/doubleTap';
 import { h } from './h';
 import { icon } from './icons';
+import { ownFields } from './ownFields';
 import type { Ctx } from './today';
 
 const ALL: Group = { id: 'all', label: 'All', muscles: [] };
@@ -132,26 +133,25 @@ export function openPick(ctx: Ctx, o: Pick): void {
     list.replaceChildren(...rows, ...(rows.length ? [] : [none()]), own(''));
   };
 
-  /** Someone's own exercise: a name, and the muscle, so it counts on the muscle map. */
+  /** Someone's own exercise: a name, the muscle and how it moves, so the muscle map and swaps work for it. */
   const ownForm = (text: string) => {
     const name = h<HTMLInputElement>('input.text', { type: 'text', value: text, placeholder: 'Exercise name', autocomplete: 'off', maxLength: 60 });
-    const muscle = h<HTMLSelectElement>('select', null, h('option', { value: '' }, 'Choose'),
-      MUSCLES.map((m) => h('option', { value: m }, MUSCLE_LABEL[m])), h('option', { value: 'none' }, 'Not on this list'));
     // Opened from a group with one muscle: that is the likely one.
-    if (group.muscles.length === 1 && !text) muscle.value = group.muscles[0];
+    const fields = ownFields(group.muscles.length === 1 && !text ? { muscle: group.muscles[0] } : {});
     const form = h('form.pick-own', { onsubmit: async (e: Event) => {
       e.preventDefault();
       if (!name.value.trim()) return name.focus();
-      if (!muscle.value) return ctx.toast('Choose the muscle it works most');
-      const m = muscle.value === 'none' ? undefined : (muscle.value as Muscle);
-      const ex = await store.ensureExercise(name.value, m && LOWER_BODY.includes(m) ? 'lower' : 'upper', m);
+      const missing = fields.missing();
+      if (missing) return ctx.toast(missing);
+      const { muscle: m, move } = fields.value();
+      const ex = await store.ensureExercise(name.value, m && LOWER_BODY.includes(m) ? 'lower' : 'upper', m, move);
       if (o.inDay().includes(ex.id)) return ctx.toast(`${ex.name} is already in ${o.day}`);
       search.value = '';
       show(false);
       pick(ex);
     } },
     h('label.field', null, 'Name', name),
-    h('label.field', null, 'Which muscle does it work most?', muscle),
+    ...fields.els,
     h('div.row', null,
       h('button.ghost', { type: 'button', 'data-back': true, onclick: () => { show(false); draw(); } }, 'Cancel'),
       h('button.primary', { type: 'submit' }, verb)));

@@ -2,12 +2,14 @@ import { TRAINING_HOW, trainTarget } from '../domain/training';
 import { moveSlot, optionBefore, putBack, putOptionBack, setRole } from '../domain/program';
 import { replacements } from '../domain/replace';
 import { planName } from '../domain/plans';
+import { isOwn } from '../domain/defaults';
 import { fillDay } from '../domain/fill';
 import { type DayType, type Equipment, type Region, type Role, type Slot, type SlotOption, type Training } from '../domain/types';
 import { dayName, dayTab, exerciseCount, formatTarget } from './format';
 import { h } from './h';
 import { icon } from './icons';
 import { openChangePlan, openEditDays } from './plan';
+import { ownFields } from './ownFields';
 import { openPick } from './pick';
 import { movableRows } from './rows';
 import { openReplace } from './standIn';
@@ -137,6 +139,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
       inc.hidden = isDb;
       dbNote.hidden = !isDb;
     };
+    const own = ex && isOwn(ex) ? ownFields(ex) : null;
     equip.onchange = showStep;
     const val = (l: HTMLElement) => Number((l.querySelector('input') as HTMLInputElement).value.replace(',', '.'));
     const lastOne = slot.options.length === 1;
@@ -156,7 +159,14 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           ctx.toast(called ? `There is already an exercise called ${called}` : 'Give the exercise a name');
           return;
         }
-        if (ex) void store.updateExercise({ ...ex, name: called, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound', equipment: equip.value as Equipment });
+        // A changed muscle is answered in full, or saving would drop the old answers without a word.
+        // One added before the questions can still be saved as it is.
+        const missing = own?.changed() ? own.missing() : null;
+        if (missing) {
+          ctx.toast(missing);
+          return;
+        }
+        if (ex) void store.updateExercise({ ...ex, name: called, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound', equipment: equip.value as Equipment, ...own?.value() });
         const options = slot.options.map((x, n): SlotOption => (n === j ? { ...x, sets: s, repMin: a, repMax: b } : x));
         editing = slot.role === 'rotate' ? { slot: i, opt: -1 } : null;
         saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));
@@ -165,6 +175,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     h('label.field', null, 'Name', name),
     h('div.grid3', null, sets, repMin, repMax),
     shown(o, slot.role === 'main') !== o ? h('p.muted.small', null, `These are your Muscle numbers. Strength does ${formatTarget(shown(o, slot.role === 'main'))}.`) : null,
+    ...(own?.els ?? []),
     h('label.field', null, 'Equipment', equip),
     dbNote,
     h('div.grid2', null, inc, h('label.field', null, 'Body part', region)),

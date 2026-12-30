@@ -130,6 +130,7 @@ const ok = (n, v, x = '') => console.log(v ? 'ok  ' : 'FAIL', n, v ? '' : JSON.s
         if (!(await own.count())) await p.locator('.pick-list .dashed').tap();
         await own.locator('input').fill('My hinge');
         await own.locator('select').selectOption('hamstrings');
+        await own.getByRole('radio', { name: 'Hip hinge' }).tap();
         await own.getByRole('button', { name: 'Use', exact: true }).tap();
         await w(150);
         ok(t('own exercise replaces'), (await outer()).join('|').includes('My hinge'));

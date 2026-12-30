@@ -75,6 +75,7 @@ const J = ['iPhone 14 Pro', 'Pixel 7', 'Galaxy S8'].map((D) => async (b) => {
     await p.locator('.pick-own').getByRole('button', { name: 'Add', exact: true }).tap();
     ok(t('asks muscle'), await p.getByText('Choose the muscle it works most').isVisible());
     await p.locator('.pick-own select').selectOption('upperBack');
+    await p.locator('.pick-own').getByRole('radio', { name: 'Row' }).tap();
     await p.locator('.pick-own').getByRole('button', { name: 'Add', exact: true }).tap();
     await p.getByRole('tab', { name: 'Back' }).tap();
     ok(t('own under Back'), (await rows()).includes('Meadows row'), await rows());
