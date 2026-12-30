@@ -1,4 +1,4 @@
-import { workOf, type Muscle } from './muscles';
+import { MUSCLE_LABEL, workOf, type Muscle } from './muscles';
 import { POPULAR } from './popular';
 import type { Exercise } from './types';
 
@@ -85,41 +85,62 @@ const ALSO: Record<string, string> = {
   'leg-extension': 'machine', 'calf-raise': 'machine', 'seated-calf-raise': 'machine', 'cable-crunch': 'abs', 'decline-situp': 'weighted bench abs situp',
   'db-reverse-fly': 'rear delt', 'reverse-pec-deck': 'rear delt fly machine', 'smith-machine-bench-press': 'chest press', 'cable-curl': 'bar biceps', 'hammer-curl': 'dumbbell',
   'lateral-raise': 'dumbbell side raise', 'triceps-pushdown': 'cable rope pulldown', 'one-arm-cable-triceps': 'pushdown extension kickback', 'one-arm-cable-curl': 'biceps',
-  'overhead-cable-extension': 'triceps', 'db-overhead-extension': 'triceps french press', 'split-squat': 'lunge', 'pec-deck': 'machine fly butterfly', 'machine-curl': 'biceps',
+  'overhead-cable-extension': 'triceps', 'db-overhead-extension': 'triceps french press', 'split-squat': 'lunge single one leg', 'pec-deck': 'machine fly butterfly', 'machine-curl': 'biceps',
   'romanian-deadlift': 'rdl', 'db-romanian-deadlift': 'rdl', 'overhead-press': 'ohp military shoulder press', 'pull-up': 'pullup', 'chin-up': 'chinup', 'push-up': 'pushup',
+  'cable-fly': 'crossover', 'low-to-high-cable-fly': 'crossover', 'hip-thrust': 'glute bridge', 'barbell-row': 'bent over', 'barbell-shrug': 'traps', 'db-shrug': 'traps',
+  'one-leg-calf-raise': 'single', 'step-up': 'single one leg', 'walking-lunge': 'single one leg', 'reverse-lunge': 'single one leg',
 };
 
 /** Words without case, accents, hyphens or a plural s, and the same thing said one way. */
 const words = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-  .replace(/\b(one|single)[\s-]+(arm|hand)(ed)?\b|\b1[\s-]?(arm|hand)\b/g, 'onearm').replace(/\bdumbbells?\b/g, 'db').replace(/\bbarbell\b/g, 'bb')
+  .replace(/\b(one|single)[\s-]+(arm|hand)(ed)?\b|\b1[\s-]?(arm|hand)\b/g, 'onearm').replace(/\bups\b/g, 'up').replace(/\b(flies|flyes?|flys)\b/g, 'fly').replace(/\bcore\b/g, 'abs')
   .split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 3 ? w.replace(/s$/, '') : w));
 
-/** Letters missing, extra, wrong or swapped between two words. */
-function slips(a: string, b: string): number {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++) {
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
-    }
-  return d[a.length][b.length];
-}
-/** Typed with a slip: one in a word of four letters or more, two from eight. The word may be unfinished. */
-const nearly = (typed: string, word: string) => typed.length >= 4 && typed[0] === word[0]
-  && Math.min(...[-1, 0, 1].map((k) => slips(typed, word.slice(0, typed.length + k)))) <= (typed.length >= 8 ? 2 : 1);
+const SHORT: [string, string][] = [['db', 'dumbbell'], ['bb', 'barbell']];
+/** The words of a name, with DB and dumbbell both when it has one of them. */
+const nameWords = (s: string) => {
+  const list = words(s);
+  return [...list, ...SHORT.flatMap((pair) => (pair.some((x) => list.includes(x)) ? pair.filter((x) => !list.includes(x)) : []))];
+};
 
-/** Every word typed has to be somewhere in the name, its other names or its muscle group. Hits in the name itself come first,
- * then by likely: 0 the most, null for one that can't be picked, which goes last. Only when nothing fits are typing slips forgiven. */
+/** Letters missing, extra, wrong or swapped between two words. A missing or swapped letter is the likeliest slip. */
+function slips(typed: string, word: string): number {
+  const d = Array.from({ length: typed.length + 1 }, (_, i) => Array.from({ length: word.length + 1 }, (_, j) => (i ? i * 1.1 : j)));
+  for (let i = 1; i <= typed.length; i++)
+    for (let j = 1; j <= word.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1.1, d[i][j - 1] + 1, d[i - 1][j - 1] + (typed[i - 1] === word[j - 1] ? 0 : 1.2));
+      if (i > 1 && j > 1 && typed[i - 1] === word[j - 2] && typed[i - 2] === word[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[typed.length][word.length];
+}
+/** How far off a typed word is, or null for another word. Short words may only miss or swap a letter: "bike" is not biceps. The word may be unfinished. */
+function off(typed: string, word: string): number | null {
+  if (typed.length < 3 || typed[0] !== word[0] || word.length < typed.length - 1) return null;
+  if (typed.length === 3) return word.length === 3 && slips(typed, word) === 1 && [...typed].sort().join() === [...word].sort().join() ? 1 : null;
+  const by = Math.min(...[-1, 0, 1].map((k) => slips(typed, word.slice(0, typed.length + k))));
+  return by <= (typed.length >= 8 ? 2.4 : typed.length > 4 ? 1.2 : 1) ? by : null;
+}
+
+/** Every word typed has to be somewhere in the name, its other names or its muscles. Hits in the name itself come first,
+ * then by likely: 0 the most, null for one that can't be picked, which goes last. Only when nothing fits are typing slips forgiven, the closest first. */
 export function searchExercises(text: string, exercises: Exercise[], likely: (e: Exercise) => number | null = () => 0): Exercise[] {
   const typed = words(text);
   if (!typed.length) return [];
   const look = (loose: boolean) => exercises.flatMap((e) => {
-    const name = words(e.name);
-    const all = [...name, ...words(ALSO[e.id] ?? ''), ...words(bodyGroup(e)?.label ?? '')];
-    const has = (list: string[], w: string) => list.some((x) => x.startsWith(w)) || (w.length > 3 && list.join('').includes(w)) || (loose && list.some((x) => nearly(w, x)));
-    if (!typed.every((w) => has(all, w))) return [];
+    const name = nameWords(e.name);
+    const muscles = (workOf(e.id, [e])?.primary ?? []).map((m) => MUSCLE_LABEL[m]).join(' ');
+    const all = [...name, ...nameWords(ALSO[e.id] ?? ''), ...words(`${bodyGroup(e)?.label ?? ''} ${muscles}`)];
+    /** 0 as typed, more with slips, null not there. */
+    const fit = (list: string[], w: string): number | null => {
+      if (list.some((x) => x.startsWith(w)) || (w.length > 3 && list.join('').includes(w))) return 0;
+      const near = loose ? list.flatMap((x) => off(w, x) ?? []) : [];
+      return near.length ? Math.min(...near) : null;
+    };
+    const fits = typed.map((w) => fit(all, w));
+    if (fits.includes(null)) return [];
+    const by = fits.reduce<number>((n, x) => n + x!, 0);
     const l = likely(e);
-    return [{ e, r: (l === null ? 1000 : 0) + typed.filter((w) => !has(name, w)).length * 100 + (l ?? 0) * 2 + (name[0].startsWith(typed[0]) ? 0 : 1) }];
+    return [{ e, r: (l === null ? 1e6 : 0) + Math.round(by * 10) * 1000 + typed.filter((w) => fit(name, w) === null).length * 100 + (l ?? 0) * 2 + (fit([name[0]], typed[0]) === null ? 1 : 0) }];
   }).sort((a, b) => a.r - b.r).map((x) => x.e);
   const exact = look(false);
   return exact.length ? exact : look(true);

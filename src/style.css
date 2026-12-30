@@ -243,7 +243,7 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .seg-btn.on { background: var(--accent); color: var(--accent-ink); }
 .slots { list-style: none; margin: 0 0 14px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
 .slots > li + li { border-top: 1px solid var(--line); }
-.slot-row { display: grid; grid-template-columns: 1fr auto; padding: 4px 6px 4px 0; background: inherit; touch-action: pan-y;
+.slot-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 4px 6px 4px 0; background: inherit; touch-action: pan-y;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .slot-row > * { touch-action: inherit; }
 .rows > li { position: relative; overflow: hidden; background: var(--surface); }
@@ -259,7 +259,7 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .steps-row button { padding: 0 8px; white-space: nowrap; }
 .slot-main { display: grid; justify-content: stretch; justify-items: start; gap: 2px; padding: 10px 16px; background: transparent; text-align: left; font-weight: 400; }
 .slot-main:active:not(:disabled) { transform: none; }
-.slot-name { font-weight: 650; }
+.slot-name { min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
 .slot-sub { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .icon { padding: 0; background: transparent; color: var(--text-2); }
 .role { display: inline-block; margin-right: 8px; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; background: var(--surface-3); color: var(--text-2); }
@@ -585,8 +585,9 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 
 /* ---------- Exercise list ---------- */
 .pick { height: 90%; display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
-.pick-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.pick-head h2 { margin: 0; }
+.pick-head { display: flex; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.pick-head h2 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.pick-head .round { flex: none; }
 .pick > * { flex: none; }
 .pick > .pick-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -18px; padding: 0 18px calc(env(safe-area-inset-bottom) + 24px); }
 .pick-list > * { flex: none; }
@@ -599,7 +600,7 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .pick-list .section-label { margin: 18px 0 6px; }
 .pick-list .dashed { margin-top: 18px; }
 .pick-row { width: 100%; justify-content: space-between; gap: 12px; min-height: 58px; padding: 6px 4px; border-radius: 0; background: transparent; border-top: 1px solid var(--line); text-align: left; }
-.pick-row b { display: block; font-size: 16px; font-weight: 600; }
+.pick-row b { display: block; overflow-wrap: anywhere; font-size: 16px; font-weight: 600; }
 .pick-row small { display: block; margin-top: 1px; font-size: 14px; font-weight: 400; color: var(--text-2); }
 .pick-row .ico { flex: none; color: var(--accent); }
 .pick-row:disabled { opacity: .45; }

@@ -4,6 +4,8 @@ import { icon } from './icons';
 
 /** Hold this long to lift a row (owner: less is too quick). */
 const HOLD_MS = 2000;
+/** Let go after this long: not a tap, so it opens nothing. */
+const TAP_MS = 500;
 /** Moving further than this before that is a scroll or a swipe, not a hold. */
 const SLOP = 10;
 /** How far a swiped row stays open: room for the bin. */
@@ -27,7 +29,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
   list.classList.add('rows');
   const items = () => [...list.children] as HTMLElement[];
   const rowOf = (li: HTMLElement) => li.querySelector<HTMLElement>('.slot-row')!;
-  let press: { id: number; x: number; y: number; i: number; li: HTMLElement; hold: number; from: number } | null = null;
+  let press: { id: number; x: number; y: number; i: number; li: HTMLElement; at: number; hold: number; from: number } | null = null;
   let mode: 'swipe' | 'drag' | null = null;
   let opened: HTMLElement | null = null;
   /** The tap that ends a swipe or a drag must not open the exercise. */
@@ -128,7 +130,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
       return shut();
     }
     if (o.isOpen(i)) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, i, li, from: 0, hold: window.setTimeout(lift, HOLD_MS) };
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, i, li, at: e.timeStamp, from: 0, hold: window.setTimeout(lift, HOLD_MS) };
   });
   list.addEventListener('pointermove', (e) => {
     if (!press || e.pointerId !== press.id) return;
@@ -155,7 +157,11 @@ export function movableRows(list: HTMLElement, o: Rows): void {
       place();
     }
   });
-  list.addEventListener('pointerup', (e) => { if (e.pointerId === press?.id) end(false); });
+  list.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== press?.id) return;
+    if (e.timeStamp - press.at > TAP_MS) eatClick = true;
+    end(false);
+  });
   list.addEventListener('pointercancel', (e) => { if (e.pointerId === press?.id) end(true); });
   // Once a row is lifted the page must not scroll with the finger.
   list.addEventListener('touchmove', (e) => { if (mode && e.cancelable) e.preventDefault(); }, { passive: false });

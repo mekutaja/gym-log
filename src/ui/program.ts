@@ -208,8 +208,10 @@ export function renderProgram(ctx: Ctx): HTMLElement {
         add: (x) => {
           // Sets and reps like the others in it, unless it had its own.
           const it = removed.get(x.id) ?? { exerciseId: x.id, sets: first.sets, repMin: first.repMin, repMax: first.repMax };
-          editing = { slot: i, opt: -1 };
-          void store.setProgram({ ...store.data.program, days: { ...store.data.program.days, [day]: now().map((s, n) => (n === i ? { ...s, options: [...s.options, it] } : s)) } });
+          const at = now().findIndex((s) => s.options.some((o) => o.exerciseId === first.exerciseId));
+          if (at < 0) return;
+          editing = { slot: at, opt: -1 };
+          void store.setProgram({ ...store.data.program, days: { ...store.data.program.days, [day]: now().map((s, n) => (n === at ? { ...s, options: [...s.options, it] } : s)) } });
           ctx.rerender();
         },
       });

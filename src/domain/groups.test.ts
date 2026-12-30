@@ -73,6 +73,31 @@ describe('exercise groups', () => {
     expect(searchExercises('Meadows', all)).toEqual([]);
     expect(searchExercises('row', all).every((e) => /row/i.test(e.name))).toBe(true);
   });
+  it('finds DB and barbell exercises however the word is typed, closest first', () => {
+    const ids = (t: string) => searchExercises(t, all).map((e) => e.id);
+    for (const t of ['dumb', 'dumbell', 'dumbbel', 'dumbel', 'dumbells', 'dumbell curl', 'dumbell press', 'dumbell row']) {
+      expect(ids(t).length, t).toBeGreaterThan(0);
+      for (const e of searchExercises(t, all)) expect(/\bDB\b/.test(e.name) || ['hammer-curl', 'lateral-raise'].includes(e.id), `${t}: ${e.name}`).toBe(true);
+    }
+    for (const t of ['babell row', 'barbel row']) expect(ids(t)[0], t).toBe('barbell-row');
+    expect(ids('barbel curl')[0]).toBe('barbell-curl');
+    expect(ids('sqat')[0]).toBe('squat');
+    expect(ids('dedlift')[0]).toBe('deadlift');
+    expect(ids('deadlfit')[0]).toBe('deadlift');
+    expect(searchExercises('cruch', all)[0].name).toMatch(/crunch/i);
+    expect(ids('rwo')[0]).toMatch(/row/);
+    for (const t of ['bike', 'band', 'thruster']) expect(ids(t), t).toEqual([]);
+  });
+  it('knows everyday words', () => {
+    const ids = (t: string) => searchExercises(t, all).map((e) => e.id);
+    const want: Record<string, string> = {
+      calves: 'calf-raise', calve: 'calf-raise', calf: 'calf-raise', quads: 'squat', forearm: 'wrist-curl', core: 'cable-crunch', 'sit-ups': 'decline-situp', 'sit ups': 'decline-situp',
+      'chin-ups': 'chin-up', 'pull ups': 'pull-up', flies: 'cable-fly', crossover: 'cable-fly', 'glute bridge': 'hip-thrust', 'lower back': 'back-extension', 'side delt': 'lateral-raise',
+      'single leg': 'split-squat', 'bent over row': 'barbell-row', traps: 'barbell-shrug', glutes: 'hip-thrust', lats: 'lat-pulldown',
+    };
+    for (const [typed, id] of Object.entries(want)) expect(ids(typed), typed).toContain(id);
+    expect(ids('calves').every((id) => /calf/.test(id))).toBe(true);
+  });
   it("counts someone's own exercise for the muscle they picked", () => {
     const mine = { id: 'sled-push', name: 'Sled push', region: 'lower' as const, incrementKg: 5, muscle: 'quads' as const };
     const s = [session('a', '2026-12-16T17:00Z', [log('sled-push', sets('0x10', '0x10'))])];

@@ -161,10 +161,11 @@ export function openReplace(ctx: Ctx, day: DayType, from: string, done: () => vo
     day: dayName(program, day),
     about: { ex: exercises.find((e) => e.id === from)!, similar: similar.map((r) => ({ ex: r.ex, ...(option.was?.exerciseId === r.ex.id ? { note: 'What you had before' } : {}) })) },
     icon: 'swap',
-    inDay: () => program.days[day].flatMap((s) => s.options.map((o) => o.exerciseId)),
+    inDay: () => (store.data.program.days[day] ?? []).flatMap((s) => s.options.map((o) => o.exerciseId)),
     prior: () => sessions,
     many: false,
     add: (ex) => {
+      if (!canReplace(store.data.program, day, from, ex.id)) return;
       void store.setProgram(replaceInProgram(store.data.program, day, from, ex.id, similar.find((r) => r.ex.id === ex.id) ?? option));
       ctx.toast(`${ex.name} is now in ${dayName(store.data.program, day)}`);
       done();

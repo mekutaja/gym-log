@@ -37,14 +37,20 @@ export function openPick(ctx: Ctx, o: Pick): void {
   const { store } = ctx;
   const groups = [...groupsFor(o.day), ALL];
   const similar = o.about?.similar ?? [];
-  const start = (o.about && groups.find((g) => inGroup(g, [o.about!.ex]).length)) ?? groups[0];
+  // An exercise from outside the day's groups (abs on Push): the whole list.
+  const start = o.about ? groups.find((g) => inGroup(g, [o.about!.ex]).length) ?? ALL : groups[0];
   let group = start;
   const title = o.title ?? `Add to ${o.day}`;
   const verb = o.icon === 'swap' ? 'Use' : 'Add';
   const close = () => { wrap.remove(); document.removeEventListener('keydown', esc); };
   const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
 
-  const pick = (ex: Exercise) => {
+  let picked = { at: -Infinity, y: 0 };
+  const pick = (ex: Exercise, y = -1) => {
+    // The second tap of a double tap, in the same place, would hit the row that moved up.
+    if (performance.now() - picked.at < 400 && Math.abs(y - picked.y) < 24) return;
+    if (o.inDay().includes(ex.id)) { draw(); return ctx.toast(`${ex.name} is already in ${o.day}`); }
+    picked = { at: performance.now(), y };
     o.add(ex);
     if (o.many) draw();
     else close();
@@ -57,12 +63,12 @@ export function openPick(ctx: Ctx, o: Pick): void {
   const row = (ex: Exercise) => {
     const there = o.inDay().includes(ex.id);
     const sub = there ? `Already in ${o.day}` : (similar.find((s) => s.ex.id === ex.id)?.note ?? last(ex));
-    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `${verb} ${ex.name}`, onclick: () => pick(ex) },
+    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `${verb} ${ex.name}`, onclick: (e: MouseEvent) => pick(ex, e.clientY) },
       h('span', null, h('b', null, ex.name), sub ? h('small', null, sub) : null), icon(there ? 'check' : o.icon ?? 'plus', 22));
   };
   const section = (title: string, list: Exercise[]) => (list.length ? [h('p.section-label', null, title), ...list.map(row)] : []);
 
-  const search = h<HTMLInputElement>('input.text', { type: 'search', placeholder: 'Search', 'aria-label': 'Search exercises', autocomplete: 'off', enterKeyHint: 'search', oninput: () => { draw(); list.scrollTop = 0; } });
+  const search = h<HTMLInputElement>('input.text', { type: 'search', placeholder: 'Search', 'aria-label': 'Search exercises', autocomplete: 'off', enterKeyHint: 'search', oninput: () => { picked.at = -Infinity; draw(); list.scrollTop = 0; } });
   const chips = h('div.chips', { role: 'tablist', 'aria-label': 'Muscle groups' });
   const list = h('div.pick-list');
   const own = (text: string) => h('button.dashed.wide', { type: 'button', onclick: () => ownForm(text) }, icon('plus', 20), text ? `${verb} “${text}”` : 'Add your own');
@@ -89,14 +95,15 @@ export function openPick(ctx: Ctx, o: Pick): void {
     const left = shown.filter((e) => !top.includes(e));
     const done = left.filter(before);
     const rest = left.filter((e) => !before(e));
-    if (top.length) {
-      list.replaceChildren(...section('Similar', top), ...section(`More for ${group.label.toLowerCase()}`, [...done, ...rest]), own(''));
+    const like = section('Similar', top);
+    if (top.length && group !== ALL) {
+      list.replaceChildren(...like, ...section(`More for ${group.label.toLowerCase()}`, [...done, ...rest]), own(''));
       return;
     }
     const more = group === ALL
       ? [...BODY.flatMap((b) => section(b.label, inGroup(b, rest.filter((e) => bodyGroup(e) === b)))), ...section('Other', rest.filter((e) => !bodyGroup(e)))]
       : section(`${done.length ? 'More for' : 'For'} ${group.label.toLowerCase()}`, rest);
-    list.replaceChildren(...section('Done before', done), ...more, own(''));
+    list.replaceChildren(...like, ...section('Done before', done), ...more, own(''));
   };
 
   /** Someone's own exercise: a name, and the muscle, so it counts on the muscle map. */
@@ -134,6 +141,8 @@ export function openPick(ctx: Ctx, o: Pick): void {
         h('button.round', { type: 'button', 'aria-label': 'Close', 'data-back': true, onclick: close }, icon('x', 22))),
       o.note ? h('p.muted.small.pick-note', null, o.note) : null,
       search, chips, list));
+  // Undo would change the day behind the open list.
+  document.querySelectorAll('.toast.undo').forEach((x) => x.remove());
   draw();
   document.addEventListener('keydown', esc);
   document.body.append(wrap);
