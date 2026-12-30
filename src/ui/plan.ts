@@ -48,7 +48,7 @@ export function openPlans(ctx: Ctx): void {
     h('p.overline', null, 'Simple Gym Log'),
     h('h1', null, 'How do you train?'),
     h('p.muted', null, 'Tap the one you do. You add the exercises yourself.'),
-    h('div.plan-list', null, PLANS.map((p) => h('button.plan-row', { type: 'button', onclick: () => pick(p.id) },
+    h('div.plan-list', null, PLANS.map((p) => h('button.plan-row', { type: 'button', onclick: (e: MouseEvent) => { ignoreSecondTap(e); pick(p.id); } },
       h('span', null, h('b', null, p.name), h('small', null, p.how)), icon('chevron', 22)))));
   document.body.append(root);
 }
@@ -76,7 +76,7 @@ export function openChangePlan(ctx: Ctx): void {
     h('div.sheet', { role: 'dialog', 'aria-label': 'Change plan' },
       h('h2', null, 'Change plan'),
       h('p.muted.small', null, 'Your workouts stay in History. Your old plan is kept, so you can switch back. A new one starts without exercises.'),
-      h('div.plan-list', null, PLANS.map((p) => h(p.id === now ? 'button.plan-row.now' : 'button.plan-row', { type: 'button', onclick: () => pick(p.id) },
+      h('div.plan-list', null, PLANS.map((p) => h(p.id === now ? 'button.plan-row.now' : 'button.plan-row', { type: 'button', onclick: (e: MouseEvent) => { ignoreSecondTap(e); pick(p.id); } },
         h('span', null, h('b', null, p.name), h('small', null, p.id !== now ? p.how : 'Your plan now. Tap to change the days')),
         icon(p.id === now ? 'check' : 'chevron', 22)))),
       h('button.ghost.wide', { type: 'button', 'data-back': true, onclick: close }, 'Cancel')));
@@ -152,6 +152,7 @@ function openDays(ctx: Ctx, id: PlanId | null, done: () => void): void {
     onsubmit: (e: Event) => {
       e.preventDefault();
       if (!input.value.trim()) return input.focus();
+      if (list.length >= MAX_DAYS) return ctx.toast(`${MAX_DAYS} days at most`);
       const name = input.value;
       typing = false;
       input.value = '';
@@ -187,7 +188,7 @@ function openDays(ctx: Ctx, id: PlanId | null, done: () => void): void {
     slot.replaceChildren(...(list.length ? [rows] : []));
     more.hidden = choosing;
     chips.hidden = !choosing;
-    chips.replaceChildren(...READY.map((name) => h('button.day-chip', { type: 'button', onclick: () => add(name) }, name)),
+    chips.replaceChildren(...READY.map((name) => h('button.day-chip', { type: 'button', onclick: (e: MouseEvent) => { ignoreSecondTap(e); add(name); } }, name)),
       h('button.day-chip.day-other', { type: 'button', onclick: () => { settle(); typing = true; draw(); input.focus(); } }, icon('plus', 16), 'Other'));
     other.hidden = !typing;
     cta.disabled = !list.length && !input.value.trim();

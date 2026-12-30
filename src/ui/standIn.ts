@@ -94,8 +94,8 @@ function askSheet(title: string, text: string, onYes: () => void): void {
   const wrap = h('div.sheet-back');
   wrap.append(h('div.sheet', { role: 'dialog', 'aria-label': title }, h('h2', null, title), h('p.muted.small', null, text),
     h('div.stack', null,
-      h('button.primary.wide', { type: 'button', onclick: () => { wrap.remove(); onYes(); } }, 'From now on'),
-      h('button.secondary.wide', { type: 'button', 'data-back': true, onclick: () => wrap.remove() }, 'Today only'))));
+      h('button.primary.wide', { type: 'button', onclick: (e: MouseEvent) => { ignoreSecondTap(e); wrap.remove(); onYes(); } }, 'From now on'),
+      h('button.secondary.wide', { type: 'button', 'data-back': true, onclick: (e: MouseEvent) => { ignoreSecondTap(e); wrap.remove(); } }, 'Today only'))));
   document.body.append(wrap);
 }
 

@@ -101,7 +101,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const next = fillDay(program, day, (d) => dayName(program, d), store.data.exercises, store.data.settings.never);
     editing = null;
     saveSlots(next);
-    filled = { day, slots: JSON.stringify(next), toast: offerUndo(`${exerciseCount(next.length)} added`, day, () => []) };
+    filled = { day, slots: JSON.stringify(next), toast: offerUndo(`${exerciseCount(next.length)} added`, day, (now) => (JSON.stringify(now) === JSON.stringify(next) ? [] : now)) };
   };
 
   const tabs = h('div.seg.seg-days', { role: 'tablist' },
