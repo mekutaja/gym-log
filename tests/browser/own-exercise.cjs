@@ -41,6 +41,10 @@ const test = async (p, log) => {
   await open('Floor press');
   await edit.locator('select').first().selectOption('chest');
   await edit.getByRole('radio', { name: 'Press' }).tap();
+  await edit.locator('select').first().focus();
+  ok('menus show their arrow, also when in use', await edit.locator('select').evaluateAll((l) => l.length === 4 && l.every((x) => getComputedStyle(x).backgroundImage.includes('gradient'))));
+  await edit.evaluate((e) => e.scrollIntoView());
+  await p.shot('own_edit');
   ok('fits the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await edit.getByRole('button', { name: 'Save' }).tap();
   await w(p);

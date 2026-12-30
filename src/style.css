@@ -76,7 +76,7 @@ input.text, input.num, select, textarea {
 }
 select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--text-2) 50%), linear-gradient(135deg, var(--text-2) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 14px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px; }
 textarea { padding: 12px 14px; resize: vertical; line-height: 1.4; }
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); background: var(--surface-3); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); background-color: var(--surface-3); }
 input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 0 4px; }
 ::placeholder { color: var(--text-3); }
 
@@ -287,7 +287,7 @@ input.num { text-align: center; font-size: 21px; font-weight: 600; font-variant-
 .day-sum { margin: -6px 0 12px; }
 .slot-edit { display: grid; gap: 12px; padding: 4px 16px 16px; }
 .slot-edit .row { justify-content: space-between; }
-.slot-edit input.num, .slot-edit select { background: var(--surface-3); }
+.slot-edit input.num, .slot-edit select { background-color: var(--surface-3); }
 
 /* ---------- Bottom: timer + tabs ---------- */
 .bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none; }
