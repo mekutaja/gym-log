@@ -2,14 +2,22 @@ import { EXERCISE_MUSCLES, MUSCLE_LABEL, workOf, type Muscle } from './muscles';
 import { POPULAR } from './popular';
 import type { Exercise } from './types';
 
-export interface Group { id: string; label: string; muscles: Muscle[] }
+export interface Group {
+  id: string;
+  label: string;
+  muscles: Muscle[];
+  /** Exercises people look for here, though their first muscle is elsewhere or not on the muscle map. */
+  also?: string[];
+}
 
 const g = (id: string, label: string, ...muscles: Muscle[]): Group => ({ id, label, muscles });
 const CHEST = g('chest', 'Chest', 'chest');
-const BACK = g('back', 'Back', 'lats', 'upperBack', 'lowerBack');
-const SHOULDERS = g('shoulders', 'Shoulders', 'frontDelt', 'sideDelt', 'rearDelt');
+const BACK: Group = { ...g('back', 'Back', 'lats', 'upperBack', 'lowerBack'), also: ['deadlift'] };
+const SHOULDERS = g('shoulders', 'Delts', 'frontDelt', 'sideDelt', 'rearDelt');
 const ARMS = g('arms', 'Arms', 'biceps', 'triceps', 'forearms');
-const LEGS = g('legs', 'Legs', 'quads', 'hamstrings', 'glutes', 'calves');
+/** Legs, but its muscle (inner thigh) is not on the muscle map, so it has no entry there. */
+const ADDUCTION = 'hip-adduction-machine';
+const LEGS: Group = { ...g('legs', 'Legs', 'quads', 'hamstrings', 'glutes', 'calves'), also: [ADDUCTION] };
 const ABS = g('abs', 'Abs', 'abs');
 const TRICEPS = g('triceps', 'Triceps', 'triceps');
 const BICEPS = g('biceps', 'Biceps', 'biceps');
@@ -19,16 +27,17 @@ const QUADS = g('quads', 'Quads', 'quads');
 const HAMSTRINGS = g('hamstrings', 'Hamstrings', 'hamstrings');
 const GLUTES = g('glutes', 'Glutes', 'glutes');
 const CALVES = g('calves', 'Calves', 'calves');
-/** Pushing works the front and side of the shoulder; the rear is pulling. */
-const PRESS_SHOULDERS = g('press-shoulders', 'Shoulders', 'frontDelt', 'sideDelt');
+/** No muscles of their own on the map: hip abduction counts for the glutes there. */
+const INNER_THIGH: Group = { ...g('inner-thigh', 'Inner thigh'), also: [ADDUCTION] };
+const OUTER_THIGH: Group = { ...g('outer-thigh', 'Outer thigh'), also: ['hip-abduction'] };
 
 /** The whole body, each exercise in one of them. */
 export const BODY: Group[] = [CHEST, BACK, SHOULDERS, ARMS, LEGS, ABS];
 
-const LOWER = [QUADS, HAMSTRINGS, GLUTES, CALVES, ABS];
+const LOWER = [QUADS, HAMSTRINGS, GLUTES, CALVES, INNER_THIGH, OUTER_THIGH, ABS];
 /** Words in a day's name, English or Estonian, and the groups they stand for. */
 const WORDS: [RegExp, Group[]][] = [
-  [/\bpush\b/, [CHEST, PRESS_SHOULDERS, TRICEPS]],
+  [/\bpush\b/, [CHEST, SHOULDERS, TRICEPS]],
   [/\bpull\b/, [BACK, BICEPS, REAR, FOREARMS]],
   [/\b(legs?|lower|jalad|jala\w*)(?!\p{L})/u, LOWER],
   [/\b(upper)\b/, [CHEST, BACK, SHOULDERS, ARMS]],
@@ -49,19 +58,14 @@ const WORDS: [RegExp, Group[]][] = [
 export function groupsFor(dayName: string): Group[] {
   const name = dayName.toLowerCase();
   const hits = WORDS.flatMap(([re, groups]) => { const at = name.search(re); return at < 0 ? [] : [{ at, groups }]; });
-  const all = hits.sort((a, b) => a.at - b.at).flatMap((x) => x.groups);
-  // "Push & Shoulders": the whole shoulder once, not also its pushing part.
-  const found = [...new Set(all.map((x) => (x === PRESS_SHOULDERS && all.includes(SHOULDERS) ? SHOULDERS : x)))];
+  const found = [...new Set(hits.sort((a, b) => a.at - b.at).flatMap((x) => x.groups))];
   return found.length ? found : BODY;
 }
-
-/** Legs, but its muscle (inner thigh) is not on the muscle map, so it has no entry there. */
-const NOT_ON_MAP: Record<string, string> = { 'hip-adduction-machine': 'legs' };
 
 /** Which of the whole-body groups an exercise belongs to: the one with its first muscle. */
 export function bodyGroup(ex: Exercise): Group | null {
   const first = workOf(ex.id, [ex])?.primary[0];
-  return BODY.find((b) => (first ? b.muscles.includes(first) : NOT_ON_MAP[ex.id] === b.id)) ?? null;
+  return BODY.find((b) => (first ? b.muscles.includes(first) : b.also?.includes(ex.id))) ?? null;
 }
 
 const FAMILIAR = [...new Set(Object.values(POPULAR).flat())];
@@ -72,23 +76,22 @@ export function inGroup(group: Group, exercises: Exercise[]): Exercise[] {
   const single = group.muscles.length === 1;
   const rank = (e: Exercise) => {
     const p = workOf(e.id, [e])?.primary ?? [];
-    if (!p.length) return NOT_ON_MAP[e.id] === group.id ? 0 : -1;
-    return group.muscles.includes(p[0]) ? 0 : single && p.includes(group.muscles[0]) ? 1 : -1;
+    return p.length && group.muscles.includes(p[0]) ? 0 : group.also?.includes(e.id) || (single && p.includes(group.muscles[0])) ? 1 : -1;
   };
   const known = (e: Exercise) => { const i = FAMILIAR.indexOf(e.id); return i < 0 ? 1 : 0; };
   return exercises.map((e) => ({ e, r: rank(e), k: known(e) })).filter((x) => x.r >= 0)
     .sort((a, b) => a.r - b.r || a.k - b.k).map((x) => x.e);
 }
 
-/** An exercise list under headings, each exercise once: under the group of its first muscle, if there is one. */
+/** An exercise list under headings, each exercise once: under the group made for it (Outer thigh), else of its first muscle, if there is one. */
 export function bySection(groups: Group[], exercises: Exercise[]): { group: Group; list: Exercise[] }[] {
   const seen = new Set<string>();
-  const first = (e: Exercise) => workOf(e.id, [e])?.primary[0];
+  const home = (e: Exercise) => {
+    const m = workOf(e.id, [e])?.primary[0];
+    return groups.find((x) => !x.muscles.length && x.also?.includes(e.id)) ?? groups.find((x) => m && x.muscles.includes(m));
+  };
   return groups.map((group) => {
-    const list = inGroup(group, exercises).filter((e) => {
-      const m = first(e);
-      return !seen.has(e.id) && (!m || group.muscles.includes(m) || !groups.some((x) => x.muscles.includes(m)));
-    });
+    const list = inGroup(group, exercises).filter((e) => !seen.has(e.id) && (home(e) ?? group) === group);
     list.forEach((e) => seen.add(e.id));
     return { group, list };
   });
@@ -103,19 +106,28 @@ export function kindOf(e: Exercise): Kind | null {
   if (e.bodyweight) return 'body';
   if (e.equipment === 'dumbbell') return 'dumbbell';
   if (e.equipment === 'barbell' || /\bEZ bar\b/i.test(e.name)) return 'barbell';
-  return EXERCISE_MUSCLES[e.id] || NOT_ON_MAP[e.id] ? 'machine' : null;
+  return EXERCISE_MUSCLES[e.id] || e.id === ADDUCTION ? 'machine' : null;
 }
+
+const DELT: Partial<Record<Muscle, string>> = { frontDelt: 'Front', sideDelt: 'Side', rearDelt: 'Rear' };
+/** Which part of the shoulder an exercise is for, by its first muscle. null: not a shoulder exercise. */
+export const deltPart = (e: Exercise): string | null => {
+  const m = workOf(e.id, [e])?.primary[0];
+  return (m && DELT[m]) ?? null;
+};
 
 /** Other names people search for. */
 const ALSO: Record<string, string> = {
-  'seated-row-machine': 'machine row', 'lat-pulldown': 'cable lateral pulldown', 'one-arm-pulldown': 'machine', 'seated-cable-row': 'low row',
-  'hip-abduction': 'machine abductor outer thigh', 'hip-adduction-machine': 'machine adductor inner thigh', 'leg-curl': 'machine hamstring', 'lying-leg-curl': 'machine hamstring',
+  'seated-row-machine': 'machine row', 'lat-pulldown': 'cable lateral pulldown', 'one-arm-pulldown': 'machine cable lateral', 'seated-cable-row': 'low row',
+  'hip-abduction': 'machine abductor outer thigh', 'hip-adduction-machine': 'machine adductor inner thigh', 'leg-curl': 'machine hamstring one single', 'lying-leg-curl': 'machine hamstring prone',
   'leg-extension': 'machine', 'calf-raise': 'machine', 'seated-calf-raise': 'machine', 'cable-crunch': 'abs', 'decline-situp': 'weighted bench abs situp',
   'db-reverse-fly': 'rear delt', 'reverse-pec-deck': 'rear delt fly machine peck', 'smith-machine-bench-press': 'chest press', 'cable-curl': 'bar biceps', 'hammer-curl': 'dumbbell',
-  'lateral-raise': 'dumbbell side raise', 'triceps-pushdown': 'cable rope pulldown', 'one-arm-cable-triceps': 'pushdown extension kickback', 'one-arm-cable-curl': 'biceps',
-  'overhead-cable-extension': 'triceps', 'db-overhead-extension': 'triceps french press', 'split-squat': 'lunge single one leg', 'pec-deck': 'machine fly butterfly peck', 'machine-curl': 'biceps',
+  'lateral-raise': 'dumbbell side raise', 'triceps-pushdown': 'cable rope bar pulldown', 'one-arm-cable-triceps': 'pushdown pulldown overhead extension kickback', 'one-arm-cable-curl': 'biceps',
+  'overhead-cable-extension': 'triceps rope', 'db-overhead-extension': 'triceps french press', 'split-squat': 'lunge single one leg', 'pec-deck': 'machine fly butterfly peck', 'machine-curl': 'biceps',
   'romanian-deadlift': 'rdl', 'db-romanian-deadlift': 'rdl', 'overhead-press': 'ohp military shoulder press', 'pull-up': 'pullup', 'chin-up': 'chinup', 'push-up': 'pushup',
   'cable-fly': 'crossover', 'low-to-high-cable-fly': 'crossover', 'hip-thrust': 'glute bridge', 'barbell-row': 'bent over', 'barbell-shrug': 'traps', 'db-shrug': 'traps',
+  'face-pull': 'cable', 'machine-lateral-raise': 'standing multi fly', 'cable-lateral-raise': 'wide', 'machine-crunch': 'seated', 'biceps-curl': 'seated',
+  'low-row-machine': 'seated', 'pulldown-machine': 'lateral', 'rope-biceps-curl': 'cable hammer', 'belt-squat': 'machine', 'one-leg-extension': 'machine single', 'calf-raise-on-hack-squat': 'machine',
   'one-leg-calf-raise': 'single', 'step-up': 'single one leg', 'walking-lunge': 'single one leg', 'reverse-lunge': 'single one leg',
 };
 
@@ -161,7 +173,7 @@ export function searchExercises(text: string, exercises: Exercise[], likely: (e:
   const look = (loose: boolean) => exercises.flatMap((e) => {
     const name = nameWords(e.name);
     const muscles = (workOf(e.id, [e])?.primary ?? []).map((m) => MUSCLE_LABEL[m]).join(' ');
-    const all = [...name, ...nameWords(`${ALSO[e.id] ?? ''} ${e.equipment === 'barbell' || e.equipment === 'dumbbell' ? e.equipment : ''}`), ...words(`${bodyGroup(e)?.label ?? ''} ${muscles}`)];
+    const all = [...name, ...nameWords(`${ALSO[e.id] ?? ''} ${e.equipment === 'barbell' || e.equipment === 'dumbbell' ? e.equipment : ''}`), ...words(`${bodyGroup(e)?.label ?? ''} ${deltPart(e) ? 'shoulder' : ''} ${muscles}`)];
     /** 0 as typed, more with slips, null not there. */
     const fit = (list: string[], w: string): number | null => {
       if (list.some((x) => x.startsWith(w)) || (w.length > 3 && inside(list, w))) return 0;

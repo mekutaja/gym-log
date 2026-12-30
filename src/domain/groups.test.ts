@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fromCsv } from '../data/csv';
 import { defaultData, defaultExercises } from './defaults';
-import { BODY, KINDS, bySection, kindOf, bodyGroup, groupsFor, inGroup, searchExercises } from './groups';
+import { BODY, KINDS, bySection, deltPart, kindOf, bodyGroup, groupsFor, inGroup, searchExercises } from './groups';
 import { normalizeExercises } from './migrate';
 import { EXERCISE_MUSCLES, muscleWeek } from './muscles';
 import { log, session, sets } from './testkit';
@@ -11,22 +11,22 @@ const labels = (d: string) => groupsFor(d).map((x) => x.label);
 
 describe('exercise groups', () => {
   it('only offers what fits the day', () => {
-    expect(labels('Push')).toEqual(['Chest', 'Shoulders', 'Triceps']);
+    expect(labels('Push')).toEqual(['Chest', 'Delts', 'Triceps']);
     expect(labels('Pull A')).toEqual(['Back', 'Biceps', 'Rear delts', 'Forearms']);
-    expect(labels('Legs')).toEqual(['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs']);
+    expect(labels('Legs')).toEqual(['Quads', 'Hamstrings', 'Glutes', 'Calves', 'Inner thigh', 'Outer thigh', 'Abs']);
     expect(labels('Lower')).toEqual(labels('Legs'));
-    expect(labels('Upper')).toEqual(['Chest', 'Back', 'Shoulders', 'Arms']);
+    expect(labels('Upper')).toEqual(['Chest', 'Back', 'Delts', 'Arms']);
     expect(labels('Full body A')).toEqual(BODY.map((b) => b.label));
     expect(labels('Monday')).toEqual(BODY.map((b) => b.label));
     expect(labels('Back & Biceps')).toEqual(['Back', 'Biceps']);
     expect(labels('Triceps and chest')).toEqual(['Triceps', 'Chest']);
     expect(labels('Selja päev')).toEqual(['Back']);
-    expect(labels('Õlad + käed')).toEqual(['Shoulders', 'Biceps', 'Triceps', 'Forearms']);
+    expect(labels('Õlad + käed')).toEqual(['Delts', 'Biceps', 'Triceps', 'Forearms']);
     expect(labels('Jalad')).toEqual(labels('Legs'));
   });
   it('puts every exercise in exactly one group of the body, with known muscles', () => {
-    expect(all).toHaveLength(113);
-    expect(new Set(all.map((e) => e.name.toLowerCase())).size).toBe(113);
+    expect(all).toHaveLength(120);
+    expect(new Set(all.map((e) => e.name.toLowerCase())).size).toBe(120);
     for (const e of all) {
       expect(BODY.filter((b) => inGroup(b, [e]).length && bodyGroup(e) === b), e.id).toHaveLength(1);
       if (e.id !== 'hip-adduction-machine') expect(EXERCISE_MUSCLES[e.id], e.id).toBeDefined();
@@ -38,12 +38,12 @@ describe('exercise groups', () => {
   });
   it('sorts a day by muscle, each exercise once, under its first muscle', () => {
     const push = bySection(groupsFor('Push A'), all);
-    expect(push.map((p) => p.group.label)).toEqual(['Chest', 'Shoulders', 'Triceps']);
+    expect(push.map((p) => p.group.label)).toEqual(['Chest', 'Delts', 'Triceps']);
     const ids = push.flatMap((p) => p.list.map((e) => e.id));
     expect(new Set(ids).size).toBe(ids.length);
     expect(push[0].list.map((e) => e.id)).toContain('dips');
     expect(push[2].list.map((e) => e.id)).not.toContain('dips');
-    expect(bySection(BODY, all).flatMap((p) => p.list)).toHaveLength(113);
+    expect(bySection(BODY, all).flatMap((p) => p.list)).toHaveLength(120);
   });
   it.each(['Push & Shoulders', 'Upper push'])('%s: no group twice', (name) => {
     const labels = groupsFor(name).map((g) => g.label);
@@ -88,7 +88,8 @@ describe('exercise groups', () => {
     expect(first('sqaut')).toBe('squat');
     expect(first('laterl raise')).toBe('lateral-raise');
     expect(first('romainan deadlift')).toBe('romanian-deadlift');
-    expect(first('puldown')).toBe('lat-pulldown');
+    expect(first('lat puldown')).toBe('lat-pulldown');
+    expect(first('puldown')).toMatch(/pulldown/);
     expect(searchExercises('xyzzy', all)).toEqual([]);
     expect(searchExercises('Meadows', all)).toEqual([]);
     expect(searchExercises('row', all).every((e) => /row/i.test(e.name))).toBe(true);
@@ -115,6 +116,35 @@ describe('exercise groups', () => {
     expect(searchExercises('hams', all).every((e) => /leg|deadlift|hip|morning|glute|squat|lunge|step|extension/i.test(e.name))).toBe(true);
     for (const t of ['bike', 'band', 'thruster', 'swing']) expect(ids(t), t).toEqual([]);
   });
+  it('puts exercises where people look for them, once under the headings', () => {
+    const names = (day: string, label: string) => inGroup(groupsFor(day).find((x) => x.label === label)!, all).map((e) => e.id);
+    expect(names('Pull', 'Back')).toContain('deadlift');
+    expect(names('Legs', 'Hamstrings')).toContain('deadlift');
+    expect(names('Legs', 'Inner thigh')).toEqual(['hip-adduction-machine']);
+    expect(names('Legs', 'Outer thigh')).toEqual(['hip-abduction']);
+    expect(names('Legs', 'Glutes')).toContain('hip-abduction');
+    const under = (groups: typeof BODY, id: string) => bySection(groups, all).filter((x) => x.list.some((e) => e.id === id)).map((x) => x.group.label);
+    expect(under(groupsFor('Legs'), 'hip-abduction')).toEqual(['Outer thigh']);
+    expect(under(groupsFor('Pull'), 'deadlift')).toEqual(['Back']);
+    expect(under(BODY, 'deadlift')).toEqual(['Legs']);
+    expect(under(BODY, 'hip-adduction-machine')).toEqual(['Legs']);
+  });
+  it('says front, side or rear for every exercise under Delts and nowhere else', () => {
+    const delts = groupsFor('Push').find((x) => x.label === 'Delts')!;
+    const part = (id: string) => deltPart(all.find((e) => e.id === id)!);
+    expect([part('overhead-press'), part('lateral-raise'), part('face-pull'), part('bench-press'), part('hip-adduction-machine')]).toEqual(['Front', 'Side', 'Rear', null, null]);
+    expect(all.filter(deltPart).map((e) => e.id).sort()).toEqual(inGroup(delts, all).map((e) => e.id).sort());
+  });
+  it('finds the machines and other everyday gym names', () => {
+    const want: Record<string, string> = {
+      'low row machine': 'low-row-machine', 'machine upper back': 'upper-back-machine', 'machine pulldown': 'pulldown-machine', 'cable rope biceps curls': 'rope-biceps-curl',
+      'belt squat': 'belt-squat', 'one leg extension machine': 'one-leg-extension', 'hack squat calf raises': 'calf-raise-on-hack-squat', 'cable facepull': 'face-pull',
+      'machine prone leg curls': 'lying-leg-curl', 'seated biceps curls': 'biceps-curl', 'cable one hand lateral pulldown': 'one-arm-pulldown', 'cable rope triceps overhead': 'overhead-cable-extension',
+      'cable bar triceps pulldown': 'triceps-pushdown', 'cable one hand triceps overhead': 'one-arm-cable-triceps', 'standing multi fly machine': 'machine-lateral-raise', 'delts machine': 'machine-lateral-raise',
+      'cable wide raise': 'cable-lateral-raise', 'seated abs': 'machine-crunch', 'leg raises abs': 'hanging-leg-raise', 'machine one leg curls': 'leg-curl', 'shoulder raise': 'lateral-raise',
+    };
+    for (const [typed, id] of Object.entries(want)) expect(searchExercises(typed, all).map((e) => e.id), typed).toContain(id);
+  });
   it('knows everyday words', () => {
     const ids = (t: string) => searchExercises(t, all).map((e) => e.id);
     const want: Record<string, string> = {
@@ -137,7 +167,7 @@ describe('exercise groups', () => {
   it('an exercise made by an earlier CSV import becomes the new one, and old names still import', () => {
     const made = (id: string, name: string) => ({ id, name, region: 'upper' as const, incrementKg: 2.5 });
     const ex = normalizeExercises([made('one-arm-cable-triceps', 'One-arm cable triceps'), made('hip-adduction-machine', 'Hip adduction machine')]);
-    expect(ex).toHaveLength(113);
+    expect(ex).toHaveLength(120);
     expect(ex[0].perSide).toBe(true);
     expect(ex[1].name).toBe('Hip adduction (knees in)');
     const csv = ['session_id,date,time,day,exercise,set,kg,reps,e1rm,note', ...['Hip abduction machine', 'Hip adduction machine', 'One-arm pulldown'].map((n) => `x,2026-12-01,18:00,legs,${n},1,60,10,80,`)].join('\n');

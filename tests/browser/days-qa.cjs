@@ -133,7 +133,7 @@ const J = {
     ok('5 first day by Done', (await tabs(p)) == 'Push & Shoulders');
     await p.getByRole('button', { name: 'Add exercise' }).tap();
     const c = await p.locator('.chips:not(.kinds) button').allInnerTexts();
-    ok('10 once', new Set(c).size == c.length && c.includes('Shoulders'), c.join());
+    ok('10 once', new Set(c).size == c.length && c.includes('Delts'), c.join());
   },
   async goal(p, ok) {
     await plan(p, 2);

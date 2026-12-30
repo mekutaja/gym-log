@@ -1,4 +1,4 @@
-import { BODY, KINDS, bySection, groupsFor, inGroup, kindOf, searchExercises, type Group, type Kind } from '../domain/groups';
+import { BODY, KINDS, bySection, deltPart, groupsFor, inGroup, kindOf, searchExercises, type Group, type Kind } from '../domain/groups';
 import { baseName } from '../domain/plans';
 import { topSet } from '../domain/metrics';
 import { type Muscle } from '../domain/muscles';
@@ -79,8 +79,11 @@ export function openPick(ctx: Ctx, o: Pick): void {
   const row = (ex: Exercise) => {
     const there = o.inDay().includes(ex.id);
     const sub = there ? `Already in ${o.day}` : (similar.find((s) => s.ex.id === ex.id)?.note ?? last(ex));
-    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${ex.name}, already in ${o.day}` : `${verb} ${ex.name}`, onclick: (e: MouseEvent) => pick(ex, e) },
-      h('span', null, h('b', null, ex.name), sub ? h('small', null, sub) : null), icon(there ? 'check' : o.icon ?? 'plus', 22));
+    // Under "Rear delts" the tag would say it again.
+    const part = group.id === 'rear' && !search.value.trim() ? null : deltPart(ex);
+    const name = part ? `${ex.name}, ${part.toLowerCase()} delts` : ex.name;
+    return h('button.pick-row', { type: 'button', disabled: there, 'aria-label': there ? `${name}, already in ${o.day}` : `${verb} ${name}`, onclick: (e: MouseEvent) => pick(ex, e) },
+      h('span', null, h('b', null, ex.name), sub ? h('small', null, sub) : null), part ? h('em', null, part) : null, icon(there ? 'check' : o.icon ?? 'plus', 22));
   };
   const section = (title: string, list: Exercise[]) => (list.length ? [h('p.section-label', null, title), ...list.map(row)] : []);
 

@@ -57,7 +57,7 @@ const J = {
     await p.getByRole('button', { name: 'Add exercise' }).tap();
     ok(
       'sections',
-      (await p.locator('.pick-list .section-label').allInnerTexts()).join().toLowerCase() == 'chest,shoulders,triceps',
+      (await p.locator('.pick-list .section-label').allInnerTexts()).join().toLowerCase() == 'chest,delts,triceps',
       (await p.locator('.pick-list .section-label').allInnerTexts()).join(),
     );
     await tap(p, 'Bench press');

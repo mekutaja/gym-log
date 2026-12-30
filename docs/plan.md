@@ -311,6 +311,20 @@ Why: a friend's feedback, the plans had other exercises than theirs, so most had
 Owner's choice, so the project's other sessions can use them: `tests/browser/`, run with `npm run test:browser`. Run by hand,
 not on every publish, so publishing stays fast. Data is made up; a friend's real log was used before and stays out of the repo.
 
+## 3w. Delts, thighs and missing exercises (built 30.12.2026)
+- **Delts:** "Shoulders" in the exercise list became "Delts", front, side and rear together, on Push too. Each exercise there has a
+  small tag: Front, Side or Rear, from its first muscle. Owner picked B of three (A headings, C a second row of buttons).
+  Pull keeps its Rear delts button, without tags. A day called Shoulders keeps its name.
+- **Inner thigh and Outer thigh** (owner added the second) have a button each on leg days: Hip adduction and Hip abduction.
+  Abduction still counts for the glutes on the muscle map and stays under Glutes too; adduction is still not on the map.
+- **Deadlift** is also listed under Back. It counts for the same muscles as before.
+- **New, because weights differ between machines** (owner: yes): Low row machine, Upper back machine, Pulldown machine.
+- **New, missing:** Rope biceps curl, Belt squat, One-leg extension, Calf raise on hack squat. 120 in all. Muscles and swaps are
+  taken from the exercises they are most like, not looked up. No guessed first weight.
+- **Names** (owner: "just use the most understandable one"): the two shoulder press machines are Machine shoulder press; multi fly
+  and delts machine are Machine lateral raise. Search knows these and other everyday gym names.
+- Later, maybe: a place in a day that says "any chest exercise". Needs its own plan.
+
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
 - Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.

@@ -60,7 +60,7 @@ const J = ['iPhone 14 Pro', 'Pixel 7', 'Galaxy S8'].map((D) => async (b) => {
     await p.getByRole('tab', { name: 'Biceps' }).tap();
     ok(t('group clears search'), (await p.locator('.pick input').first().inputValue()) == '' && (await rows()).includes('Hammer curl'));
     await p.getByRole('tab', { name: 'All', exact: true }).tap();
-    ok(t('all 113'), (await rows()).length == 113, (await rows()).length);
+    ok(t('all 120'), (await rows()).length == 120, (await rows()).length);
     await p.locator('.pick-list').evaluate((e) => (e.scrollTop = 1e6));
     await p.waitForTimeout(100);
     ok(
@@ -118,9 +118,25 @@ const J = ['iPhone 14 Pro', 'Pixel 7', 'Galaxy S8'].map((D) => async (b) => {
     const leg = await p.evaluate(() => (location.hash = '#/program'));
     await p.getByRole('tab', { name: 'Legs' }).tap();
     await add().tap();
-    ok(t('legs groups'), (await chips()).join() == 'All legs,Quads,Hamstrings,Glutes,Calves,Abs,All', await chips());
+    ok(t('legs groups'), (await chips()).join() == 'All legs,Quads,Hamstrings,Glutes,Calves,Inner thigh,Outer thigh,Abs,All', await chips());
+    await p.getByRole('tab', { name: 'Inner thigh' }).tap();
+    ok(t('inner thigh'), (await rows()).join() == 'Hip adduction (knees in)', await rows());
+    await p.getByRole('tab', { name: 'Outer thigh' }).tap();
+    ok(t('outer thigh'), (await rows()).join() == 'Hip abduction (knees out)', await rows());
     await p.locator('.pick input').fill('adductor');
     ok(t('adductor'), (await rows())[0] == 'Hip adduction (knees in)', await rows());
+    await X().tap();
+    await p.getByRole('tab', { name: 'Push' }).tap();
+    await add().tap();
+    await p.getByRole('tab', { name: 'Delts' }).tap();
+    await p.waitForTimeout(300);
+    await shot('pk4');
+    const tag = (n) => p.locator('.pick-row', { hasText: n }).locator('em').innerText();
+    ok(t('delt tags'), (await tag('Overhead press')) + (await tag('Leaning DB')) + (await tag('Face pulls')) == 'FrontSideRear');
+    ok(t('tag on every row'), (await p.locator('.pick-row em').count()) == (await rows()).length);
+    ok(t('tags fit'), await p.locator('.pick-row').evaluateAll((e) => e.every((x) => x.scrollWidth <= x.clientWidth + 1)));
+    await p.getByRole('tab', { name: 'Chest' }).tap();
+    ok(t('no tags on chest'), (await p.locator('.pick-row em').count()) == 0);
   } catch (e) {
     console.log('FAIL', D, e.message.slice(0, 400));
     await p.screenshot({ path: S + 'pkerr.png' });

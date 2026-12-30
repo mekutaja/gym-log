@@ -118,6 +118,14 @@ const CATALOG: Def[] = [
   ['good-morning', 'Good morning', 'lower', { ...C, ...BB }],
   ['machine-crunch', 'Machine crunch', 'upper'],
   ['hanging-leg-raise', 'Hanging leg raise', 'upper', BW],
+  // Machines with their own weights, and more that was missing (docs/plan.md 3w)
+  ['low-row-machine', 'Low row machine', 'upper', C],
+  ['upper-back-machine', 'Upper back machine', 'upper', C],
+  ['pulldown-machine', 'Pulldown machine', 'upper', C],
+  ['rope-biceps-curl', 'Rope biceps curl', 'upper'],
+  ['belt-squat', 'Belt squat', 'lower', C],
+  ['one-leg-extension', 'One-leg extension', 'lower', { ...SMALL, perSide: true }],
+  ['calf-raise-on-hack-squat', 'Calf raise on hack squat', 'lower'],
   // Core
   ['cable-crunch', 'Cable crunch', 'upper'],
   ['ab-wheel', 'Ab wheel rollout', 'upper', BW],
