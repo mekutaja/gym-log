@@ -29,6 +29,33 @@ interface Rows {
   remove: (i: number) => void;
 }
 
+/** The line around a held row starts this late, so a tap or a scroll doesn't flash. */
+const LINE_MS = 150;
+
+/** An orange line that draws itself around a row in the time the hold has left: from the top middle, both ways. As wide as a lifted row. */
+function lineAround(li: HTMLElement): SVGSVGElement {
+  const NS = 'http://www.w3.org/2000/svg';
+  const out = 6;
+  const r = 18;
+  const w = li.offsetWidth + 2 * out - 2;
+  const height = li.offsetHeight - 2;
+  const half = (dir: 1 | -1) => `M${w / 2} 0h${dir * (w / 2 - r)}a${r} ${r} 0 0 ${dir > 0 ? 1 : 0} ${dir * r} ${r}v${height - 2 * r}a${r} ${r} 0 0 ${dir > 0 ? 1 : 0} ${-dir * r} ${r}H${w / 2}`;
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'hold-line');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.left = `${1 - out}px`;
+  // Over the thin line between rows.
+  svg.style.top = `${1 - li.clientTop}px`;
+  svg.style.animationDuration = `${HOLD_MS - LINE_MS}ms`;
+  for (const dir of [1, -1] as const) {
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', half(dir));
+    path.setAttribute('pathLength', '100');
+    svg.append(path);
+  }
+  return svg;
+}
+
 /** Hold a row, or pull its handle, to move it; swipe it left for a bin. Each li has its row in .slot-row. */
 export function movableRows(list: HTMLElement, o: Rows): void {
   list.classList.add('rows');
@@ -60,6 +87,29 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     li.prepend(h('button.bin', { type: 'button', 'aria-label': `Remove ${o.name(i)}`, onclick: () => { document.removeEventListener('pointerdown', away, true); opened = null; o.remove(i); } }, icon('trash', 22)));
   };
 
+  const canMove = (i: number) => !!o.move && i >= o.firstMovable && items().length - o.firstMovable > 1;
+  let lineAt = 0;
+  const startLine = () => {
+    if (!press || mode) return;
+    list.classList.add('holding');
+    press.li.classList.add('held');
+    press.li.append(lineAround(press.li));
+  };
+  const stopLine = (fade: boolean) => {
+    clearTimeout(lineAt);
+    const line = list.querySelector('.hold-line:not(.fading)');
+    if (!line) return;
+    const li = line.parentElement!;
+    const done = () => {
+      line.remove();
+      if (!li.querySelector('.hold-line')) li.classList.remove('held');
+      if (!list.querySelector('.hold-line')) list.classList.remove('holding');
+    };
+    if (!fade) return done();
+    line.classList.add('fading');
+    setTimeout(done, 180);
+  };
+
   const place = () => {
     if (!press || !drag) return;
     const by = drag.y + window.scrollY - drag.startY;
@@ -86,7 +136,8 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     if (!press || mode) return;
     // A long hold is never a tap, also on a row that can't move.
     eatClick = true;
-    if (!o.move || press.i < o.firstMovable || items().length - o.firstMovable < 2) return;
+    stopLine(false);
+    if (!canMove(press.i)) return;
     shut();
     mode = 'drag';
     const rects = items().map((li) => li.getBoundingClientRect());
@@ -101,6 +152,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
   const end = (cancelled: boolean) => {
     if (!press) return;
     clearTimeout(press.hold);
+    stopLine(true);
     const { li, i } = press;
     if (mode === 'drag' && drag) {
       cancelAnimationFrame(drag.raf);
@@ -137,6 +189,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
     }
     if (o.isOpen(i)) return;
     press = { id: e.pointerId, x: e.clientX, y: e.clientY, i, li, at: e.timeStamp, lastY: e.clientY, grip: !!at.closest('.grip'), from: 0, hold: window.setTimeout(lift, HOLD_MS) };
+    if (canMove(i)) lineAt = window.setTimeout(startLine, LINE_MS);
   });
   list.addEventListener('pointermove', (e) => {
     if (!press || e.pointerId !== press.id) return;
@@ -147,6 +200,7 @@ export function movableRows(list: HTMLElement, o: Rows): void {
       const far = press.grip ? GRIP_SLOP : e.timeStamp - press.at > REST_MS ? HELD_SLOP : SLOP;
       if (Math.hypot(dx, dy) < far) return;
       clearTimeout(press.hold);
+      stopLine(true);
       if (press.grip && Math.abs(dy) >= Math.abs(dx)) lift();
       else if (dx < 0 && Math.abs(dx) > Math.abs(dy)) {
         mode = 'swipe';
