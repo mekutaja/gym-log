@@ -36,7 +36,7 @@ const J = {
     ok('clean end', (await p.idx()) === 0);
   },
   async sheets(p, ok, B, st) {
-    await p.locator('.tab').nth(3).tap();
+    await p.locator('.tab').nth(4).tap();
     await p.locator('.tab').nth(0).tap();
     await p.getByText('Short on time?').tap();
     await p.waitForTimeout(100);
@@ -47,7 +47,7 @@ const J = {
     );
     await B();
     ok('then Settings', await p.getByRole('heading', { name: 'Settings' }).isVisible());
-    await p.locator('.tab').nth(2).tap();
+    await p.locator('.tab').nth(3).tap();
     await p.getByText('Change plan').tap();
     await p.waitForTimeout(100);
     await B();
@@ -61,7 +61,7 @@ const J = {
     await B();
     ok('back closes interval timer', await p.getByRole('button', { name: 'Start workout' }).isVisible());
     ok('hurts gone', (await p.getByText('Something hurts').count()) == 0);
-    await p.locator('.tab').nth(2).tap();
+    await p.locator('.tab').nth(3).tap();
     await p.getByLabel('Add or change days').tap();
     await p.waitForTimeout(100);
     await B();

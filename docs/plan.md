@@ -393,14 +393,20 @@ Big: moves two or more joints, so several large muscles work at once and it take
 **Code:** `src/domain/fit.ts`, `isCompound` in `src/domain/training.ts`, `tests/browser/short-on-time.cjs`.
 Not done: the owner's own iPhone test.
 
-## 4. Progress dashboard (after 3h)
-- Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
-- Then: workouts per week, weekly volume per day type, recent PRs, flagged exercises, all exercises.
-- Ranges: 3 months (default) / 6 months / 1 year / All.
-- Metric per exercise: e1RM + top set for 6–12 rep lifts; top weight + total reps for high-rep accessories
-  (target repMin > 12); best reps for bodyweight.
-- PRs: best e1RM and heaviest weight. Quiet "PR" badge on the set when logged.
-- No streaks, no guilt.
+## 4. Progress screen (built 31.12.2026)
+- A tab between History and Program. The owner wants to see mainly whether lifts go up, hold or go down.
+- Order, top to bottom: time buttons, then and now (E), your body (F), ready for more weight (D), same weight for a
+  long time (I), links to the month report (G) and new bests (H). Tapping a muscle opens its exercises as bars (B).
+- Owner picked E first, then D, F, B, G, H, because the workout already shows last time's numbers. The body moved up
+  so that everything that follows the chosen time sits together.
+- Time: four buttons, 4 weeks / 3 months (default) / 6 months / Year. Owner: "four buttons is fine for now".
+  Not chosen: any two months, slide to any day.
+- Then = the last 4 workouts of an exercise before that date (12 weeks back at most), now = the last 4 since. Typical
+  result is the median. Better or weaker from 5%, and the latest workout has to agree. At least 2 workouts on each side.
+  A shorter log is compared with the first workouts. Lighter weeks are left out. Rules of thumb, in `progress.ts`.
+- Ready for more weight uses the workout's own suggestion, so both say the same number.
+- Left out: forecast, weekdays and rest days (no clear effect), workouts per week, streaks. Maybe later: what works for
+  you (J), your time (K).
 
 ## 5. Suggestions
 - Weights and first-time guesses: done, see 3f.

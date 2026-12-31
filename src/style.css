@@ -666,3 +666,79 @@ body:has(.focus) .bottom { z-index: 31; padding-bottom: calc(env(safe-area-inset
 .chips.kinds { margin-top: 6px; }
 .keyboard .chips.kinds, .keyboard .pick-note { display: none; }
 .search-all { justify-content: flex-start; gap: 10px; width: 100%; min-height: 48px; margin: 10px 0 2px; padding: 0 16px; background: var(--surface-2); color: var(--text-3); font-size: 17px; font-weight: 400; }
+
+/* ---------- Progress ---------- */
+.pg-head { padding-bottom: 14px; }
+.pg-seg .seg-btn { padding: 0 2px; min-height: 44px; font-size: 14.5px; white-space: nowrap; }
+.pg-way { display: inline-flex; color: #8b8b94; }
+.pg-way svg { stroke-width: 2.8; }
+.pg-way.up { color: #0aac23; }
+.pg-way.down { color: var(--danger); }
+.pg-big { display: flex; align-items: center; gap: 14px; padding: 0 4px 14px; }
+.pg-big b { font-size: 68px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.pg-big span { font-size: 19px; font-weight: 600; line-height: 1.25; }
+.pg-row { display: flex; justify-content: space-between; gap: 10px; font-size: 16px; }
+.pg-row b { font-weight: 650; min-width: 0; }
+.pg-row em, .pg-list em { font-style: normal; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pg-then { padding: 10px 14px; margin-bottom: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.pg-sets { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; gap: 14px; align-items: end; margin-top: 2px; font-size: 17px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
+.pg-sets span:first-child { min-width: 92px; }
+.pg-sets span:last-child { min-width: 78px; text-align: right; color: var(--text); }
+.pg-sets small { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.pg-sets u, .pg-sets i { display: block; height: 8px; border-radius: 4px; }
+.pg-sets u { margin-bottom: 7px; background: var(--surface-3); }
+.pg-sets i { background: #0aac23; }
+.pg-rest { width: 100%; gap: 16px; padding: 0; background: transparent; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.pg-rest span { display: inline-flex; align-items: center; gap: 6px; }
+.pg-few { margin: 0; }
+.pg-body { margin-top: 14px; }
+.pg-body .bm-svg { max-height: 270px; cursor: pointer; }
+.pg-legend { display: flex; justify-content: center; gap: 18px; margin-top: 10px; font-size: 14px; color: var(--text-2); }
+.pg-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.pg-hot { border-color: var(--accent-line); }
+.pg-list, .pg-bars, .pg-line { list-style: none; margin: 0; padding: 0; }
+.pg-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; border-top: 1px solid var(--line); }
+.pg-list li:first-child { border-top: 0; }
+h2 + .pg-list li:first-child { border-top: 1px solid var(--line); }
+h2 + .pg-list { margin-top: 8px; }
+.pg-list.tight li { min-height: 44px; }
+.pg-list.tight + .overline { margin-top: 14px; }
+.pg-list div { display: grid; gap: 1px; min-width: 0; padding: 8px 0; }
+.pg-list b { font-size: 16px; font-weight: 650; }
+.pg-list div span { font-size: 14px; color: var(--text-2); }
+.pg-list em { display: inline-flex; align-items: center; gap: 5px; }
+.pg-go, .pg-kg { flex: none; font-size: 20px; font-weight: 750; white-space: nowrap; }
+.pg-go { padding: 6px 12px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); }
+.pg-go small, .pg-kg small { font-size: 14px; font-weight: 600; }
+.pg-kg small { color: var(--text-2); }
+.pg-more { width: 100%; justify-content: space-between; margin-bottom: -12px; padding: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; font-size: 15px; font-weight: 600; color: var(--text-2); }
+.pg-sub { margin: 0 4px 14px; }
+.pg-bars li + li { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pg-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.pg-bar { position: relative; height: 8px; margin: 9px 0 6px; border-radius: 4px; background: var(--surface-3); }
+.pg-bar::after { content: ''; position: absolute; left: calc(50% - 1px); top: -3px; bottom: -3px; width: 2px; background: var(--text-3); }
+.pg-bar i { position: absolute; top: 0; bottom: 0; background: #8b8b94; border-radius: 4px; }
+.pg-bar i.up { background: #0aac23; }
+.pg-bar i.down { background: var(--danger); }
+.pg-bars p { margin: 0; font-size: 14px; color: var(--text-2); }
+.pg-month { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; }
+.pg-month h2 { margin: 0; }
+.pg-month button { width: var(--tap); padding: 0; background: transparent; color: var(--accent); }
+.pg-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.pg-tiles div { display: grid; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.pg-tiles b { font-size: 26px; line-height: 1.15; }
+.pg-tiles span { font-size: 14px; }
+.pg-tiles small { font-size: 12px; color: var(--text-2); }
+.pg-top { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.pg-cols { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; align-items: end; margin-top: 12px; }
+.pg-cols div { display: grid; justify-items: center; gap: 3px; }
+.pg-cols i { width: 100%; max-width: 22px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.pg-cols small, .pg-cols span { font-size: 12px; color: var(--text-2); }
+.pg-line li { display: grid; grid-template-columns: 44px 1fr; gap: 30px; padding-bottom: 14px; }
+.pg-line time { padding-top: 1px; font-size: 14px; text-align: right; color: var(--text-2); }
+.pg-line div { position: relative; display: grid; gap: 1px; }
+.pg-line div::before { content: ''; position: absolute; left: -21px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+.pg-line li:not(:last-child) div::after { content: ''; position: absolute; left: -16px; top: 16px; bottom: -18px; width: 2px; background: var(--surface-3); }
+.pg-line b { font-size: 15px; font-weight: 600; }
+.pg-line span { font-size: 17px; font-weight: 700; }
+.pg-line small { margin-left: 8px; font-size: 14px; font-weight: 500; color: var(--text-2); }

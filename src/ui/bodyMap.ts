@@ -48,7 +48,11 @@ const BACK_LABELS: [Muscle, number, number, number][] = [
 
 const fmtSets = (n: number) => (Number.isInteger(n) ? String(n) : `${Math.floor(n) || ''}½`);
 
-function figure(x: number, parts: Part[], level: (m: Muscle) => number): SVGElement {
+/** A muscle's fill, and whether it glows. */
+type Paint = (m: Muscle) => { fill: string; glow?: boolean };
+const byLevel = (level: (m: Muscle) => number): Paint => (m) => ({ fill: `url(#bm-l${level(m)})`, glow: level(m) >= 3 });
+
+function figure(x: number, parts: Part[], paint: Paint): SVGElement {
   const g = s('g', { transform: `translate(${x} ${-8 * SCALE + 4}) scale(${SCALE})` });
   const fill = OUTLINE.replace(/^M92 56/, 'M100 56 L92 56') + ' Z';
   g.append(
@@ -59,14 +63,14 @@ function figure(x: number, parts: Part[], level: (m: Muscle) => number): SVGElem
     s('path', { d: OUTLINE, fill: 'none', stroke: '#62626b', 'stroke-width': 1.2, transform: MIRROR }),
   );
   for (const [m, d] of parts) {
-    const l = m ? level(m) : 0;
+    const p = m ? paint(m) : { fill: '#26262b' };
     const attrs: Record<string, string | number> = {
       d,
-      fill: m ? `url(#bm-l${l})` : '#26262b',
+      fill: p.fill,
       stroke: SIL,
       'stroke-width': 1.6,
       'stroke-linejoin': 'round',
-      ...(l >= 3 ? { filter: 'url(#bm-glow)' } : {}),
+      ...(p.glow ? { filter: 'url(#bm-glow)' } : {}),
       ...(m ? { 'data-muscle': m } : {}),
     };
     g.append(s('path', attrs), s('path', { ...attrs, transform: MIRROR }));
@@ -102,8 +106,13 @@ const makeDefs = () => s('defs', {},
 
 /** Front and back without labels, each muscle at the given level (0–4). */
 export function bodyFigures(level: (m: Muscle) => number, label: string): SVGElement {
+  return bodyPainted(byLevel(level), label);
+}
+
+/** Front and back without labels, in any colours. */
+export function bodyPainted(paint: Paint, label: string): SVGElement {
   return s('svg', { viewBox: `0 0 ${FIG_W * 2} ${VIEW_H}`, class: 'bm-svg', role: 'img', 'aria-label': label },
-    makeDefs(), figure(-26 * SCALE, FRONT, level), figure(FIG_W - 26 * SCALE, BACK, level));
+    makeDefs(), figure(-26 * SCALE, FRONT, paint), figure(FIG_W - 26 * SCALE, BACK, paint));
 }
 
 let lastWeek = false;
@@ -123,8 +132,8 @@ export function bodyMap(ctx: Ctx): HTMLElement {
     defs,
     s('text', { x: FRONT_X + 100 * SCALE, y: 0, 'text-anchor': 'middle', class: 'bm-fig' }, 'FRONT'),
     s('text', { x: BACK_X + 100 * SCALE, y: 0, 'text-anchor': 'middle', class: 'bm-fig' }, 'BACK'),
-    figure(FRONT_X, FRONT, level),
-    figure(BACK_X, BACK, level),
+    figure(FRONT_X, FRONT, byLevel(level)),
+    figure(BACK_X, BACK, byLevel(level)),
     labels(FRONT_LABELS, 'left', FRONT_X, week.sets),
     labels(BACK_LABELS, 'right', BACK_X, week.sets));
 

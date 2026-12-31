@@ -11,15 +11,17 @@ import { Store } from './store';
 import { h } from './ui/h';
 import { icon } from './ui/icons';
 import { renderHistory } from './ui/history';
+import { renderProgress } from './ui/progress';
 import { renderProgram } from './ui/program';
 import { RestTimerBar } from './ui/restTimer';
 import { renderSettings } from './ui/settings';
 import { renderToday, type Ctx } from './ui/today';
 
-type Route = 'today' | 'history' | 'program' | 'settings';
+type Route = 'today' | 'history' | 'progress' | 'program' | 'settings';
 const ROUTES: { id: Route; label: string }[] = [
   { id: 'today', label: 'Today' },
   { id: 'history', label: 'History' },
+  { id: 'progress', label: 'Progress' },
   { id: 'program', label: 'Program' },
   { id: 'settings', label: 'Settings' },
 ];
@@ -74,6 +76,7 @@ async function boot() {
     const [r, arg] = route();
     const screen =
       r === 'history' ? renderHistory(ctx, arg)
+      : r === 'progress' ? renderProgress(ctx, arg)
       : r === 'program' ? renderProgram(ctx)
       : r === 'settings' ? renderSettings(ctx)
       : renderToday(ctx);
