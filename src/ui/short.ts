@@ -78,7 +78,7 @@ export function openShort(ctx: Ctx, session: Session, done: (next: Session) => v
     h('h1', null, 'How long do you have?'), dayRow,
     h('div.panel.hurt-pick', null, h('div.short-time', null, big, when), range, least),
     sum, list,
-    h('p.muted.small', null, 'Later sets go first, and muscles that already had work this week. The first exercise keeps two sets. Change your mind any time: everything can come back.'),
+    h('p.muted.small', null, 'Small lifts go first, so the big lifts keep three sets. The first exercise always stays. Change your mind any time: everything can come back.'),
     h('div.hurt-cta', null, cta));
   document.addEventListener('keydown', esc);
   document.body.append(root);

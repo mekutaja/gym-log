@@ -1,4 +1,4 @@
-import { TRAINING_HOW, trainTarget } from '../domain/training';
+import { TRAINING_HOW, trainTarget, isCompound } from '../domain/training';
 import { moveSlot, optionBefore, putBack, putOptionBack, setRole } from '../domain/program';
 import { replacements } from '../domain/replace';
 import { planName } from '../domain/plans';
@@ -124,8 +124,9 @@ export function renderProgram(ctx: Ctx): HTMLElement {
     const repMax = num('Reps to', o.repMax);
     const inc = num('Add weight step (kg)', ex?.incrementKg ?? 2.5, '0.5', 'decimal');
     const kind = h<HTMLSelectElement>('select', null,
-      h('option', { value: 'compound', selected: !!ex?.compound }, 'Big lift (long rest)'),
-      h('option', { value: 'isolation', selected: !ex?.compound }, 'Small lift (short rest)'));
+      h('option', { value: 'compound', selected: isCompound(ex) }, 'Big lift (long rest)'),
+      h('option', { value: 'isolation', selected: !isCompound(ex) }, 'Small lift (short rest)'));
+    const shownKind = kind.value;
     const region = h<HTMLSelectElement>('select', null,
       h('option', { value: 'upper', selected: ex?.region !== 'lower' }, 'Upper'),
       h('option', { value: 'lower', selected: ex?.region === 'lower' }, 'Lower'));
@@ -166,7 +167,7 @@ export function renderProgram(ctx: Ctx): HTMLElement {
           ctx.toast(missing);
           return;
         }
-        if (ex) void store.updateExercise({ ...ex, name: called, incrementKg: k, region: region.value as Region, compound: kind.value === 'compound', equipment: equip.value as Equipment, ...own?.value() });
+        if (ex) void store.updateExercise({ ...ex, name: called, incrementKg: k, region: region.value as Region, ...(kind.value === shownKind ? {} : { compound: kind.value === 'compound' }), equipment: equip.value as Equipment, ...own?.value() });
         const options = slot.options.map((x, n): SlotOption => (n === j ? { ...x, sets: s, repMin: a, repMax: b } : x));
         editing = slot.role === 'rotate' ? { slot: i, opt: -1 } : null;
         saveSlots(slots.map((x, n) => (n === i ? { ...x, options } : x)));

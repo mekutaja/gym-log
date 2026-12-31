@@ -3,6 +3,7 @@ import { doneSets } from '../domain/metrics';
 import { newBests } from '../domain/records';
 import { breakOffer, firstSetFix, suggest, withSuggestion, type Suggestion } from '../domain/suggest';
 import { isFinished, nextUnfinished, upNext } from '../domain/today';
+import { bringBack, forgetCut } from '../domain/fit';
 import { addSet, fillForward, formatLastTime, lastEntry, lastLog, lastTimeGroups, logSet, newExerciseLog, removeSet, swapExercise } from '../domain/sessionBuilder';
 import type { Exercise, ExerciseLog, Session, SetEntry, Target } from '../domain/types';
 import { dateLine, daysAgo, formatTarget, parseKg, parseReps, sessionName } from './format';
@@ -486,6 +487,7 @@ export function workoutCards(ctx: Ctx, session: Session, opts: { live: boolean; 
         onclick: () => {
           if (doneSets(log).length && !confirm(`Remove ${name} and its logged sets from this workout?`)) return;
           session.exercises.splice(index, 1);
+          forgetCut(session, log.exerciseId);
           void save();
           renderCards();
         },
@@ -580,7 +582,7 @@ function addExercise(ctx: Ctx, session: Session, prior: () => Session[], onAdded
       prior,
       many: false,
       add: (ex) => {
-        session.exercises.push(newExerciseLog(ex.id, null, lastLog(prior(), ex.id), session.deload, undefined, !!ex.bodyweight));
+        session.exercises.push(bringBack(session, ex.id) ?? newExerciseLog(ex.id, null, lastLog(prior(), ex.id), session.deload, undefined, !!ex.bodyweight));
         void store.putSession(session);
         onAdded();
       },

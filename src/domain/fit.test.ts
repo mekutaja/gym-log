@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { parseBackupJson, toBackupJson } from '../data/backup';
 import { defaultExercises, defaultProgram, defaultSettings } from './defaults';
 import { finishEstimate } from './eta';
-import { fitTo, minutesLeft, ownPace, restoreCut } from './fit';
+import { bringBack, fitTo, forgetCut, minutesLeft, ownPace, restoreCut } from './fit';
+import { PLANS } from './plans';
+import { isCompound } from './training';
 import { startSession } from './sessionBuilder';
 import { useStandIn } from './standIn';
 import { DAY_TYPES, type AppData, type Session } from './types';
@@ -29,7 +31,7 @@ const logSome = (s: Session, n: number, pace = 150): Session => {
 };
 
 describe('fitTo', () => {
-  it('fits every limit, keeps two sets of the first exercise, and never gains sets with less time', () => {
+  it('fits every limit, keeps at least two sets of the first exercise, and never gains sets with less time', () => {
     const d = data();
     for (const day of DAY_TYPES) {
       const s = startSession(d, day, NOW, 'now');
@@ -45,18 +47,98 @@ describe('fitTo', () => {
     }
   });
 
-  it('cuts sets before exercises', () => {
-    const d = data();
+  const sets = (s: Session) => Object.fromEntries(s.exercises.map((l) => [l.exerciseId, l.sets.length]));
+  const plan = (id: 'full' | 'ul' | 'ppl', training: 'muscle' | 'strength' = 'muscle') => {
+    const d = base();
+    if (id !== 'full') d.program = PLANS.find((p) => p.id === id)!.program!();
+    d.settings.training = training;
+    return d;
+  };
+
+  it('keeps three sets for big lifts and takes small ones first', () => {
+    const d = plan('full');
     const s = startSession(d, 'a', NOW, 'now');
-    const f = fitTo(s, d, 40, NOW);
-    expect(count(f)).toBeLessThan(count(s));
-    expect(f.exercises.length).toBe(s.exercises.length);
-    for (const day of DAY_TYPES) for (let m = 60; m >= 10; m -= 5) {
-      const whole = startSession(d, day, NOW, 'now');
-      const short = fitTo(whole, d, m, NOW);
-      if (short.exercises.length < whole.exercises.length)
-        expect(short.exercises.map((l, i) => l.sets.length - (i ? 1 : 2)), `${day} ${m}`).toEqual(short.exercises.map(() => 0));
+    expect(sets(fitTo(s, d, 45, NOW))).toMatchObject({ 'bench-press': 3, 'seated-cable-row': 3, 'db-romanian-deadlift': 3, 'leg-press': 3 });
+    expect(Object.keys(sets(fitTo(s, d, 45, NOW)))).toHaveLength(6);
+    expect(sets(fitTo(s, d, 30, NOW))).toEqual({ 'bench-press': 3, 'seated-cable-row': 3, 'leg-press': 3 });
+    expect(sets(fitTo(s, d, 20, NOW))).toEqual({ 'bench-press': 3, 'seated-cable-row': 3 });
+    expect(sets(fitTo(s, d, 10, NOW))).toEqual({ 'bench-press': 3 });
+  });
+
+  it('on every day of every plan, a lower limit only drops a big lift below three when no small lift is left', () => {
+    for (const id of ['full', 'ul', 'ppl'] as const) for (const training of ['muscle', 'strength'] as const) {
+      const d = plan(id, training);
+      for (const day of d.program.order) {
+        const s = startSession(d, day, NOW, 'now');
+        let prev = count(s);
+        for (let m = 75; m >= 10; m -= 1) {
+          const f = fitTo(s, d, m, NOW);
+          const at = `${id} ${training} ${day} ${m}`;
+          expect(minutesLeft(f, d, NOW), at).toBeLessThanOrEqual(m);
+          expect(f.exercises[0].exerciseId, at).toBe(s.exercises[0].exerciseId);
+          expect(count(f), at).toBeLessThanOrEqual(prev);
+          prev = count(f);
+          const by = new Map(d.exercises.map((e) => [e.id, e]));
+          const small = f.exercises.filter((l, i) => i && !by.get(l.exerciseId)!.compound);
+          const bigShort = s.exercises.filter((l, i) => i && by.get(l.exerciseId)!.compound && (f.exercises.find((x) => x.exerciseId === l.exerciseId)?.sets.length ?? 0) < 3);
+          if (bigShort.length) expect(small, at).toEqual([]);
+        }
+      }
     }
+  });
+
+  it('takes RDL instead of leg press when hamstrings are short this week', () => {
+    const d = plan('full');
+    const s = startSession(d, 'a', NOW, 'now');
+    const past = (day: 'b' | 'c') => {
+      const at = NOW - 2 * 86_400_000;
+      const x = startSession(d, day, at, day);
+      return { ...x, finishedAt: at + 1, exercises: x.exercises.map((l) => ({ ...l, sets: l.sets.map(() => ({ kg: 20, reps: 10, done: true, doneAt: at + 1 })) })) };
+    };
+    d.sessions = [past('c')];
+    expect(Object.keys(sets(fitTo(s, d, 30, NOW)))).toContain('db-romanian-deadlift');
+    expect(Object.keys(sets(fitTo(s, d, 30, NOW)))).not.toContain('leg-press');
+    d.sessions = [past('b')];
+    expect(Object.keys(sets(fitTo(s, d, 30, NOW)))).toContain('leg-press');
+  });
+
+  it('counts a stand-in as the big lift it replaces', () => {
+    const d = plan('full');
+    const s = startSession(d, 'a', NOW, 'now');
+    s.exercises = useStandIn(1, d.exercises.find((e) => e.id === 'straight-arm-pulldown')!, s, d).exercises;
+    expect(sets(fitTo(s, d, 20, NOW))).toEqual({ 'bench-press': 3, 'straight-arm-pulldown': 3 });
+  });
+
+  it('counts an own exercise by how it moves, unless Small was chosen', () => {
+    const d = plan('full');
+    const own = { id: 'my-row', name: 'My row', region: 'upper' as const, incrementKg: 2.5, muscle: 'lats' as const, move: 'row' };
+    expect(isCompound(own)).toBe(true);
+    expect(isCompound({ ...own, compound: false })).toBe(false);
+    expect(isCompound({ ...own, move: undefined })).toBe(false);
+    d.exercises.push(own);
+    d.program.days.a[1] = { role: 'keep', options: [{ exerciseId: 'my-row', sets: 3, repMin: 8, repMax: 10 }] };
+    expect(sets(fitTo(startSession(d, 'a', NOW, 'now'), d, 20, NOW))).toEqual({ 'bench-press': 3, 'my-row': 3 });
+  });
+
+  it('mid-workout, finishes a started lift first and never loses logged sets', () => {
+    const d = plan('full');
+    const s = logSome(startSession(d, 'a', NOW, 'now'), 4);
+    for (let m = 40; m >= 1; m -= 1) {
+      const f = fitTo(s, d, m, NOW + 10 * MIN);
+      expect(f.exercises.flatMap((l) => l.sets.filter((x) => x.done))).toHaveLength(4);
+      expect(f.exercises.flatMap((l) => l.sets.filter((x) => !x.done)).length).toBeGreaterThan(0);
+      expect(restoreCut(f)).toEqual(s);
+    }
+    expect(sets(fitTo(s, d, 8, NOW + 10 * MIN))['seated-cable-row']).toBe(3);
+  });
+
+  it('adding a cut exercise again brings it back once', () => {
+    const d = plan('full');
+    const f = fitTo(startSession(d, 'a', NOW, 'now'), d, 30, NOW);
+    f.exercises.push(bringBack(f, 'db-romanian-deadlift')!);
+    expect(sets(restoreCut(f))['db-romanian-deadlift']).toBe(3);
+    forgetCut(f, 'cable-lateral-raise');
+    expect(Object.keys(sets(restoreCut(f)))).not.toContain('cable-lateral-raise');
   });
 
   it('never touches logged sets', () => {

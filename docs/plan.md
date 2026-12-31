@@ -153,7 +153,7 @@ Built in the night of 23.-24.12.2026, look picked by me. `src/domain/fit.ts`, `s
 - Own pace over the last 10 workouts; during a workout the same pace as "min left".
 - Sets go first; an exercise goes only when all others are down to one set (the day's first exercise keeps two).
   Order: later sets, and muscles that already had work this week. Weights stay. This order is our own rule, not from a study.
-  A change is planned: 3x.
+  Changed 31.12.2026, see 3x.
 - Can always be undone: what was cut is kept with the workout (`Session.cut`), and goes to a stand-in if one was swapped in.
 - Not done: tried on the owner's own data (no backup yet), the studies read in full (blocked here), the iPhone test.
 
@@ -326,15 +326,15 @@ not on every publish, so publishing stays fast. Data is made up; a friend's real
   and delts machine are Machine lateral raise. Search knows these and other everyday gym names.
 - Later, maybe: a place in a day that says "any chest exercise". Needs its own plan.
 
-## 3x. Short on time: big lifts keep three sets (PLANNED 31.12.2026, not built, waits for the owner's go-ahead)
+## 3x. Short on time: big lifts keep three sets (built 31.12.2026, owner: "ok qa and if ok then build")
 Owner asked: is one set of everything better than three sets of the bigger lifts when time is short? Improves 3h step 3.
 **Owner's choice, 31.12.2026: "I want the big lifts to get three and drop the smaller ones."** This replaces "most exercises stay"
 (3h step 3). Suggested first and not chosen: two sets each for the big lifts.
 
-**What it does today.** Sets go first and an exercise goes only when all others are down to one set, so around 30 minutes
-it becomes one set of nearly everything. Full body A, no history yet, times from the app's own estimate:
+**Before this.** Sets went first and an exercise went only when all others were down to one set, so around 30 minutes
+it became one set of nearly everything. Full body A, no history yet, times from the app's own estimate:
 
-| Time | Today | Planned |
+| Time | Before | Now |
 |---|---|---|
 | 45 min | Bench 3, row 3, RDL 2, curl 2, one each of leg press, lateral raise, triceps, side bend | Bench, row, leg press, RDL 3 each, one set each of two small lifts |
 | 30 min | Bench 2, one of each of the other seven | Bench, row, leg press 3 each |
@@ -351,7 +351,8 @@ it becomes one set of nearly everything. Full body A, no history yet, times from
    goes to one or two sets of the next big lift.
    **Leg press before Romanian deadlift** (owner, 31.12.2026: "I would rather have bench row leg press than rdl"). So among leg lifts the
    squat kind (squat, leg press, hack squat) comes before the deadlift kind. On weeks when it is leg extension's turn, a small lift, RDL stays.
-   *Suggested, owner hasn't answered:* if hamstrings had under three sets in the last 7 days, RDL takes the leg press's place that once.
+   If hamstrings had under three sets in the last 7 days (with at least one workout in them), RDL takes the leg press's place that once.
+   Suggested by me and part of what the owner said to build.
    Why: with every workout of a week cut to 30 minutes, A loses RDL and B loses leg curl, and only lunges on C are left, which count half
    (1.5 sets). With only A cut short, leg curl on B still gives three sets, plus the lunges.
 4. Days with small lifts only, such as an arm day: today's rule stays.
@@ -370,10 +371,12 @@ Big: moves two or more joints, so several large muscles work at once and it take
 - Both keep working. A replacement for good counts as what it is: leg press to leg extension becomes a small lift.
 - A stand-in for today only takes the big lift's place, so bench swapped for pec deck isn't dropped as a small one.
 - Adding during a shortened workout never cuts anything by itself. Moving the slider afterwards counts the new exercise too.
-- To fix with this: **own exercises always start as small**, also when their movement is a press, row or squat. They should count as big
-  when the movement is (`isBigMove`), unless the person chose Small. This also gives them the longer rest.
-- To fix with this, a bug already there: add back an exercise that was cut for time, then make the workout longer, and it gets its
-  sets twice (leg press 6 instead of 3). Matters more when whole exercises are dropped.
+- Fixed: **own exercises always started as small**. They now count as big when the movement is (press, row, squat…), unless the person
+  chose Small. This also gives them the longer rest, and heavy reps in Strength.
+- Fixed: adding back an exercise that was cut for time gave it its sets twice once the workout was made longer. Now what was cut
+  comes back as it was. A removed exercise also no longer returns that way.
+- Strength rests 3 minutes on big lifts, so less fits: at 30 minutes full body A has bench 3, row 3, leg press 2, and at 10 minutes
+  the first exercise goes to two sets.
 
 **Look.** The same screen and slider. Only the grey sentence at the bottom changes, to say big lifts come first.
 
@@ -387,8 +390,8 @@ Big: moves two or more joints, so several large muscles work at once and it take
   So one set of everything is not wasted. It had no group doing more sets, so it doesn't show which is better.
 - No study found that compares the two for a single short workout. Three sets is the owner's choice.
 
-**Build:** `fitTo` and `restoreCut` in `src/domain/fit.ts`, one shared "is it big" check, tests in `fit.test.ts` (the test "cuts sets before
-exercises" changes), one browser check, the sentence in `src/ui/short.ts`.
+**Code:** `src/domain/fit.ts`, `isCompound` in `src/domain/training.ts`, `tests/browser/short-on-time.cjs`.
+Not done: the owner's own iPhone test.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
