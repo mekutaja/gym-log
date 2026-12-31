@@ -336,8 +336,8 @@ it becomes one set of nearly everything. Full body A, no history yet, times from
 
 | Time | Today | Planned |
 |---|---|---|
-| 45 min | Bench 3, row 3, RDL 2, curl 2, one each of leg press, lateral raise, triceps, side bend | Bench, row, RDL, leg press 3 each, one set each of two small lifts |
-| 30 min | Bench 2, one of each of the other seven | Bench, row, RDL 3 each |
+| 45 min | Bench 3, row 3, RDL 2, curl 2, one each of leg press, lateral raise, triceps, side bend | Bench, row, leg press, RDL 3 each, one set each of two small lifts |
+| 30 min | Bench 2, one of each of the other seven | Bench, row, leg press 3 each |
 | 20 min | Bench 2, row 1, RDL 1, curl 1 | Bench 3, row 3 |
 | 10 min | Bench 2 | Bench 3 |
 
@@ -349,6 +349,11 @@ it becomes one set of nearly everything. Full body A, no history yet, times from
 3. When three sets of every big lift don't fit, whole big lifts go out. The day's first exercise always stays. Then a push, a pull and a leg
    lift come before a second one of the same kind, and after that the muscle with the least work this week. Time left over
    goes to one or two sets of the next big lift.
+   **Leg press before Romanian deadlift** (owner, 31.12.2026: "I would rather have bench row leg press than rdl"). So among leg lifts the
+   squat kind (squat, leg press, hack squat) comes before the deadlift kind. On weeks when it is leg extension's turn, a small lift, RDL stays.
+   *Suggested, owner hasn't answered:* if hamstrings had under three sets in the last 7 days, RDL takes the leg press's place that once.
+   Why: with every workout of a week cut to 30 minutes, A loses RDL and B loses leg curl, and only lunges on C are left, which count half
+   (1.5 sets). With only A cut short, leg curl on B still gives three sets, plus the lunges.
 4. Days with small lifts only, such as an arm day: today's rule stays.
 5. Unchanged: weights, own pace, logged sets, undo, using it in the middle of a workout.
 
