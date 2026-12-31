@@ -153,6 +153,7 @@ Built in the night of 23.-24.12.2026, look picked by me. `src/domain/fit.ts`, `s
 - Own pace over the last 10 workouts; during a workout the same pace as "min left".
 - Sets go first; an exercise goes only when all others are down to one set (the day's first exercise keeps two).
   Order: later sets, and muscles that already had work this week. Weights stay. This order is our own rule, not from a study.
+  A change is planned: 3x.
 - Can always be undone: what was cut is kept with the workout (`Session.cut`), and goes to a stand-in if one was swapped in.
 - Not done: tried on the owner's own data (no backup yet), the studies read in full (blocked here), the iPhone test.
 
@@ -324,6 +325,46 @@ not on every publish, so publishing stays fast. Data is made up; a friend's real
 - **Names** (owner: "just use the most understandable one"): the two shoulder press machines are Machine shoulder press; multi fly
   and delts machine are Machine lateral raise. Search knows these and other everyday gym names.
 - Later, maybe: a place in a day that says "any chest exercise". Needs its own plan.
+
+## 3x. Short on time, smarter cuts (PLANNED 31.12.2026, not built, waits for the owner's yes)
+Owner asked: is one set of everything better than three sets of the bigger lifts when time is short? Improves 3h step 3.
+
+**What it does today.** Sets go first and an exercise goes only when all others are down to one set, so around 30 minutes
+it becomes one set of nearly everything. Full body A, no history yet:
+
+| Time | Today | Planned (worked out by hand from the app's own times per set) |
+|---|---|---|
+| 45 min | Bench 3, row 3, RDL 2, curl 2, one each of leg press, lateral raise, triceps, side bend | Bench 3, row 2, RDL 2, leg press 2, one each of the four small lifts, plus one more small set |
+| 30 min | Bench 2, one of each of the other seven | Bench 2, row 2, RDL 2, leg press 2, one small set |
+| 20 min | Bench 2, row 1, RDL 1, curl 1 | Bench 2, row 2, RDL 1 |
+| 10 min | Bench 2 | Same |
+
+**Rules**
+1. Big lifts are filled first: two sets each before any small lift gets a second set.
+2. When that doesn't fit, small lifts go out one by one, before a big lift drops under two sets.
+   This changes the earlier rule "most exercises stay" (3h step 3), so it needs the owner's yes.
+3. When not even the big lifts fit with two sets: the day's first exercise keeps two, then the big lifts whose muscles had
+   the least work this week. The last one may get a single set if that is all that fits. On full body days a push, a pull
+   and a leg lift come before a second one of the same kind.
+4. Which small lift stays: the muscle with the least work this week, as today.
+5. Strength (3l): the main lift keeps three sets as long as another big lift can still get two.
+6. Days with small lifts only, such as an arm day: today's rule stays.
+7. Unchanged: weights, own pace, logged sets, undo, working in the middle of a workout. Nothing to catch up next time.
+
+**Look.** The same screen and slider. Only the grey sentence at the bottom changes, to say big lifts come first.
+
+**Not included.** Alternating two exercises (supersets) saves the most time, but the owner said no to it on 20.12.2026.
+
+**Why.** Full texts not all read; summaries checked 31.12.2026.
+- Iversen 2021, review (PMC8449772): when time is short, put lifts that work many muscles first: one leg press type, one pull,
+  one push. At least 4 sets per muscle a week.
+- Ralston 2017, meta-analysis (PMC5684266): more weekly sets gave somewhat more strength (effect 0.18 on big lifts, small).
+- Hermann 2025 (PubMed 40249908): 42 trained people did one set of 9 exercises twice a week for 8 weeks and still gained.
+  So one set of everything is not wasted. It had no group doing more sets, so it doesn't show which is better.
+- No study found that compares the two for a single short workout. Two sets and the order are our own rule of thumb.
+
+**Build:** `fitTo` in `src/domain/fit.ts`, tests in `fit.test.ts` (the test "cuts sets before exercises" changes with rule 2),
+one browser check, the sentence in `src/ui/short.ts`.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
