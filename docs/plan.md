@@ -326,34 +326,53 @@ not on every publish, so publishing stays fast. Data is made up; a friend's real
   and delts machine are Machine lateral raise. Search knows these and other everyday gym names.
 - Later, maybe: a place in a day that says "any chest exercise". Needs its own plan.
 
-## 3x. Short on time, smarter cuts (PLANNED 31.12.2026, not built, waits for the owner's yes)
+## 3x. Short on time: big lifts keep three sets (PLANNED 31.12.2026, not built, waits for the owner's go-ahead)
 Owner asked: is one set of everything better than three sets of the bigger lifts when time is short? Improves 3h step 3.
+**Owner's choice, 31.12.2026: "I want the big lifts to get three and drop the smaller ones."** This replaces "most exercises stay"
+(3h step 3). Suggested first and not chosen: two sets each for the big lifts.
 
 **What it does today.** Sets go first and an exercise goes only when all others are down to one set, so around 30 minutes
-it becomes one set of nearly everything. Full body A, no history yet:
+it becomes one set of nearly everything. Full body A, no history yet, times from the app's own estimate:
 
-| Time | Today | Planned (worked out by hand from the app's own times per set) |
+| Time | Today | Planned |
 |---|---|---|
-| 45 min | Bench 3, row 3, RDL 2, curl 2, one each of leg press, lateral raise, triceps, side bend | Bench 3, row 2, RDL 2, leg press 2, one each of the four small lifts, plus one more small set |
-| 30 min | Bench 2, one of each of the other seven | Bench 2, row 2, RDL 2, leg press 2, one small set |
-| 20 min | Bench 2, row 1, RDL 1, curl 1 | Bench 2, row 2, RDL 1 |
-| 10 min | Bench 2 | Same |
+| 45 min | Bench 3, row 3, RDL 2, curl 2, one each of leg press, lateral raise, triceps, side bend | Bench, row, RDL, leg press 3 each, one set each of two small lifts |
+| 30 min | Bench 2, one of each of the other seven | Bench, row, RDL 3 each |
+| 20 min | Bench 2, row 1, RDL 1, curl 1 | Bench 3, row 3 |
+| 10 min | Bench 2 | Bench 3 |
 
 **Rules**
-1. Big lifts are filled first: two sets each before any small lift gets a second set.
-2. When that doesn't fit, small lifts go out one by one, before a big lift drops under two sets.
-   This changes the earlier rule "most exercises stay" (3h step 3), so it needs the owner's yes.
-3. When not even the big lifts fit with two sets: the day's first exercise keeps two, then the big lifts whose muscles had
-   the least work this week. The last one may get a single set if that is all that fits. On full body days a push, a pull
-   and a leg lift come before a second one of the same kind.
-4. Which small lift stays: the muscle with the least work this week, as today.
-5. Strength (3l): the main lift keeps three sets as long as another big lift can still get two.
-6. Days with small lifts only, such as an arm day: today's rule stays.
-7. Unchanged: weights, own pace, logged sets, undo, working in the middle of a workout. Nothing to catch up next time.
+1. Small lifts lose sets first, then go out one by one, before a big lift goes under three sets. The small lift that stays longest is
+   the one whose muscle had the least work this week, as today.
+2. A big lift planned with more than three sets (Strength's main lift has four) goes down to three before small lifts go out. One planned
+   with fewer, as in a lighter week, keeps what was planned.
+3. When three sets of every big lift don't fit, whole big lifts go out. The day's first exercise always stays. Then a push, a pull and a leg
+   lift come before a second one of the same kind, and after that the muscle with the least work this week. Time left over
+   goes to one or two sets of the next big lift.
+4. Days with small lifts only, such as an arm day: today's rule stays.
+5. Unchanged: weights, own pace, logged sets, undo, using it in the middle of a workout.
+
+**What counts as a big lift.** The app has this already (`compound` in `src/domain/defaults.ts`); it also gives the longer rest.
+Big: moves two or more joints, so several large muscles work at once and it takes more weight. Small: moves one joint, mostly one muscle.
+- Push: bench, incline and other chest presses, shoulder presses, dips, push-ups.
+- Pull: pulldowns, pull-ups, chin-ups, rows.
+- Legs: squats, leg press, hack squat, lunges, split squat, step-ups, deadlifts, Romanian deadlift, good morning, hip thrust.
+- Small: flies, raises, curls, triceps extensions, leg curl, leg extension, calves, core, shrugs, back extension, straight-arm pulldown,
+  upright row.
+- Anyone can change it per exercise: Program, open the exercise, "Big lift" or "Small lift".
+
+**Replacing and adding** (checked in the code 31.12.2026)
+- Both keep working. A replacement for good counts as what it is: leg press to leg extension becomes a small lift.
+- A stand-in for today only takes the big lift's place, so bench swapped for pec deck isn't dropped as a small one.
+- Adding during a shortened workout never cuts anything by itself. Moving the slider afterwards counts the new exercise too.
+- To fix with this: **own exercises always start as small**, also when their movement is a press, row or squat. They should count as big
+  when the movement is (`isBigMove`), unless the person chose Small. This also gives them the longer rest.
+- To fix with this, a bug already there: add back an exercise that was cut for time, then make the workout longer, and it gets its
+  sets twice (leg press 6 instead of 3). Matters more when whole exercises are dropped.
 
 **Look.** The same screen and slider. Only the grey sentence at the bottom changes, to say big lifts come first.
 
-**Not included.** Alternating two exercises (supersets) saves the most time, but the owner said no to it on 20.12.2026.
+**Not included.** Alternating two exercises (supersets) saves time, but the owner said no to it on 20.12.2026.
 
 **Why.** Full texts not all read; summaries checked 31.12.2026.
 - Iversen 2021, review (PMC8449772): when time is short, put lifts that work many muscles first: one leg press type, one pull,
@@ -361,10 +380,10 @@ it becomes one set of nearly everything. Full body A, no history yet:
 - Ralston 2017, meta-analysis (PMC5684266): more weekly sets gave somewhat more strength (effect 0.18 on big lifts, small).
 - Hermann 2025 (PubMed 40249908): 42 trained people did one set of 9 exercises twice a week for 8 weeks and still gained.
   So one set of everything is not wasted. It had no group doing more sets, so it doesn't show which is better.
-- No study found that compares the two for a single short workout. Two sets and the order are our own rule of thumb.
+- No study found that compares the two for a single short workout. Three sets is the owner's choice.
 
-**Build:** `fitTo` in `src/domain/fit.ts`, tests in `fit.test.ts` (the test "cuts sets before exercises" changes with rule 2),
-one browser check, the sentence in `src/ui/short.ts`.
+**Build:** `fitTo` and `restoreCut` in `src/domain/fit.ts`, one shared "is it big" check, tests in `fit.test.ts` (the test "cuts sets before
+exercises" changes), one browser check, the sentence in `src/ui/short.ts`.
 
 ## 4. Progress dashboard (after 3h)
 - Top: one tile per Main lift (Bench, Lat pulldown, Squat): current e1RM, change vs 4 weeks ago (↑/↓/→ %), mini chart.
