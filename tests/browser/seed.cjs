@@ -57,8 +57,9 @@ const seed = (p, data) =>
       }),
     data,
   );
-async function run(jobs, only) {
-  const b = await chromium.launch();
+// Without a graphics card 3D eats the processor and makes timed taps late, so only body-3d.cjs draws it.
+async function run(jobs, args = ['--disable-3d-apis']) {
+  const b = await chromium.launch({ args });
   const q = jobs.slice();
   await Promise.all(
     [1, 2, 3, 4].map(async () => {

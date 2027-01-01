@@ -33,7 +33,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // The 3D body too (bin, webp, jpg), so that it works offline. Files that did not change are not loaded again.
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,bin,webp,jpg}'],
         navigateFallback: `${base}index.html`,
         cleanupOutdatedCaches: true,
       },

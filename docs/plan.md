@@ -393,6 +393,16 @@ Big: moves two or more joints, so several large muscles work at once and it take
 **Code:** `src/domain/fit.ts`, `isCompound` in `src/domain/training.ts`, `tests/browser/short-on-time.cjs`.
 Not done: the owner's own iPhone test.
 
+## 3y. 3D body on Today (built 01.01.2027)
+- A 3D body replaces the flat picture on Today. Drag to turn, Front / Side / Back buttons, tap a muscle to find it in the list.
+- Owner picked: orange, a marble head with a laurel crown, "Muscle lines" (dark furrows) over a plain statue, and
+  layout 3 "Body and list" over one big body with labels and over front and back side by side.
+- The list shows every muscle with its sets, most first. Counting is unchanged.
+- Shared part: `src/body3d/`, one canvas for the whole app. Any colour per muscle can be set from outside.
+- About 1.7 MB once, then offline. Phones without 3D keep the flat picture, in orange.
+- Next, each after a yes: finish screen and Progress, then the exercise view. Machines there follow Technogym Pure
+  Strength, because the owner's gym has mostly those.
+
 ## 4. Progress screen (built 31.12.2026)
 - A tab between History and Program. The owner wants to see mainly whether lifts go up, hold or go down.
 - Order, top to bottom: time buttons, then and now (E), your body (F), ready for more weight (D), same weight for a
