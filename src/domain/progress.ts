@@ -159,14 +159,25 @@ export const count = (list: Change[], way: Way) => list.filter((c) => c.way === 
 export const forMuscle = (list: Compared[], m: Muscle, exercises: Exercise[]) =>
   list.filter((c) => workOf(c.lift.id, exercises)?.primary.includes(m));
 
+export interface MuscleWay {
+  way: Way;
+  /** Percent, typical of its exercises that went that way. */
+  by: number;
+  /** How many of its exercises went up. */
+  up: number;
+  of: number;
+}
+
 /** A muscle went up or down when at least half of its exercises did, after taking off those that went the other way. */
-export function muscleWays(list: Compared[], exercises: Exercise[]): Partial<Record<Muscle, { way: Way; up: number; of: number }>> {
-  const out: Partial<Record<Muscle, { way: Way; up: number; of: number }>> = {};
+export function muscleWays(list: Compared[], exercises: Exercise[]): Partial<Record<Muscle, MuscleWay>> {
+  const out: Partial<Record<Muscle, MuscleWay>> = {};
   for (const m of MUSCLES) {
     const l = forMuscle(list, m, exercises);
     if (!l.length) continue;
     const net = (count(l, 'up') - count(l, 'down')) / l.length;
-    out[m] = { way: net >= 0.5 ? 'up' : net <= -0.5 ? 'down' : 'same', up: count(l, 'up'), of: l.length };
+    const way = net >= 0.5 ? 'up' : net <= -0.5 ? 'down' : 'same';
+    const those = l.filter((c) => c.way === way);
+    out[m] = { way, by: median((those.length ? those : l).map((c) => c.by)), up: count(l, 'up'), of: l.length };
   }
   return out;
 }

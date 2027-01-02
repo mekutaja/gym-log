@@ -1,4 +1,4 @@
-// The 3D body on Today: loads, turns, taps, keeps the list right, stands still, works offline, and the flat picture without 3D. Made-up workouts.
+// The 3D body on Today and Progress: loads, turns, taps, keeps the list right, stands still, works offline, and the flat picture without 3D. Made-up workouts.
 const { run, w, seed } = require('./seed.cjs');
 const checks = (log) => (n, v, x = '') => log(v ? 'ok  ' : 'FAIL', n, v ? '' : x);
 const sets = (n) => Array.from({ length: n }, () => ({ kg: 50, reps: 8, done: true, doneAt: Date.now() }));
@@ -81,6 +81,48 @@ const body = async (p, log) => {
   await p.shot('body_3d_' + (await p.evaluate(() => innerWidth)));
 };
 
+/** Bench goes up, leg curl goes down, twice a week for half a year. */
+const halfYear = () => Array.from({ length: 52 }, (_, i) => {
+  const at = Date.now() - 7_200_000 - (51 - i) * 3.5 * 86_400_000;
+  const one = (exerciseId, kg) => ({ exerciseId, target: { sets: 3, repMin: 8, repMax: 12 }, note: '', sets: [1, 2, 3].map(() => ({ kg, reps: 8, done: true, doneAt: at })) });
+  return { id: `made-up-${i}`, day: 'a', startedAt: at, updatedAt: at, finishedAt: at + 1000, deload: false, exercises: [one('bench-press', i < 30 ? 50 : 60), one('leg-curl', i < 30 ? 40 : 30), one('leg-extension', 50)] };
+});
+const progress = async (p, log) => {
+  const ok = checks(log);
+  await p.locator('.plan-row').first().tap();
+  await p.getByRole('button', { name: 'Done' }).tap();
+  await seed(p, { sessions: halfYear() });
+  await p.reload();
+  await p.getByText('Continue in the browser').tap({ timeout: 800 }).catch(() => {});
+  await p.locator('.tab', { hasText: 'Progress' }).tap();
+  p.setDefaultTimeout(15_000);
+  const middle = () => p.locator('.pg-body .bm-3d').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await middle();
+  const canvas = p.locator('.pg-body canvas');
+  await canvas.waitFor({ timeout: 40_000 });
+  const first = await settled(p);
+  ok('Progress: the body stands still', first && first.length > 15_000, first?.length);
+  ok('Progress: biggest rise first', /^Chest/.test(await p.locator('.pg-muscles li').first().innerText()));
+  const box = await canvas.boundingBox();
+  // The body is as high as the picture, or as wide on a narrow one.
+  const scale = Math.min(box.height, (box.width / 0.82) * 2.02);
+  await p.touchscreen.tap(box.x + box.width / 2 - scale * 0.04, box.y + box.height / 2 - scale * 0.2);
+  await w(p, 600);
+  ok('Progress: tapping the chest opens its exercises', /^Chest[^]*1 of 1 stronger[^]*Bench press/.test(await p.locator('.pg-detail').innerText({ timeout: 2000 }).catch(() => 'nothing')));
+  await p.locator('.pg-muscles [data-muscle=hamstrings]').tap();
+  const back = await settled(p);
+  ok('Progress: a muscle behind turns him round', (await on(p)) === 'Back' && back !== first, await on(p));
+  await p.getByRole('radio', { name: '4 weeks' }).tap();
+  await settled(p);
+  ok('Progress: another time keeps the body and the muscle', (await canvas.count()) === 1 && (await p.locator('.pg-detail h3').innerText()) === 'Hamstrings');
+  ok('Progress: nothing wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  ok('Progress: no name cut off', await p.locator('.pg-muscles button').evaluateAll((l) => l.every((x) => x.scrollWidth <= x.clientWidth + 1)));
+  await p.getByRole('radio', { name: '3 months' }).tap();
+  await middle();
+  await settled(p);
+  await p.shot('progress_3d_' + (await p.evaluate(() => innerWidth)));
+};
+
 const offline = async (p, log, c) => {
   const ok = checks(log);
   await start(p);
@@ -107,4 +149,4 @@ const flat = async (p, log) => {
 };
 
 // Drawing 3D without a graphics card.
-run([['3D body', 'i', body], ['3D body', 's', body], ['no 3D', 'g', flat], ['offline', 'p', offline]], ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
+run([['Progress', 'i', progress], ['Progress', 's', progress], ['3D body', 'i', body], ['3D body', 's', body], ['no 3D', 'g', flat], ['offline', 'p', offline]], ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);

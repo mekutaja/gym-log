@@ -400,13 +400,17 @@ Not done: the owner's own iPhone test.
 - The list shows every muscle with its sets, most first. Counting is unchanged.
 - Shared part: `src/body3d/`, one canvas for the whole app. Any colour per muscle can be set from outside.
 - About 1.7 MB once, then offline. Phones without 3D keep the flat picture, in orange.
-- Next, each after a yes: finish screen and Progress, then the exercise view. Machines there follow Technogym Pure
+- Next, each after a yes: finish screen, then the exercise view. Machines there follow Technogym Pure
   Strength, because the owner's gym has mostly those.
 
 ## 4. Progress screen (built 31.12.2026)
 - A tab between History and Program. The owner wants to see mainly whether lifts go up, hold or go down.
 - Order, top to bottom: time buttons, then and now (E), your body (F), ready for more weight (D), same weight for a
   long time (I), links to the month report (G) and new bests (H). Tapping a muscle opens its exercises as bars (B).
+- 02.01.2027: the 3D body replaces the flat picture, green / grey / red. Owner picked layout 2 "Body and list" over the
+  body alone with a muscle card and over numbers pointing at the body. Each muscle shows the typical change of its
+  exercises that went its way. Tap one and its exercises open below; from the list he also turns to it. The bars stay flat.
+  Drawing and loading are shared with Today (`src/ui/bodyStage.ts`).
 - Owner picked E first, then D, F, B, G, H, because the workout already shows last time's numbers. The body moved up
   so that everything that follows the chosen time sits together.
 - Time: four buttons, 4 weeks / 3 months (default) / 6 months / Year. Owner: "four buttons is fine for now".

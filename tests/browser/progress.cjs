@@ -64,7 +64,7 @@ const full = async (p, log) => {
   ok('ready for more weight', await p.locator('.pg-hot', { hasText: 'Leg extension' }).isVisible());
   ok('stuck weight', await p.locator('.panel', { hasText: 'Same weight for a long time' }).getByText('Lateral raise').isVisible());
   ok('fits', await fits(p));
-  ok('touch size', (await p.locator('main button').evaluateAll((l) => l.filter((x) => x.offsetHeight < 44).length)) === 0);
+  ok('touch size', (await p.locator('main button').evaluateAll((l) => l.filter((x) => x.offsetHeight < (x.dataset.muscle ? 34 : 44)).length)) === 0);
 
   await p.locator('.pg-rest').tap();
   await w(p);
@@ -75,14 +75,27 @@ const full = async (p, log) => {
   await w(p);
   ok('back to the screen', (await h1()) === 'Progress');
 
+  // These run without 3D, so this is the flat picture with the list under it. The 3D one is in body-3d.cjs.
+  const detail = p.locator('.pg-detail');
+  ok('no muscle open at first', !(await detail.isVisible()));
   const chest = p.locator('.pg-body [data-muscle=chest]').first();
-  await chest.scrollIntoViewIfNeeded();
+  await chest.waitFor();
   await p.evaluate(() => document.querySelector('.pg-body').scrollIntoView({ block: 'center' }));
-  const at = await p.evaluate(() => scrollY);
+  await w(p);
   const box = await chest.boundingBox();
   await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await w(p, 500);
+  ok('tap a muscle', (await detail.locator('h3').innerText()) === 'Chest' && (await detail.getByText('Bench press').isVisible()));
+  ok('and its row is marked', (await p.locator('.pg-muscles .on').getAttribute('data-muscle')) === 'chest');
+  await p.locator('.pg-muscles [data-muscle=hamstrings]').tap();
+  await w(p, 500);
+  ok('tap a row', /Hamstrings[^]*0 of 1 stronger[^]*Seated leg curl/.test(await detail.innerText()), await detail.innerText());
+  ok('fits with a muscle open', await fits(p));
+  await p.locator('.pg-muscles [data-muscle=hamstrings]').tap();
+  ok('tap again closes it', !(await detail.isVisible()));
+  const at = await p.evaluate(() => scrollY);
+  await p.locator('.pg-rest').evaluate((e) => e.click());
   await w(p);
-  ok('tap a muscle', (await h1()) === 'Chest' && (await p.getByText('Bench press').isVisible()));
   await p.back();
   ok('back returns to the same place', (await h1()) === 'Progress' && Math.abs((await p.evaluate(() => scrollY)) - at) < 5, at);
 

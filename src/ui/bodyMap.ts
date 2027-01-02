@@ -1,8 +1,8 @@
 import { isNew } from '../domain/plans';
 import { muscleLevel, muscleWeek, MUSCLE_LABEL, MUSCLES, type Muscle } from '../domain/muscles';
-import type { Body3D } from '../body3d/body3d';
 import { formatDayMonth, mondayOfKey, weekStartKey } from '../lib/dates';
 import { BACK, FRONT, OUTLINE, type Part } from './anatomy';
+import { bodyStage, lit, type Coat } from './bodyStage';
 import { h } from './h';
 import type { Ctx } from './today';
 
@@ -140,23 +140,19 @@ function flatMap(sets: Record<Muscle, number>): HTMLElement {
 }
 
 /** The 3D body's colour and glow for levels 1 to 4. Level 0 stays marble. */
-const HEAT: { rgb: [number, number, number]; glow: number }[] = [
+const HEAT: Coat[] = [
   { rgb: [169, 104, 60], glow: 0.06 },
   { rgb: [210, 117, 44], glow: 0.25 },
   { rgb: [248, 128, 30], glow: 0.75 },
   { rgb: [255, 150, 46], glow: 1 },
 ];
-const SIDES: [string, number][] = [['Front', 0], ['Side', -Math.PI / 2], ['Back', Math.PI]];
 /** A full bar in the list: where the strongest colour starts. */
 const FULL_BAR = 12;
 
-let body: Body3D | null = null;
-let cantDraw = false;
 let picked: Muscle | null = null;
 
 /** The 3D body, and beside it every muscle with its sets. Without 3D it becomes the flat picture. */
 function bodyAndList(ctx: Ctx, sets: Record<Muscle, number>): HTMLElement {
-  if (cantDraw) return flatMap(sets);
   const top = Math.max(FULL_BAR, ...Object.values(sets));
   const rows = [...MUSCLES].sort((a, b) => sets[b] - sets[a]).map((m) => {
     const lv = muscleLevel(sets[m]);
@@ -167,67 +163,25 @@ function bodyAndList(ctx: Ctx, sets: Record<Muscle, number>): HTMLElement {
     }
     return { m, el: h(lv ? 'li' : 'li.zero', { 'data-muscle': m }, h('span', null, MUSCLE_LABEL[m]), h('b', null, fmtSets(sets[m])), h('span.bm-track', null, bar)) };
   });
-  const stage = h('div.bm-stage', null, body ? null : h('p.muted.small', null, 'Loading…'));
-  const sides = SIDES.map(([label, yaw]) => ({ yaw, el: h('button.seg-btn', { type: 'button', onclick: () => body?.turnTo(yaw) }, label) }));
-  const wrap = h('div.bm-3d', null,
-    h('div.bm-pair', null, stage, h('ul.bm-list', null, rows.map((r) => r.el))),
-    h('div.seg.bm-sides', { role: 'group', 'aria-label': 'Side' }, sides.map((x) => x.el)));
-  const goFlat = () => wrap.replaceWith(flatMap(sets));
-
-  const marks = (b: Body3D) => {
-    for (const x of sides) {
-      const on = Math.cos(b.yaw - x.yaw) > 0.8;
-      x.el.classList.toggle('on', on);
-      x.el.setAttribute('aria-pressed', String(on));
-    }
-  };
-  const show = (b: Body3D) => {
-    const paint = () => {
-      b.paint((m) => {
-        const lv = muscleLevel(sets[m]);
-        const p = lv ? HEAT[lv - 1] : null;
-        if (m !== picked) return p;
-        const rgb = (p?.rgb ?? [176, 172, 166]).map((v) => Math.min(255, v * 1.2 + 36)) as [number, number, number];
-        return { rgb, glow: Math.max(p?.glow ?? 0, 0.6) };
-      });
-      for (const r of rows) r.el.classList.toggle('on', r.m === picked);
-    };
-    b.onTurn = () => marks(b);
-    b.onTap = (m) => {
+  const mark = () => { for (const r of rows) r.el.classList.toggle('on', r.m === picked); };
+  mark();
+  const stage = bodyStage({
+    beside: h('ul.bm-list', null, rows.map((r) => r.el)),
+    label: 'Muscles trained. Drag to turn the body, tap a muscle to find it in the list.',
+    coat: (m) => {
+      const lv = muscleLevel(sets[m]);
+      const p = lv ? HEAT[lv - 1] : null;
+      return m === picked ? lit(p) : p;
+    },
+    onTap: (m) => {
       picked = m === picked ? null : m;
-      paint();
-    };
-    b.onLost = () => {
-      body = null;
-      goFlat();
-    };
-    b.canvas.tabIndex = 0;
-    b.canvas.setAttribute('role', 'img');
-    b.canvas.setAttribute('aria-label', 'Muscles trained. Drag to turn the body, tap a muscle to find it in the list.');
-    stage.replaceChildren(b.canvas);
-    marks(b);
-    paint();
-    requestAnimationFrame(() => b.show());
-  };
-  const load = () => import('../body3d/body3d').then((x) => x.body3d()).then((b) => {
-    body = b;
-    if (wrap.isConnected) show(b);
-  }, (e) => {
-    console.warn('No 3D body, showing the flat one.', e);
-    cantDraw = true; // until the app is opened again
-    goFlat();
+      mark();
+      stage.repaint();
+    },
+    flat: () => flatMap(sets),
+    wait: isNew(ctx.store.data), // the first questions cover the screen then
   });
-  if (body) show(body);
-  else if (!isNew(ctx.store.data)) { // the first questions cover the screen then
-    // Only when he is about to be seen: making him ready takes a moment, and the app must answer taps from the start.
-    const near = new IntersectionObserver((seen) => {
-      if (!seen.some((x) => x.isIntersecting)) return;
-      near.disconnect();
-      void load();
-    }, { rootMargin: '200px' });
-    near.observe(wrap);
-  }
-  return wrap;
+  return stage.el;
 }
 
 let lastWeek = false;

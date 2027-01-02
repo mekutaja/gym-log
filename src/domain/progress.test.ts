@@ -54,9 +54,17 @@ describe('compare', () => {
 it('a muscle follows most of its exercises', () => {
   const s = [...weekly('bench-press', [...rep(8, '60x8'), ...rep(4, '70x8')]), ...weekly('leg-extension', rep(12, '50x10'))];
   const w = muscleWays(compare(liftsOf(s), 28, NOW).list, defaultData().exercises);
-  expect(w.chest).toEqual({ way: 'up', up: 1, of: 1 });
+  expect(w.chest).toMatchObject({ way: 'up', up: 1, of: 1 });
+  expect(Math.round(w.chest!.by)).toBe(17);
   expect(w.quads?.way).toBe('same');
   expect(w.calves).toBeUndefined();
+});
+
+it('a muscle shows the change of the exercises that went its way', () => {
+  const s = [...weekly('bench-press', [...rep(8, '60x8'), ...rep(4, '66x8')]), ...weekly('machine-chest-press', rep(12, '50x10'))];
+  const { chest } = muscleWays(compare(liftsOf(s), 28, NOW).list, defaultData().exercises);
+  expect(chest).toMatchObject({ way: 'up', up: 1, of: 2 });
+  expect(chest!.by).toBeCloseTo(10);
 });
 
 describe('readyFor', () => {

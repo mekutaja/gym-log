@@ -7,6 +7,7 @@ import { formatLastTime } from '../domain/sessionBuilder';
 import type { SetEntry } from '../domain/types';
 import { formatDayMonth } from '../lib/dates';
 import { bodyPainted } from './bodyMap';
+import { bodyStage, lit, type Coat } from './bodyStage';
 import { exerciseCount } from './format';
 import { h } from './h';
 import { icon } from './icons';
@@ -16,6 +17,8 @@ import type { Ctx } from './today';
 const SHORT = 3;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const BODY_FILL: Record<Way, string> = { up: '#0aac23', same: '#6b6b74', down: '#f87171' };
+const BODY_RGB: Record<Way, Coat['rgb']> = { up: [10, 172, 35], same: [107, 107, 116], down: [248, 113, 113] };
+const WAY_TEXT: Record<Way, string> = { up: 'stronger', same: 'about the same', down: 'weaker' };
 const WAY_ICON: Record<Way, string> = { up: 'better', same: 'arrow', down: 'worse' };
 
 let range: Range = RANGES[1];
@@ -38,13 +41,12 @@ const open = (page: string) => {
   location.hash = `#/progress/${page}`;
 };
 
-/** '#/progress/chest' is a muscle, '#/progress/2026-12' a month. */
+/** '#/progress/2026-12' is a month. */
 export function renderProgress(ctx: Ctx, page?: string): HTMLElement {
   if (page === 'all') return changesPage(ctx);
   if (page === 'ready') return listPage('Ready for more weight', readyRows(ctx, readyFor(liftsOf(ctx.store.data.sessions), ctx.store.data)));
   if (page === 'stuck') return listPage('Same weight for a long time', stuckRows(ctx, stuckLifts(liftsOf(ctx.store.data.sessions), Date.now())));
   if (page === 'bests') return bestsPage(ctx);
-  if (page && MUSCLES.includes(page as Muscle)) return changesPage(ctx, page as Muscle);
   if (page && /^\d{4}-(0[1-9]|1[0-2])$/.test(page)) return monthPage(ctx, page);
   return mainPage(ctx);
 }
@@ -126,25 +128,66 @@ function muscleAt(x: number, y: number): Muscle | null {
   return null;
 }
 
+/** Stays open while the time changes. */
+let picked: Muscle | null = null;
+
+/** The body in the colours of what went up, held or went down, every muscle beside it, and the exercises of the one you tap. */
 function body(ctx: Ctx, c: Comparison): HTMLElement {
   const ways = muscleWays(c.list, ctx.store.data.exercises);
-  const said = (way: Way, text: string) => {
-    const l = MUSCLES.filter((m) => ways[m]?.way === way).map((m) => MUSCLE_LABEL[m]);
-    return l.length ? `${text}: ${l.join(', ')}. ` : '';
+  if (picked && !ways[picked]) picked = null;
+  const detail = h('div.pg-detail', { 'aria-live': 'polite' });
+  const pick = (m: Muscle | null, fromList = false) => {
+    if (m && !ways[m]) return ctx.toast(`${MUSCLE_LABEL[m]}: nothing to compare`);
+    picked = m === picked ? null : m;
+    draw();
+    stage.repaint();
+    if (!picked) return;
+    if (fromList) stage.face(picked);
+    detail.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
-  const svg = bodyPainted((m) => ({ fill: ways[m] ? BODY_FILL[ways[m].way] : '#26262b' }),
-    `${said('up', 'Stronger')}${said('same', 'Same')}${said('down', 'Weaker')}`.trim());
-  svg.addEventListener('click', (e) => {
-    const m = muscleAt((e as MouseEvent).clientX, (e as MouseEvent).clientY);
-    if (!m) return;
-    if (ways[m]) open(m);
-    else ctx.toast(`${MUSCLE_LABEL[m]}: nothing to compare`);
+  const rows = MUSCLES.filter((m) => ways[m]).sort((a, b) => ways[b]!.by - ways[a]!.by).map((m) => ({
+    m,
+    el: h('button', { type: 'button', 'data-muscle': m, onclick: () => pick(m, true) },
+      arrow(ways[m]!.way, 15), h('span', null, MUSCLE_LABEL[m], h('span.sr', null, `, ${WAY_TEXT[ways[m]!.way]}`)), h('b', null, percent(ways[m]!.by))),
+  }));
+  const list = h('ul.pg-muscles', null, rows.map((r) => h('li', null, r.el)));
+  const draw = () => {
+    for (const r of rows) {
+      r.el.classList.toggle('on', r.m === picked);
+      r.el.setAttribute('aria-expanded', String(r.m === picked));
+    }
+    detail.hidden = !picked;
+    detail.replaceChildren(...(picked ? [
+      h('div.pg-detail-head', null, arrow(ways[picked]!.way, 22), h('h3', null, MUSCLE_LABEL[picked]), h('span', null, `${ways[picked]!.up} of ${ways[picked]!.of} stronger`)),
+      bars(ctx, forMuscle(c.list, picked, ctx.store.data.exercises)),
+    ] : []));
+  };
+  const flat = () => {
+    const svg = bodyPainted((m) => ({ fill: ways[m] ? BODY_FILL[ways[m].way] : '#26262b' }), 'Your body, front and back');
+    svg.addEventListener('click', (e) => {
+      const m = muscleAt((e as MouseEvent).clientX, (e as MouseEvent).clientY);
+      if (m) pick(m);
+    });
+    return h('div.pg-flat', null, svg as unknown as HTMLElement, list);
+  };
+  const stage = bodyStage({
+    beside: list,
+    label: `${against(c)}. Drag to turn the body, tap a muscle for its exercises.`,
+    coat: (m) => {
+      const w = ways[m]?.way;
+      const p = w ? { rgb: BODY_RGB[w], glow: w === 'same' ? 0 : 0.3 } : null;
+      if (m !== picked) return p;
+      return p && w === 'down' ? { ...p, glow: 0.9 } : lit(p); // a lighter red would look pink
+    },
+    onTap: (m) => pick(m),
+    flat,
   });
+  draw();
   return h('section.panel.pg-body', null,
     h('h2', null, 'Your body'),
-    h('p.muted.small', null, `${against(c)}. Tap a muscle for its exercises.`),
-    svg as unknown as HTMLElement,
-    h('div.pg-legend', null, h('span', null, arrow('up', 16), 'Stronger'), h('span', null, arrow('same', 16), 'Same'), h('span', null, arrow('down', 16), 'Weaker')));
+    stage.el,
+    h('div.pg-legend', null, (['up', 'same', 'down'] as const).map((w) => h('span', null, arrow(w, 16), { up: 'Stronger', same: 'Same', down: 'Weaker' }[w]))),
+    detail);
 }
 
 const row = (title: string, sub: string, end: HTMLElement) => h('li', null, h('div', null, h('b', null, title), h('span', null, sub)), end);
@@ -167,19 +210,23 @@ function subPage(title: string, ...children: (HTMLElement | null)[]): HTMLElemen
 const listPage = (title: string, rows: HTMLElement) =>
   subPage(title, rows.childElementCount ? h('section.panel', null, rows) : h('p.empty', null, 'Nothing here right now.'));
 
-/** Every exercise, or those of one muscle: bars to the right went up, to the left went down. */
-function changesPage(ctx: Ctx, muscle?: Muscle): HTMLElement {
-  const c = compare(liftsOf(ctx.store.data.sessions), range.days, Date.now());
-  const list = muscle ? forMuscle(c.list, muscle, ctx.store.data.exercises) : c.list;
+/** Bars to the right went up, to the left went down. */
+function bars(ctx: Ctx, list: Compared[]): HTMLElement {
   const most = Math.max(10, ...list.map((x) => Math.abs(x.by)));
   const bar = (x: Compared) => h('li', null,
     h('div.pg-row', null, h('span.pg-name', null, arrow(x.way, 16), h('b', null, nameOf(ctx, x.lift.id))), h('em', null, percent(x.by))),
     h('div.pg-bar', null, h(`i.${x.way}`, { style: `${x.by < 0 ? 'right' : 'left'}:50%;width:${(Math.abs(x.by) / most) * 50}%` })),
     h('p', null, `${setText(x.from)} → ${setText(x.to)}`));
-  const count3 = (['up', 'same', 'down'] as const).map((w) => `${count(list, w)} ${w === 'up' ? 'stronger' : w === 'same' ? 'about the same' : 'weaker'}`).join(', ');
-  return subPage(muscle ? MUSCLE_LABEL[muscle] : 'All exercises',
+  return h('ul.pg-bars', null, list.map(bar));
+}
+
+function changesPage(ctx: Ctx): HTMLElement {
+  const c = compare(liftsOf(ctx.store.data.sessions), range.days, Date.now());
+  const { list } = c;
+  const count3 = (['up', 'same', 'down'] as const).map((w) => `${count(list, w)} ${WAY_TEXT[w]}`).join(', ');
+  return subPage('All exercises',
     list.length ? h('p.muted.pg-sub', null, `${against(c)}: ${count3}.`) : null,
-    list.length ? h('section.panel', null, h('ul.pg-bars', null, list.map(bar))) : h('p.empty', null, 'Nothing to compare for this time.'),
+    list.length ? h('section.panel', null, bars(ctx, list)) : h('p.empty', null, 'Nothing to compare for this time.'),
     list.length ? h('p.muted.small.pg-sub', null, 'Under 5% counts as about the same, and so does a change your last workout did not confirm.') : null);
 }
 

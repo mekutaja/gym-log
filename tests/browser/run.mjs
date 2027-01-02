@@ -13,8 +13,8 @@ const HELPERS = ['env.cjs', 'fill.cjs', 'seed.cjs'];
 const TOGETHER = 2;
 /** Passed checks each script had when it was last changed. Fewer means it stopped half way. */
 const CHECKS = {
-  'android-back': 24, 'body-3d': 38, 'days-qa': 46, 'double-tap-qa': 23, 'drag-and-swipe': 72, 'empty-start': 94, 'exercise-list': 85,
-  'hold-line': 24, keyboard: 22, 'list-details': 63, 'move-rows': 22, 'own-exercise': 48, progress: 55, rotation: 36, 'short-on-time': 12,
+  'android-back': 24, 'body-3d': 52, 'days-qa': 46, 'double-tap-qa': 23, 'drag-and-swipe': 72, 'empty-start': 94, 'exercise-list': 85,
+  'hold-line': 24, keyboard: 22, 'list-details': 63, 'move-rows': 22, 'own-exercise': 48, progress: 65, rotation: 36, 'short-on-time': 12,
 };
 
 const vite = (...args) => [fileURLToPath(new URL('../../node_modules/vite/bin/vite.js', import.meta.url)), ...args];
